@@ -1,21 +1,23 @@
 //+------------------------------------------------------------------+
 //|                                                 SmartMoneyEA.mq5 |
-//|                                               SmartMoneyEA v0.1.0 |
+//|                                               SmartMoneyEA v0.2.0 |
 //|                                                                  |
-//|  FASE 1 - Infraestructura + detección de swings (MarketStructure).|
+//|  FASE 2 - Swings (MarketStructure) + estructura HH/HL/LH/LL y BOS |
+//|  (StructureEngine) por timeframe.                                 |
 //|  ESTE EA NO ABRE NI GESTIONA OPERACIONES.                         |
 //|                                                                  |
-//|  Rol del EA: orquestador. Lee inputs, crea un CMarketStructure    |
-//|  por timeframe y los actualiza. No contiene lógica de detección.  |
+//|  Rol del EA: orquestador. Lee inputs, crea por timeframe un       |
+//|  CMarketStructure (swings) y un CStructureFeed (estructura), los  |
+//|  actualiza y registra en el diario. No contiene reglas.           |
 //+------------------------------------------------------------------+
 #property copyright   "SmartMoneyEA"
-#property version     "0.10"
-#property description "SmartMoneyEA v0.1.0 - Fase 1: detección de Swing High / Swing Low multi-timeframe."
+#property version     "0.20"
+#property description "SmartMoneyEA v0.2.0 - Fase 2: swings + estructura HH/HL/LH/LL y BOS multi-timeframe."
 #property description "No abre operaciones."
 
-#include <SmartMoneyEA\MarketStructure.mqh>
+#include <SmartMoneyEA\StructureFeed.mqh>
 
-#define SMARTMONEYEA_VERSION "0.1.0"
+#define SMARTMONEYEA_VERSION "0.2.0"
 
 //+------------------------------------------------------------------+
 //| Inputs                                                           |
@@ -33,10 +35,11 @@ input int    InpSwingStrengthM1  = 2;        // SwingStrength M1
 
 input group "Market Structure - Memoria"
 input int    InpSwingLookbackBars = 500;     // Velas cerradas analizadas al iniciar (por timeframe)
-input int    InpMaxStoredSwings   = 200;     // Máximo de swings guardados por timeframe
+input int    InpMaxStoredSwings   = 200;     // Máximo de swings / swings estructurales / eventos guardados por timeframe
 
 input group "Depuración"
-input bool   InpLogSwings = false;           // Imprimir cada swing nuevo en el diario
+input bool   InpLogSwings    = false;        // Imprimir cada swing nuevo en el diario
+input bool   InpLogStructure = false;        // Imprimir cada evento de estructura (BOS, rupturas, reemplazos)
 
 //+------------------------------------------------------------------+
 //| Timeframes del sistema (orden fijo = orden de actualización)     |
@@ -62,7 +65,9 @@ const ENUM_TIMEFRAMES g_timeframes[TF_COUNT] =
 //+------------------------------------------------------------------+
 string           g_symbol = "";
 int              g_digits = 0;
-CMarketStructure g_structure[TF_COUNT];
+CMarketStructure g_structure[TF_COUNT];      // swings brutos (§1)
+CStructureFeed   g_feed[TF_COUNT];           // estructura (§2)
+bool             g_warmupLogged[TF_COUNT];
 
 //+------------------------------------------------------------------+
 int OnInit(void)
@@ -91,6 +96,9 @@ int OnInit(void)
       if(!g_structure[i].Init(g_symbol, g_timeframes[i], strengths[i],
                               InpSwingLookbackBars, InpMaxStoredSwings))
          return(INIT_PARAMETERS_INCORRECT);
+      if(!g_feed[i].Init(GetPointer(g_structure[i]), InpMaxStoredSwings, InpMaxStoredSwings))
+         return(INIT_PARAMETERS_INCORRECT);
+      g_warmupLogged[i] = false;
      }
 
    PrintFormat("SmartMoneyEA v%s iniciado | símbolo=%s | N[H4,H1,M30,M15,M5,M1]=[%d,%d,%d,%d,%d,%d] | lookback=%d maxSwings=%d",
@@ -105,8 +113,15 @@ int OnInit(void)
 void OnDeinit(const int reason)
   {
    for(int i = 0; i < TF_COUNT; i++)
-      PrintFormat("SmartMoneyEA - %s: %d swings en memoria",
-                  EnumToString(g_timeframes[i]), g_structure[i].Count());
+     {
+      CStructureEngine *engine = g_feed[i].Engine();
+      const datetime warmup = engine.WarmupBarTime();
+      PrintFormat("SmartMoneyEA - %s: %d swings en memoria | estructura: %d swings, %I64d eventos, tendencia=%s, salida de UNDEFINED=%s",
+                  EnumToString(g_timeframes[i]), g_structure[i].Count(),
+                  engine.SequenceCount(), engine.TotalEvents(),
+                  StructureTrendToString(engine.Trend()),
+                  warmup == 0 ? "no" : TimeToString(warmup, TIME_DATE | TIME_MINUTES));
+     }
   }
 
 //+------------------------------------------------------------------+
@@ -115,11 +130,19 @@ void OnTick(void)
    for(int i = 0; i < TF_COUNT; i++)
      {
       const int added = g_structure[i].Update();
+      if(added < 0)
+         continue;                                   // swings no al día: la estructura espera
       if(added > 0 && InpLogSwings)
          LogNewSwings(g_structure[i], added);
+
+      const int events = g_feed[i].Update();
+      if(events > 0 && InpLogStructure)
+         LogNewEvents(g_feed[i].Engine(), events);
+
+      LogWarmupOnce(i);
      }
 
-   //--- Fases siguientes (Liquidity, Sweep, CHOCH, ...) leerán g_structure[] aquí.
+   //--- Fases siguientes (Liquidity, Sweep, CHOCH, ...) leerán g_structure[] y g_feed[] aquí.
   }
 
 //+------------------------------------------------------------------+
@@ -134,5 +157,38 @@ void LogNewSwings(const CMarketStructure &structure, const int added)
       if(structure.GetSwing(k, s))
          Print(SwingToString(s, g_digits));
      }
+  }
+
+//+------------------------------------------------------------------+
+//| Imprime los 'count' eventos más recientes en orden cronológico   |
+//+------------------------------------------------------------------+
+void LogNewEvents(CStructureEngine *engine, const int count)
+  {
+   const int n = MathMin(count, engine.EventCount());
+   for(int k = n - 1; k >= 0; k--)
+     {
+      StructureEvent ev;
+      if(engine.GetEvent(k, ev))
+         Print(StructureEventToString(ev, g_digits));
+     }
+  }
+
+//+------------------------------------------------------------------+
+//| §2.5: registra una vez la vela en que el timeframe sale de       |
+//| UNDEFINED (fin del calentamiento)                                |
+//+------------------------------------------------------------------+
+void LogWarmupOnce(const int i)
+  {
+   if(g_warmupLogged[i])
+      return;
+   CStructureEngine *engine = g_feed[i].Engine();
+   if(engine.WarmupBarTime() == 0)
+      return;
+   g_warmupLogged[i] = true;
+   PrintFormat("[%s] WARMUP_END bar=%s confirmedAt=%s trend=%s",
+               EnumToString(g_timeframes[i]),
+               TimeToString(engine.WarmupBarTime(), TIME_DATE | TIME_MINUTES),
+               TimeToString(engine.WarmupConfirmedAt(), TIME_DATE | TIME_MINUTES),
+               StructureTrendToString(engine.Trend()));
   }
 //+------------------------------------------------------------------+

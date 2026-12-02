@@ -2,7 +2,7 @@
 
 Plataforma de investigación y backtesting SMC para MetaTrader 5, exclusivamente para XAUUSD.
 
-- Versión actual: **0.1.0** (Fase 1: infraestructura + swings). El EA **no abre operaciones**.
+- Versión actual: **0.2.0** (Fase 2: swings + estructura HH/HL/LH/LL y BOS). El EA **no abre operaciones**.
 - Reglas: [`docs/definitions.md`](docs/definitions.md) · Historial: [`docs/changelog.md`](docs/changelog.md)
 
 ## Integración con MT5
@@ -46,6 +46,7 @@ quedarían desincronizadas con Git.
 
 ## Uso
 
-- **Tests:** en MT5, Navegador → *Scripts → SmartMoneyEA → TestMarketStructure*; arrástralo a cualquier gráfico.
-  El resultado aparece en Caja de herramientas → *Expertos*: `TestMarketStructure: 16 OK, 0 FAIL`.
+- **Tests:** en MT5, Navegador → *Scripts → SmartMoneyEA* → `TestMarketStructure` y `TestStructureRules`; arrástralos a cualquier gráfico.
+  El resultado aparece en Caja de herramientas → *Expertos*: `TestMarketStructure: 16 OK, 0 FAIL`,
+  `TestStructureRules framework: 33 OK, 0 FAIL` y `TestStructureRules especificación: 24 OK, 0 FAIL, 0 PENDIENTE de 24 casos`.
 - **EA:** Probador de estrategias → Experto `SmartMoneyEA\SmartMoneyEA.ex5`, símbolo del oro, timeframe **M1**.
