@@ -2,6 +2,54 @@
 
 Formato: [SemVer](https://semver.org/). Cada cambio de lógica que altere resultados de backtest incrementa la versión.
 
+## [0.4.0] — 2026-12-03 — Fase 4: Sweep
+### Definido (`definitions.md` §4, aprobado por el usuario: S1–S5)
+- §4.1 (S1) Buy-side: `High > nivel` y `Close ≤ nivel`. Sell-side: `Low < nivel` y `Close ≥ nivel`. Igualar el nivel no es Sweep; `Close = nivel` cuenta como dentro.
+  Se confirma al cierre de la vela. Se guardan la penetración y el ATR(14), que es solo informativo. Sin ventana de X velas ni penetración mínima.
+- §4.2 (S2) Una unidad solo la barre una vela cerrada de su propio timeframe (H1, M30 o M15).
+- §4.3 (S3) En cada cierre, primero se evalúa el Sweep contra las unidades vigentes y después se incorporan los eventos de Liquidity de ese cierre (como la R4).
+  *Nota derivada:* con la §1 y la §3.3, la vela del cierre k nunca puede cruzar una unidad creada o modificada en ese cierre. El ejemplo numérico de la sesión de decisión no es realizable; la regla no cambia.
+- §4.4 (S4) Un solo primer cruce por unidad: si cierra dentro es Sweep; si cierra fuera, no. Después, esa unidad no genera más Sweeps. No define el ciclo de vida.
+- §4.5 (S5) Cada `POOL_FORMED` o `POOL_EXTENDED` crea una versión nueva con su propio primer cruce. Una versión ya cruzada no se reabre. El linaje se conserva para el análisis.
+- §4.6 Resoluciones derivadas o técnicas, documentadas sin reglas nuevas: miembros de un pool, varias unidades por vela, outside bar, sin caducidad, ATR y `tol` del evento,
+  comparaciones, orden de emisión (buy → sell, por creación), cruce sin Sweep como estado, calentamiento y unidades anteriores al escaneo.
+- Sin ciclo de vida, CHOCH, entradas ni gestión de riesgo. La §3 solo cambia en su frase de alcance, que ahora remite a la §4.
+
+### Implementado
+- `SweepEngine.mqh` (`CSweepEngine`): motor puro de la §4. Recibe OHLC y los eventos de Liquidity de cada cierre y es testeable con velas sintéticas.
+  Lleva todas las versiones de unidad (`SweepUnit`) con su vigencia y su primer cruce, y emite `SweepEvent`. Registra anomalías si Liquidity entrega algo incoherente (debe ser 0).
+- `SweepFeed.mqh` (`CSweepFeed`): oyente del `CLiquidityFeed` del mismo timeframe. Recibe cada vela con sus eventos, así que el escaneo inicial y el tiempo real siguen el mismo camino.
+  Exportación CSV opcional: `_sweeps.csv`, `_sweep_units.csv` y `_sweep_meta.csv`.
+- `LiquidityFeed.mqh`: oyente opcional `CLiquidityBarListener` (aditivo). `LiquidityEngine.mqh`: getters `PriceDigits()` y `PricePoint()`. **Ninguna regla de la §3 cambia**:
+  la exportación de Liquidity de v0.4.0 es idéntica byte a byte a la de v0.3.0.
+- `Types.mqh`: `ENUM_SWEEP_UNIT_KIND`, `SweepUnit` y `SweepEvent`.
+- EA v0.4.0: un `CSweepFeed` por timeframe de Liquidity, inputs de depuración `InpLogSweep` e `InpExportSweep` (sin parámetros de reglas nuevos) y resumen por timeframe. **Sigue sin abrir operaciones.**
+- `Python/analysis/sweep_oracle.py`: oráculo independiente (§1 + §3 + §4 desde OHLC, con una formulación distinta, unidad por unidad). Valida unidades y Sweeps exportados, el anti-lookahead y que no haya duplicados por versión.
+- `liquidity_oracle.py`: ignora los `*_sweep_meta.csv` al buscar exportaciones (no cambia su lógica).
+- `docs/sweep-implementation.md`: especificación técnica.
+
+### Tests
+- `Tests/TestSweepRules.mq5` con `SweepTestFramework.mqh` (reutiliza la notación de Liquidity y pasa por la cadena real §1 → §3 → §4): **23 casos de especificación**.
+  Cubren S1 en buy-side y sell-side (Close = nivel, cierre fuera, High/Low = nivel), elegibilidad desde la vela siguiente, primer cruce único y versiones de pool
+  (formado con un swing barrido, ampliado tras un Sweep, ampliado sin cruzar), miembro de pool, EQL, varias unidades por vela, outside bar, sin caducidad con H=10,
+  calentamiento (±1 vela) y ATR.
+  En todos los casos se comprueban también los invariantes: sin anomalías, sin look-ahead, un Sweep como mucho por versión y orden de emisión.
+  Además, **10 tests de robustez** (S2 con un evento de otro timeframe, orden cronológico, margen de medio punto, Reset) y **28 autocomprobaciones** del framework.
+- Los esperados coinciden con el oráculo de Python en los 23 casos. Pruebas de mutación: 18 de 18 mutaciones del motor detectadas.
+
+### Validado
+- `TestSweepRules`: framework **28 OK**, robustez **10 OK**, especificación **23/23**. `TestLiquidityRules`: **38 / 7 / 29/29**. `TestStructureRules`: **24/24**, framework **33 OK**.
+  `TestMarketStructure`: **16 OK, 0 FAIL**.
+- Compilación: 0 errores en `SmartMoneyEA` y en los cuatro scripts de test. El aviso de `#property version` ya existía.
+- Strategy Tester (XAUUSD M1, 2026.11.01–2026.11.30, OHLC en M1, N=2, k=0,10, H=500): 0 operaciones, balance final 10 000. 4 622 eventos de estructura, igual que en v0.3.0.
+  Liquidity idéntica a v0.3.0 (22 / 32 / 60 pools). Sweep:
+  - H1: 273 unidades, 209 primeros cruces y 108 Sweeps (43 tras el calentamiento).
+  - M30: 423 unidades, 335 cruces y 165 Sweeps (92 tras el calentamiento).
+  - M15: 677 unidades, 530 cruces y 262 Sweeps (199 tras el calentamiento).
+  - 0 anomalías.
+  Unidades y Sweeps coinciden uno a uno con el oráculo de Python, sin look-ahead y sin Sweeps duplicados por versión.
+  Los datos reales incluyen velas con varios Sweeps (10 / 15 / 26), outside bars con Sweep en ambos lados y Sweeps de versiones v2 y v3.
+
 ## [0.3.0] — 2026-12-02 — Fase 3: formación de liquidez
 ### Definido (`definitions.md` §3, aprobado por el usuario: Decisiones 2–7)
 - §3.1 Fuente: swings brutos de la §1 en H1, M30 y M15. Cada swing crea una unidad `SWING_HIGH` / `SWING_LOW`; EQH/EQL se forman con swings brutos.

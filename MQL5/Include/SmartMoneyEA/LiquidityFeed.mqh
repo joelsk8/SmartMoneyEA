@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                                LiquidityFeed.mqh |
-//|                                               SmartMoneyEA v0.3.0 |
+//|                                               SmartMoneyEA v0.4.0 |
 //|                                                                  |
 //|  Conecta los swings brutos (§1) con el motor de Liquidity (§3)    |
 //|  para UN símbolo y timeframe. No contiene reglas: datos y orden.  |
@@ -26,6 +26,22 @@
 #define LIQ_FEED_NOT_READY (-1)
 #define LIQ_EXPORT_FOLDER  "SmartMoneyEA"
 
+//+------------------------------------------------------------------+
+//| Oyente opcional (v0.4.0, Sweep): recibe cada vela cerrada justo  |
+//| después de que el motor de Liquidity la procese, con los eventos |
+//| de ese cierre. No altera nada de Liquidity.                      |
+//+------------------------------------------------------------------+
+class CLiquidityBarListener
+  {
+public:
+   //--- 'newEvents' = eventos de Liquidity emitidos en este cierre (los más recientes del motor).
+   //    Devolver false fuerza la reconstrucción completa (como un rechazo del motor).
+   virtual bool      OnLiquidityBar(const MqlRates &bar, const datetime closeTime,
+                                    CLiquidityEngine *engine, const int newEvents) { return(true); }
+   //--- El feed se reinicia y volverá a entregar las velas desde el inicio del escaneo
+   virtual void      OnLiquidityReset(void) {}
+  };
+
 class CLiquidityFeed
   {
 private:
@@ -49,6 +65,8 @@ private:
    int               m_fhBars;
    int               m_fhEvents;
 
+   CLiquidityBarListener *m_listener;
+
    bool              StartSwings(void);
    void              ResetAll(void);
    int               CollectSwings(const datetime fromClose, const datetime toClose, SwingPoint &out[]);
@@ -71,6 +89,10 @@ public:
    //--- Cierra la exportación y escribe el resumen (meta) para Python
    void              Finish(void);
 
+   void              SetListener(CLiquidityBarListener *listener) { m_listener = listener; }
+   string            ExportPrefix(void)   const { return(m_exportPrefix); }
+   bool              Exporting(void)      const { return(m_export); }
+
    CLiquidityEngine *Engine(void)               { return(GetPointer(m_engine)); }
    int               Lookback(void)       const { return(m_lookback); }
    int               SwingCapacity(void)  const { return(m_swingCapacity); }
@@ -81,7 +103,8 @@ public:
 CLiquidityFeed::CLiquidityFeed(void)
    : m_symbol(""), m_timeframe(PERIOD_CURRENT), m_strength(0), m_lookback(0), m_swingCapacity(0),
      m_digits(0), m_initialized(false), m_lastCurrentBarTime(0), m_lastFedBarTime(0), m_capacityAlerts(0),
-     m_export(false), m_exportPrefix(""), m_fhBars(INVALID_HANDLE), m_fhEvents(INVALID_HANDLE)
+     m_export(false), m_exportPrefix(""), m_fhBars(INVALID_HANDLE), m_fhEvents(INVALID_HANDLE),
+     m_listener(NULL)
   {
   }
 
@@ -131,6 +154,8 @@ void CLiquidityFeed::ResetAll(void)
       CloseExport();
       OpenExport();       // la reconstrucción se exporta desde cero
      }
+   if(m_listener != NULL)
+      m_listener.OnLiquidityReset();
   }
 
 //+------------------------------------------------------------------+
@@ -229,6 +254,11 @@ int CLiquidityFeed::Update(void)
         {
          ExportEvents(r);
          newEvents += r;
+        }
+      if(m_listener != NULL && !m_listener.OnLiquidityBar(bar, closeTime, GetPointer(m_engine), r))
+        {
+         ResetAll();
+         return(LIQ_FEED_NOT_READY);
         }
       m_lastFedBarTime = bar.time;
      }

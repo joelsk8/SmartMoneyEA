@@ -1,27 +1,29 @@
 //+------------------------------------------------------------------+
 //|                                                 SmartMoneyEA.mq5 |
-//|                                               SmartMoneyEA v0.3.0 |
+//|                                               SmartMoneyEA v0.4.0 |
 //|                                                                  |
-//|  FASE 3 - Swings (MarketStructure) + estructura HH/HL/LH/LL y BOS |
+//|  FASE 4 - Swings (MarketStructure) + estructura HH/HL/LH/LL y BOS |
 //|  (StructureEngine) por timeframe + formación de Liquidity         |
-//|  (SWING_HIGH/LOW, EQH/EQL) en H1, M30 y M15 (LiquidityEngine).    |
-//|  Sin ciclo de vida ni Sweep.                                      |
+//|  (SWING_HIGH/LOW, EQH/EQL) en H1, M30 y M15 (LiquidityEngine) +   |
+//|  Sweep de esas unidades en su propio timeframe (SweepEngine).     |
+//|  Sin ciclo de vida, CHOCH ni entradas.                            |
 //|  ESTE EA NO ABRE NI GESTIONA OPERACIONES.                         |
 //|                                                                  |
 //|  Rol del EA: orquestador. Lee inputs, crea por timeframe un       |
 //|  CMarketStructure (swings) y un CStructureFeed (estructura), y en |
-//|  H1/M30/M15 un CLiquidityFeed (liquidez); los actualiza y         |
-//|  registra en el diario. No contiene reglas.                       |
+//|  H1/M30/M15 un CLiquidityFeed (liquidez) con su CSweepFeed        |
+//|  (Sweep); los actualiza y registra en el diario. No contiene      |
+//|  reglas.                                                          |
 //+------------------------------------------------------------------+
 #property copyright   "SmartMoneyEA"
-#property version     "0.30"
-#property description "SmartMoneyEA v0.3.0 - Fase 3: swings + estructura HH/HL/LH/LL y BOS + formación de liquidez (EQH/EQL)."
+#property version     "0.40"
+#property description "SmartMoneyEA v0.4.0 - Fase 4: swings + estructura HH/HL/LH/LL y BOS + liquidez (EQH/EQL) + Sweep."
 #property description "No abre operaciones."
 
 #include <SmartMoneyEA\StructureFeed.mqh>
-#include <SmartMoneyEA\LiquidityFeed.mqh>
+#include <SmartMoneyEA\SweepFeed.mqh>
 
-#define SMARTMONEYEA_VERSION "0.3.0"
+#define SMARTMONEYEA_VERSION "0.4.0"
 
 //+------------------------------------------------------------------+
 //| Inputs                                                           |
@@ -56,6 +58,8 @@ input bool   InpLogSwings    = false;        // Imprimir cada swing nuevo en el 
 input bool   InpLogStructure = false;        // Imprimir cada evento de estructura (BOS, rupturas, reemplazos)
 input bool   InpLogLiquidity = false;        // Imprimir cada evento de liquidez (SWING, EQH/EQL formado/ampliado)
 input bool   InpExportLiquidity = false;     // Exportar velas y eventos de liquidez a CSV (Common\Files\SmartMoneyEA)
+input bool   InpLogSweep     = false;        // Imprimir cada Sweep en el diario
+input bool   InpExportSweep  = false;        // Exportar Sweeps y unidades a CSV (también exporta las velas de Liquidity)
 
 //+------------------------------------------------------------------+
 //| Timeframes del sistema (orden fijo = orden de actualización)     |
@@ -90,6 +94,9 @@ bool             g_warmupLogged[TF_COUNT];
 const int        g_liqTf[LIQ_TF_COUNT] = { TF_H1, TF_M30, TF_M15 };
 CLiquidityFeed   g_liq[LIQ_TF_COUNT];
 bool             g_liqWarmupLogged[LIQ_TF_COUNT];
+
+//--- Sweep (§4): uno por cada feed de Liquidity, en su mismo timeframe (S2)
+CSweepFeed       g_sweep[LIQ_TF_COUNT];
 
 //+------------------------------------------------------------------+
 int OnInit(void)
@@ -131,9 +138,11 @@ int OnInit(void)
      {
       const int i = g_liqTf[j];
       if(!g_liq[j].Init(g_symbol, g_timeframes[i], strengths[i], liqK[j], liqH[j],
-                        InpSwingLookbackBars, InpExportLiquidity, exportTag))
+                        InpSwingLookbackBars, InpExportLiquidity || InpExportSweep, exportTag))
          return(INIT_PARAMETERS_INCORRECT);
       g_liqWarmupLogged[j] = false;
+      if(!g_sweep[j].Init(GetPointer(g_liq[j]), InpExportSweep))
+         return(INIT_PARAMETERS_INCORRECT);
       //--- §3.6: el buffer compartido de la Fase 1 (InpMaxStoredSwings) no limita a Liquidity
       const int needed = CLiquidityEngine::RequiredSwingCapacity(g_liq[j].Lookback(), strengths[i]);
       PrintFormat("SmartMoneyEA - Liquidity %s: k=%.2f H=%d | escaneo=%d velas, buffer propio de swings=%d (peor caso %d)%s",
@@ -171,6 +180,12 @@ void OnDeinit(const int reason)
                   liq.TotalEvents(), end == 0 ? "no" : TimeToString(end, TIME_DATE | TIME_MINUTES),
                   g_liq[j].CapacityAlerts());
       g_liq[j].Finish();
+
+      CSweepEngine *sw = g_sweep[j].Engine();
+      PrintFormat("SmartMoneyEA - Sweep %s: %d unidades (versiones), %I64d primeros cruces, %I64d sweeps, %d unidades sin cruzar vigentes, anomalías=%I64d",
+                  EnumToString(sw.Timeframe()), sw.UnitCount(), sw.Crossings(), sw.TotalEvents(),
+                  sw.OpenUnitCount(), sw.Anomalies());
+      g_sweep[j].Finish();
      }
   }
 
@@ -193,15 +208,20 @@ void OnTick(void)
      }
 
    //--- Liquidity (§3). Cada feed lee sus propios swings (§3.6) y no depende de g_structure[].
+   //    Sweep (§4) se evalúa dentro de Update, vela a vela, a través de g_sweep[j] (S3).
    for(int j = 0; j < LIQ_TF_COUNT; j++)
      {
       const int events = g_liq[j].Update();
       if(events > 0 && InpLogLiquidity)
          LogNewLiquidityEvents(g_liq[j].Engine(), events);
       LogLiquidityWarmupOnce(j);
+
+      const int sweeps = g_sweep[j].TakeNewEvents();
+      if(sweeps > 0 && InpLogSweep)
+         LogNewSweeps(g_sweep[j].Engine(), sweeps);
      }
 
-   //--- Fases siguientes (Sweep, CHOCH, ...) leerán g_structure[], g_feed[] y g_liq[] aquí.
+   //--- Fases siguientes (CHOCH, ...) leerán g_structure[], g_feed[], g_liq[] y g_sweep[] aquí.
   }
 
 //+------------------------------------------------------------------+
@@ -281,5 +301,20 @@ void LogLiquidityWarmupOnce(const int j)
                EnumToString(engine.Timeframe()),
                TimeToString(engine.WarmupBarTime(), TIME_DATE | TIME_MINUTES),
                TimeToString(engine.WarmupEndTime(), TIME_DATE | TIME_MINUTES), engine.WarmupBars());
+  }
+//+------------------------------------------------------------------+
+
+//+------------------------------------------------------------------+
+//| Imprime los 'count' Sweeps más recientes en orden cronológico    |
+//+------------------------------------------------------------------+
+void LogNewSweeps(CSweepEngine *engine, const int count)
+  {
+   const int n = MathMin(count, engine.EventCount());
+   for(int k = n - 1; k >= 0; k--)
+     {
+      SweepEvent ev;
+      if(engine.GetEvent(k, ev))
+         Print(SweepEventToString(ev, g_digits));
+     }
   }
 //+------------------------------------------------------------------+

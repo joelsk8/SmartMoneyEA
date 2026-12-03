@@ -167,7 +167,7 @@ Con esto, la §2.6 queda cerrada: cubre la estructura vacía y la estructura con
 ## 3. Liquidity: formación de unidades de liquidez (aprobado 2026-12-02, implementado en v0.3.0)
 
 Se aplica a cada timeframe por separado: **H1, M30 y M15**. Todas las decisiones de esta sección son del usuario (2026-12-02), salvo las marcadas como *Técnica*.
-Esta sección define **solo la formación**. Ciclo de vida (toma, invalidación, caducidad) y Sweep **no están definidos** y no se implementan en v0.3.0.
+Esta sección define **solo la formación**. El ciclo de vida (toma, invalidación, caducidad) **no está definido**. El Sweep se define en la §4 (v0.4.0) y no modifica esta sección.
 
 ### 3.0 Lado de la liquidez y alcance (Decisión 1)
 
@@ -253,3 +253,77 @@ Un swing S entra en un grupo, o forma uno con un swing suelto, si se cumplen las
 - **Orden dentro de un cierre:** un cierre confirma como mucho un SH y un SL por timeframe. Si confirma ambos (outside bar, §1), se procesan en el orden determinista SH → SL. Son de tipo distinto y no interactúan. Por cada swing se emite primero su `SWING_*` y después, si procede, `POOL_FORMED` o `POOL_EXTENDED`.
 - **Calentamiento:** hasta que se han procesado `H_TF + 2N + 2` velas del timeframe desde el inicio del escaneo, un swing puede tener candidatos que no se pudieron detectar (faltan sus N velas izquierdas o el horizonte completo). Se registra el cierre en que termina el calentamiento para que Python pueda excluir lo anterior. Las 15 velas del ATR quedan dentro de este periodo.
 - **Reproducibilidad:** con las velas OHLC y los parámetros (`N`, `k_TF`, `H_TF`, dígitos) se reproducen exactamente todos los eventos.
+
+## 4. Sweep (aprobado 2026-12-03, implementado en v0.4.0)
+
+Se aplica a cada timeframe por separado (**H1, M30 y M15**) sobre las unidades de liquidez de la §3, sin modificarla. Las decisiones S1–S5 son del usuario (2026-12-03). Lo marcado como *Derivada* o *Técnica* se deduce de reglas ya aprobadas y no es una regla nueva.
+Esta sección define **solo el Sweep**. Ciclo de vida, CHOCH, entradas y gestión de riesgo **no están definidos**.
+
+**Lado y nivel** (§3.0, §3.3): las unidades buy-side son `SWING_HIGH` y `EQH`; las sell-side, `SWING_LOW` y `EQL`. El nivel de un swing es su precio; el de un EQH, el máximo de sus miembros; el de un EQL, el mínimo. La zona `[min, max]` se guarda como dato.
+
+### 4.1 Condición de precio (S1)
+
+Sobre una vela **cerrada**:
+
+| Lado | Sweep ⇔ |
+|---|---|
+| Buy-side | `High > nivel` **y** `Close ≤ nivel` |
+| Sell-side | `Low < nivel` **y** `Close ≥ nivel` |
+
+- `High = nivel` (o `Low = nivel`) **no** es Sweep: igualar no es superar.
+- `Close = nivel` **sí** cuenta como cierre dentro y puede confirmar el Sweep.
+- El Sweep queda confirmado al cierre de la vela; su `confirmedAt` es la apertura de la vela siguiente.
+- Datos del evento: la **penetración** (`High − nivel` en buy-side, `nivel − Low` en sell-side) y el **ATR(14)** disponible en esa vela. El ATR es **solo informativo**: no es un filtro.
+- No hay ventana de X velas ni penetración mínima. Esas variantes podrán estudiarse estadísticamente más adelante sin cambiar esta definición.
+
+### 4.2 Timeframe (S2)
+
+- Una unidad de H1 solo puede barrerla una vela cerrada de **H1**; una de M30, una de **M30**; una de M15, una de **M15**.
+- No se mezclan timeframes para definir el Sweep.
+- Un timeframe menor solo ve el Sweep de uno mayor desde su `confirmedAt` (R5).
+
+### 4.3 Orden en cada cierre (S3)
+
+En el cierre de cada vela k:
+
+1. El Sweep se evalúa **primero**, contra las unidades y niveles vigentes **antes** de ese cierre.
+2. **Después** se incorporan los eventos de Liquidity confirmados en ese cierre: `SWING_*`, `POOL_FORMED` y `POOL_EXTENDED`.
+3. Esos cambios solo están disponibles para las velas siguientes: una unidad es elegible desde la vela que abre en su `confirmedAt`.
+4. Una vela nunca se evalúa contra un nivel creado o modificado con información confirmada en su propio cierre.
+5. Cada Sweep conserva la versión exacta de la unidad contra la que se evaluó: nivel, zona, miembros, `tol` y ATR de esa versión.
+
+Es el mismo principio que la R4.
+
+*Nota (Derivada, verificada al implementar):* por la §1, la vela que confirma un swing es su N-ésima vela derecha, así que su High es menor que el del swing (en sell-side, su Low es mayor). Por la §3.3, si un pool sube su nivel, la vela del swing nuevo ya superó el nivel anterior. Esa vela es anterior y por tanto ya produjo el primer cruce de la versión anterior. En consecuencia, la vela del cierre k nunca puede cruzar una unidad creada o modificada en ese mismo cierre. El conflicto de orden que motivó S3 no llega a darse con datos OHLC, y el ejemplo numérico de la sesión de decisión no es realizable. La regla S3 no cambia, y el motor la aplica y la comprueba igualmente.
+
+### 4.4 Primer cruce (S4)
+
+- Desde el `confirmedAt` de la unidad se busca la **primera** vela con `High > nivel` (buy-side) o `Low < nivel` (sell-side). Igualar el nivel no es cruce.
+- Si esa vela cumple la §4.1, genera el Sweep. Si cierra más allá del nivel, no genera Sweep.
+- Después de ese primer cruce, la unidad **no genera más Sweeps**.
+- Esto **no** hace desaparecer la unidad ni define su ciclo de vida: solo limita sus eventos de Sweep.
+
+### 4.5 Versiones de pool (S5)
+
+- Cada `POOL_FORMED` o `POOL_EXTENDED` crea una **versión nueva** de la unidad, con su propio primer cruce (§4.4) contado desde el `confirmedAt` de ese evento.
+- Una versión anterior que ya fue cruzada **no se reabre**.
+- Si un pool se amplía, la versión nueva puede generar su propio Sweep. Su nivel está intacto por construcción (§3.3): un pool ya cruzado solo puede ampliarse subiendo su nivel (en EQL, bajándolo) más allá del cruce.
+- El Sweep siempre referencia la versión concreta (pool y número de versión). El **linaje** (id del pool) se conserva para el análisis, pero no limita la generación de Sweeps.
+- Si una versión sin cruzar se amplía, la nueva la sustituye desde ese evento: no hay doble conteo.
+
+### 4.6 Resoluciones derivadas (*Derivada* / *Técnica*, no son reglas nuevas)
+
+| Cuestión | Resolución | Origen |
+|---|---|---|
+| Swing que pertenece a un pool | No se evalúa por separado: solo se evalúa la unidad vigente, el pool | §3.5 |
+| Una vela cruza varias unidades | Cada unidad se evalúa de forma independiente: un Sweep por cada una que cumpla la §4.1 en su primer cruce | S4 |
+| Outside bar | Buy-side y sell-side se evalúan de forma independiente; puede haber Sweep en ambos lados | S1, S4 |
+| Unidad sin cruzar | No caduca: el horizonte `H_TF` solo limita la formación | §3.6 |
+| ATR del evento | ATR(14) del timeframe en la vela del Sweep, con la definición de la §3.2. Sin 15 velas cerradas, el evento lo registra como ausente | S1, §3.2 |
+| `tol` del evento | La de la versión barrida, es decir, la del evento de Liquidity que la creó | S3, §3.2 |
+| Comparaciones | "Mayor que" entre precios = diferencia de más de medio punto; la penetración se normaliza a los dígitos del símbolo | §3.7 |
+| Orden de varios Sweeps en una vela | Buy-side antes que sell-side; dentro de cada lado, por orden de creación de la unidad. Solo fija un orden reproducible | *Técnica*, como la §3.7 |
+| Cruce sin Sweep | Se guarda como **estado** de la unidad (cruzada, sin Sweep), para el análisis. No es un evento y no lo consume ningún módulo | *Técnica*, S4 |
+| Calentamiento | El de Liquidity (`H_TF + 2N + 2` velas, §3.7). Cada Sweep lleva la bandera `in_warmup` (`confirmedAt` < fin del calentamiento), para que Python lo excluya | §2.5, §3.7 |
+| Unidades anteriores al escaneo | Las unidades no caducan, así que una unidad nacida antes del inicio del escaneo puede seguir viva. El escaneo no la ve, y su Sweep **falta**; los Sweeps emitidos son correctos. Solo puede afectar a velas que superen el máximo (o mínimo) de todo lo escaneado hasta ese momento. Python puede identificarlas desde `_bars.csv` | *Técnica*, reproducibilidad |
+| Reproducibilidad | Con las velas OHLC y los parámetros (`N`, `k_TF`, `H_TF`, dígitos) se reproducen exactamente todas las unidades, cruces y Sweeps | *Técnica* |

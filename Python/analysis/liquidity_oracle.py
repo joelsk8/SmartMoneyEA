@@ -210,7 +210,7 @@ def _read_csv(path: Path) -> list[dict]:
 
 def validate_export(folder: Path) -> bool:
     ok_all = True
-    metas = sorted(folder.glob("*_meta.csv"))
+    metas = sorted(p for p in folder.glob("*_meta.csv") if not p.name.endswith("_sweep_meta.csv"))
     if not metas:
         print(f"No hay archivos *_meta.csv en {folder}")
         return False

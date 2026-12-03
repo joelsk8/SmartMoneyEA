@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                                        Types.mqh |
-//|                                               SmartMoneyEA v0.3.0 |
+//|                                               SmartMoneyEA v0.4.0 |
 //|  Tipos compartidos entre módulos. Este archivo NO contiene lógica.|
 //+------------------------------------------------------------------+
 #ifndef SMARTMONEYEA_TYPES_MQH
@@ -140,6 +140,69 @@ struct LiquidityEvent
    bool                 hasAtr;
    double               atr;             // ATR y tol del swing que provoca el evento
    double               tol;
+  };
+
+//--- Sweep (docs/definitions.md §4). Tipo de unidad de liquidez evaluada.
+enum ENUM_SWEEP_UNIT_KIND
+  {
+   SWEEP_UNIT_SWING = 0,     // unidad individual SWING_HIGH / SWING_LOW (swing suelto, §3.5)
+   SWEEP_UNIT_POOL           // versión de un pool EQH / EQL (S5: cada FORMED / EXTENDED crea una versión)
+  };
+
+//--- Versión de una unidad de liquidez tal como la ve Sweep (S3, S5). Inmutable salvo
+//    el resultado de su primer cruce (S4) y el fin de su vigencia (§3.5 / S5).
+struct SweepUnit
+  {
+   int                  id;              // 1, 2, 3... por timeframe, en orden de creación
+   ENUM_SWEEP_UNIT_KIND kind;
+   ENUM_SWING_TYPE      side;            // SWING_HIGH = buy-side (SWING_HIGH / EQH), SWING_LOW = sell-side
+   ENUM_TIMEFRAMES      timeframe;
+   int                  poolId;          // linaje: id del pool (-1 en unidades individuales)
+   int                  version;         // 1, 2, 3... dentro del pool (0 en unidades individuales)
+   double               level;           // §3.3: swing = su precio; EQH = máximo; EQL = mínimo
+   double               zoneLow;
+   double               zoneHigh;
+   int                  memberCount;
+   string               members;         // horas de vela (epoch) de los miembros, cronológicas, separadas por ';'
+   datetime             swingTime;       // individual: vela del swing. Pool: vela del miembro que creó la versión
+   bool                 hasAtr;          // ATR / tol del evento de Liquidity que creó la versión
+   double               atr;
+   double               tol;
+   datetime             activeFrom;      // confirmedAt del evento que la creó (elegible desde aquí, S3)
+   datetime             activeUntil;     // 0 = vigente; si no, confirmedAt del evento que la sustituyó (§3.5, S5)
+   bool                 crossed;         // S4: ya tuvo su primer cruce
+   bool                 swept;           // S4: ese primer cruce fue Sweep (S1)
+   datetime             crossBarTime;    // vela del primer cruce (0 = sin cruce)
+  };
+
+//--- Evento Sweep (S1-S5). Nunca se reescribe.
+struct SweepEvent
+  {
+   ENUM_TIMEFRAMES      timeframe;
+   ENUM_SWING_TYPE      side;            // SWING_HIGH = buy-side, SWING_LOW = sell-side
+   int                  unitId;
+   ENUM_SWEEP_UNIT_KIND unitKind;
+   int                  poolId;          // linaje (-1 en unidades individuales)
+   int                  version;         // versión del pool (0 en unidades individuales)
+   double               level;
+   double               zoneLow;
+   double               zoneHigh;
+   int                  memberCount;
+   string               members;
+   bool                 unitHasAtr;
+   double               unitAtr;
+   double               tol;             // tol de la versión barrida (§3.2)
+   datetime             unitActiveFrom;
+   datetime             barTime;         // apertura de la vela que barre
+   datetime             confirmedAt;     // cierre de esa vela (= apertura de la siguiente)
+   long                 barIndex;        // índice de la vela en la serie del timeframe (§3.7)
+   double               high;
+   double               low;
+   double               close;
+   double               penetration;     // buy-side: High - nivel; sell-side: nivel - Low (normalizado)
+   bool                 hasAtr;          // ATR(14) de la vela que barre (informativo, no es filtro)
+   double               atr;
+   bool                 inWarmup;        // confirmedAt < fin del calentamiento
   };
 
 //--- Helpers de texto (para logging)

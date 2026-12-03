@@ -11,7 +11,7 @@
 //|    §3.6 horizonte H en velas                                      |
 //|    §3.7 normalización, orden SH -> SL, calentamiento              |
 //|                                                                  |
-//|  NO implementa ciclo de vida ni Sweep.                            |
+//|  NO implementa ciclo de vida ni Sweep (Sweep: SweepEngine.mqh).   |
 //|                                                                  |
 //|  Máquina de estados PURA: no lee datos de mercado. Recibe, vela   |
 //|  cerrada a vela cerrada, el OHLC y los swings brutos confirmados  |
@@ -88,6 +88,8 @@ public:
    ENUM_TIMEFRAMES   Timeframe(void)       const { return(m_timeframe); }
    double            K(void)               const { return(m_k); }
    int               Horizon(void)         const { return(m_horizon); }
+   int               PriceDigits(void)     const { return(m_digits); }
+   double            PricePoint(void)      const { return(m_point); }
    long              BarsProcessed(void)   const { return(m_barCount); }
    long              WarmupBars(void)      const { return((long)m_horizon + 2 * m_strength + 2); }
    datetime          WarmupBarTime(void)   const { return(m_warmupBarTime); }
