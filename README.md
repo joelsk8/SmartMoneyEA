@@ -2,8 +2,8 @@
 
 Plataforma de investigación y backtesting SMC para MetaTrader 5, exclusivamente para XAUUSD.
 
-- Versión actual: **0.2.0** (Fase 2: swings + estructura HH/HL/LH/LL y BOS). El EA **no abre operaciones**.
-- Reglas: [`docs/definitions.md`](docs/definitions.md) · Historial: [`docs/changelog.md`](docs/changelog.md)
+- Versión actual: **0.3.0** (Fase 3: swings + estructura HH/HL/LH/LL y BOS + formación de liquidez SWING_HIGH/LOW y EQH/EQL en H1, M30 y M15). El EA **no abre operaciones**.
+- Reglas: [`docs/definitions.md`](docs/definitions.md) · Historial: [`docs/changelog.md`](docs/changelog.md) · Liquidity (técnico): [`docs/liquidity-implementation.md`](docs/liquidity-implementation.md)
 
 ## Integración con MT5
 
@@ -46,7 +46,10 @@ quedarían desincronizadas con Git.
 
 ## Uso
 
-- **Tests:** en MT5, Navegador → *Scripts → SmartMoneyEA* → `TestMarketStructure` y `TestStructureRules`; arrástralos a cualquier gráfico.
+- **Tests:** en MT5, Navegador → *Scripts → SmartMoneyEA* → `TestMarketStructure`, `TestStructureRules` y `TestLiquidityRules`; arrástralos a cualquier gráfico.
   El resultado aparece en Caja de herramientas → *Expertos*: `TestMarketStructure: 16 OK, 0 FAIL`,
-  `TestStructureRules framework: 33 OK, 0 FAIL` y `TestStructureRules especificación: 24 OK, 0 FAIL, 0 PENDIENTE de 24 casos`.
+  `TestStructureRules framework: 33 OK, 0 FAIL`, `TestStructureRules especificación: 24 OK, 0 FAIL, 0 PENDIENTE de 24 casos`,
+  `TestLiquidityRules framework: 38 OK, 0 FAIL`, `TestLiquidityRules capacidad: 7 OK, 0 FAIL` y `TestLiquidityRules especificación: 29 OK, 0 FAIL de 29 casos`.
 - **EA:** Probador de estrategias → Experto `SmartMoneyEA\SmartMoneyEA.ex5`, símbolo del oro, timeframe **M1**.
+- **Validación de Liquidity con Python:** ejecuta el EA con `InpExportLiquidity=true` y después
+  `python -I Python/analysis/liquidity_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"`.

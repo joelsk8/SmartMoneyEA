@@ -2,6 +2,48 @@
 
 Formato: [SemVer](https://semver.org/). Cada cambio de lógica que altere resultados de backtest incrementa la versión.
 
+## [0.3.0] — 2026-12-02 — Fase 3: formación de liquidez
+### Definido (`definitions.md` §3, aprobado por el usuario: Decisiones 2–7)
+- §3.1 Fuente: swings brutos de la §1 en H1, M30 y M15. Cada swing crea una unidad `SWING_HIGH` / `SWING_LOW`; EQH/EQL se forman con swings brutos.
+- §3.2 `tol = k_TF × ATR(14)` del mismo timeframe. El ATR es la media simple de 14 TR y se toma en la N-ésima vela derecha del swing.
+  Con menos de 15 velas cerradas no se evalúa. `k_TF` es experimental (0,10).
+- §3.3 Grupo con `max − min ≤ tol` (inclusivo, todo el grupo). Nivel intacto entre el último miembro y el candidato; igualar el extremo no excluye.
+  El nivel es el máximo (EQH) o el mínimo (EQL), y se guarda la zona `[min, max]`. Nace en el `confirmedAt` del 2.º swing; cada ampliación es un `POOL_EXTENDED` inmutable.
+- §3.4 Cada swing está como máximo en un pool. Un pool elegible (el más reciente) gana a un swing suelto elegible (el más reciente). Sin fusiones ni reasignaciones.
+- §3.5 Un swing es su propia unidad mientras está suelto y pasa al pool desde el evento que lo incluye. La pertenencia es permanente.
+- §3.6 Horizonte `H_TF` (experimental, 500 velas) desde el último miembro. Solo limita la formación; no hace caducar unidades.
+- §3.7 (técnica) Índice de vela, normalización, orden SH → SL y calentamiento de `H + 2N + 2` velas.
+- §3.0 (Decisión 1) `SWING_HIGH`/`EQH` = buy-side liquidity; `SWING_LOW`/`EQL` = sell-side liquidity. Fuente: swings confirmados de H1, M30 y M15.
+  Fuera de v0.3.0: session highs/lows, PDH/PDL, PWH/PWL, consolidation ranges y trendline liquidity. Internal/external liquidity: futura extensión.
+- Sin ciclo de vida ni Sweep.
+
+### Implementado
+- `LiquidityEngine.mqh` (`CLiquidityEngine`): motor puro de la §3, sin datos de mercado y testeable con velas sintéticas.
+- `LiquidityFeed.mqh` (`CLiquidityFeed`): entrega velas y swings al motor. El escaneo inicial y el tiempo real siguen el mismo camino.
+  Usa su propio `CMarketStructure` (mismo N), con lookback `max(InpSwingLookbackBars, H+2N+2)` y buffer del peor caso `2·ceil(L/(N+1))+2`.
+  `InpMaxStoredSwings = 200` no limita a Liquidity: con L = 506 y N = 2 harían falta 338. Si el buffer pudiera perder swings, se cuenta una alerta de capacidad.
+  Exportación CSV opcional (velas, eventos y meta) en `Common\Files\SmartMoneyEA`.
+- `Types.mqh`: `ENUM_LIQUIDITY_EVENT`, `LiquiditySwing`, `LiquidityPool`, `LiquidityEvent`.
+- EA v0.3.0: inputs `InpLiqK_*`, `InpLiqHorizon*`, `InpLogLiquidity` y `InpExportLiquidity`; log `LIQ_WARMUP_END` y resumen por timeframe. **Sigue sin abrir operaciones.**
+- `Python/analysis/liquidity_oracle.py`: oráculo independiente (§1 + §3 desde OHLC) que valida la exportación evento a evento.
+- `docs/liquidity-implementation.md`: especificación técnica.
+- Sin cambios en `MarketStructure.mqh`, `StructureEngine.mqh` ni `StructureFeed.mqh`.
+
+### Tests
+- `Tests/TestLiquidityRules.mq5` con `LiquidityTestFramework.mqh`: **29 casos de especificación**.
+  Cubren los ejemplos de las Decisiones 3, 4 y 5, el rango inclusivo, la normalización, el horizonte (±1 y medido desde el último miembro),
+  el ATR (límite 14/15 velas y valor exacto con hueco), el calentamiento, el outside bar y la capacidad con H = 500 tras recortes.
+  Además, **7 tests de capacidad** y **38 autocomprobaciones** del framework.
+- Los esperados se contrastaron con el oráculo de Python. Pruebas de mutación: 14 de 14 mutaciones del motor detectadas.
+
+### Validado
+- `TestLiquidityRules`: framework **38 OK**, capacidad **7 OK**, especificación **29/29**. `TestStructureRules`: **24/24**, framework **33 OK**.
+  `TestMarketStructure`: **16 OK, 0 FAIL**.
+- Compilación: 0 errores en `SmartMoneyEA` y en los tres scripts de test. El aviso de `#property version` con versión mayor 0 ya existía en v0.2.0.
+- Strategy Tester (XAUUSD M1, 2026.11.01–2026.11.30, OHLC en M1, N=2, k=0,10, H=500): 0 operaciones; 4 622 eventos de estructura, igual que en v0.2.0.
+  Liquidity: H1 961 velas / 22 pools, M30 1 417 / 32, M15 2 327 / 60. 0 alertas de capacidad; calentamiento terminado en el primer cierre del test.
+  Los 1 373 eventos exportados coinciden uno a uno con el oráculo de Python, escaneo inicial incluido.
+
 ## [0.2.0] — 2026-12-02 — Fase 2: estructura de mercado
 ### Definido (`definitions.md` §2, aprobado por el usuario)
 - §2.1 Secuencia estructural siempre alternada `SH → SL → SH → SL…`. Un swing consecutivo del mismo tipo solo reemplaza al vigente si es

@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                                        Types.mqh |
-//|                                               SmartMoneyEA v0.2.0 |
+//|                                               SmartMoneyEA v0.3.0 |
 //|  Tipos compartidos entre módulos. Este archivo NO contiene lógica.|
 //+------------------------------------------------------------------+
 #ifndef SMARTMONEYEA_TYPES_MQH
@@ -76,6 +76,70 @@ struct StructureEvent
    datetime             replacedTime;  // reemplazo: hora del swing reemplazado (0 en rupturas)
    ENUM_STRUCTURE_LABEL replacedLabel; // reemplazo: etiqueta del swing reemplazado
    ENUM_STRUCTURE_TREND trendAfter;    // tendencia tras el evento
+  };
+
+//--- Eventos de Liquidity (docs/definitions.md §3). Nunca se reescriben.
+enum ENUM_LIQUIDITY_EVENT
+  {
+   LIQ_EVENT_SWING = 0,      // nace la unidad SWING_HIGH / SWING_LOW de un swing bruto (§3.1)
+   LIQ_EVENT_POOL_FORMED,    // nace un EQH / EQL en el confirmedAt del segundo swing (§3.3)
+   LIQ_EVENT_POOL_EXTENDED   // un swing nuevo entra en un pool existente (§3.3, §3.4)
+  };
+
+//--- Registro de un swing bruto en Liquidity (§3.5). Inmutable salvo la pertenencia,
+//    que se fija una sola vez (permanente) cuando el swing entra en un pool.
+struct LiquiditySwing
+  {
+   SwingPoint        swing;          // swing bruto de la §1
+   long              barIndex;       // índice de su vela en la serie del timeframe (§3.7)
+   bool              hasAtr;         // false: no había 15 velas cerradas (§3.2) -> no se evaluó
+   double            atr;            // ATR(14) en confirmedAt (0 si !hasAtr)
+   double            tol;            // k_TF × ATR (0 si !hasAtr)
+   int               poolId;         // pool al que pertenece; -1 = suelto (unidad individual)
+   datetime          joinedAt;       // confirmedAt del evento que lo metió en el pool; 0 = suelto
+  };
+
+//--- Pool EQH / EQL (§3.3)
+struct LiquidityPool
+  {
+   int               id;                     // 1, 2, 3... por timeframe
+   ENUM_SWING_TYPE   type;                   // SWING_HIGH = EQH, SWING_LOW = EQL
+   ENUM_TIMEFRAMES   timeframe;
+   double            level;                  // EQH: máximo de los miembros. EQL: mínimo
+   double            zoneLow;                // mínimo de los miembros
+   double            zoneHigh;               // máximo de los miembros
+   int               memberCount;
+   datetime          firstMemberTime;        // vela del primer miembro
+   datetime          lastMemberTime;         // vela del último miembro
+   long              lastMemberBarIndex;
+   datetime          lastMemberConfirmedAt;  // criterio de "más reciente" (§3.4)
+   datetime          formedAt;               // confirmedAt del segundo swing
+   datetime          lastExtendedAt;         // confirmedAt de la última ampliación (0 = ninguna)
+  };
+
+//--- Evento de Liquidity (append-only)
+struct LiquidityEvent
+  {
+   ENUM_LIQUIDITY_EVENT type;
+   ENUM_SWING_TYPE      swingType;       // tipo del swing (EQH si SWING_HIGH, EQL si SWING_LOW)
+   ENUM_TIMEFRAMES      timeframe;
+   datetime             barTime;         // apertura de la vela cuyo cierre generó el evento
+   datetime             confirmedAt;     // cierre de esa vela = confirmedAt del swing
+   datetime             swingTime;       // vela del swing que provoca el evento
+   double               swingPrice;
+   long                 swingBarIndex;
+   int                  poolId;          // -1 en LIQ_EVENT_SWING
+   double               level;           // nivel del pool tras el evento (0 en SWING)
+   double               levelBefore;     // EXTENDED: nivel previo. Resto: 0
+   double               zoneLow;         // zona del pool tras el evento (0 en SWING)
+   double               zoneHigh;
+   int                  memberCount;     // miembros tras el evento (0 en SWING)
+   datetime             prevMemberTime;  // FORMED: swing suelto emparejado. EXTENDED: último miembro previo. SWING: 0
+   long                 prevMemberBarIndex;
+   int                  ageBars;         // velas estrictamente entre prevMember y el swing (§3.6). SWING: -1
+   bool                 hasAtr;
+   double               atr;             // ATR y tol del swing que provoca el evento
+   double               tol;
   };
 
 //--- Helpers de texto (para logging)

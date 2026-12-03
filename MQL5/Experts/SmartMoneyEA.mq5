@@ -1,23 +1,27 @@
 //+------------------------------------------------------------------+
 //|                                                 SmartMoneyEA.mq5 |
-//|                                               SmartMoneyEA v0.2.0 |
+//|                                               SmartMoneyEA v0.3.0 |
 //|                                                                  |
-//|  FASE 2 - Swings (MarketStructure) + estructura HH/HL/LH/LL y BOS |
-//|  (StructureEngine) por timeframe.                                 |
+//|  FASE 3 - Swings (MarketStructure) + estructura HH/HL/LH/LL y BOS |
+//|  (StructureEngine) por timeframe + formación de Liquidity         |
+//|  (SWING_HIGH/LOW, EQH/EQL) en H1, M30 y M15 (LiquidityEngine).    |
+//|  Sin ciclo de vida ni Sweep.                                      |
 //|  ESTE EA NO ABRE NI GESTIONA OPERACIONES.                         |
 //|                                                                  |
 //|  Rol del EA: orquestador. Lee inputs, crea por timeframe un       |
-//|  CMarketStructure (swings) y un CStructureFeed (estructura), los  |
-//|  actualiza y registra en el diario. No contiene reglas.           |
+//|  CMarketStructure (swings) y un CStructureFeed (estructura), y en |
+//|  H1/M30/M15 un CLiquidityFeed (liquidez); los actualiza y         |
+//|  registra en el diario. No contiene reglas.                       |
 //+------------------------------------------------------------------+
 #property copyright   "SmartMoneyEA"
-#property version     "0.20"
-#property description "SmartMoneyEA v0.2.0 - Fase 2: swings + estructura HH/HL/LH/LL y BOS multi-timeframe."
+#property version     "0.30"
+#property description "SmartMoneyEA v0.3.0 - Fase 3: swings + estructura HH/HL/LH/LL y BOS + formación de liquidez (EQH/EQL)."
 #property description "No abre operaciones."
 
 #include <SmartMoneyEA\StructureFeed.mqh>
+#include <SmartMoneyEA\LiquidityFeed.mqh>
 
-#define SMARTMONEYEA_VERSION "0.2.0"
+#define SMARTMONEYEA_VERSION "0.3.0"
 
 //+------------------------------------------------------------------+
 //| Inputs                                                           |
@@ -37,9 +41,21 @@ input group "Market Structure - Memoria"
 input int    InpSwingLookbackBars = 500;     // Velas cerradas analizadas al iniciar (por timeframe)
 input int    InpMaxStoredSwings   = 200;     // Máximo de swings / swings estructurales / eventos guardados por timeframe
 
+input group "Liquidity - tolerancia k_TF (tol = k x ATR(14), EXPERIMENTAL)"
+input double InpLiqK_H1  = 0.10;             // k H1
+input double InpLiqK_M30 = 0.10;             // k M30
+input double InpLiqK_M15 = 0.10;             // k M15
+
+input group "Liquidity - horizonte H_TF en velas (EXPERIMENTAL)"
+input int    InpLiqHorizonH1  = 500;         // H H1
+input int    InpLiqHorizonM30 = 500;         // H M30
+input int    InpLiqHorizonM15 = 500;         // H M15
+
 input group "Depuración"
 input bool   InpLogSwings    = false;        // Imprimir cada swing nuevo en el diario
 input bool   InpLogStructure = false;        // Imprimir cada evento de estructura (BOS, rupturas, reemplazos)
+input bool   InpLogLiquidity = false;        // Imprimir cada evento de liquidez (SWING, EQH/EQL formado/ampliado)
+input bool   InpExportLiquidity = false;     // Exportar velas y eventos de liquidez a CSV (Common\Files\SmartMoneyEA)
 
 //+------------------------------------------------------------------+
 //| Timeframes del sistema (orden fijo = orden de actualización)     |
@@ -68,6 +84,12 @@ int              g_digits = 0;
 CMarketStructure g_structure[TF_COUNT];      // swings brutos (§1)
 CStructureFeed   g_feed[TF_COUNT];           // estructura (§2)
 bool             g_warmupLogged[TF_COUNT];
+
+//--- Liquidity (§3): H1, M30 y M15
+#define LIQ_TF_COUNT 3
+const int        g_liqTf[LIQ_TF_COUNT] = { TF_H1, TF_M30, TF_M15 };
+CLiquidityFeed   g_liq[LIQ_TF_COUNT];
+bool             g_liqWarmupLogged[LIQ_TF_COUNT];
 
 //+------------------------------------------------------------------+
 int OnInit(void)
@@ -101,6 +123,24 @@ int OnInit(void)
       g_warmupLogged[i] = false;
      }
 
+   const double liqK[LIQ_TF_COUNT] = { InpLiqK_H1, InpLiqK_M30, InpLiqK_M15 };
+   const int    liqH[LIQ_TF_COUNT] = { InpLiqHorizonH1, InpLiqHorizonM30, InpLiqHorizonM15 };
+   const string exportTag = StringFormat("v%s_%s", SMARTMONEYEA_VERSION,
+                                         MQLInfoInteger(MQL_TESTER) ? "tester" : "live");
+   for(int j = 0; j < LIQ_TF_COUNT; j++)
+     {
+      const int i = g_liqTf[j];
+      if(!g_liq[j].Init(g_symbol, g_timeframes[i], strengths[i], liqK[j], liqH[j],
+                        InpSwingLookbackBars, InpExportLiquidity, exportTag))
+         return(INIT_PARAMETERS_INCORRECT);
+      g_liqWarmupLogged[j] = false;
+      //--- §3.6: el buffer compartido de la Fase 1 (InpMaxStoredSwings) no limita a Liquidity
+      const int needed = CLiquidityEngine::RequiredSwingCapacity(g_liq[j].Lookback(), strengths[i]);
+      PrintFormat("SmartMoneyEA - Liquidity %s: k=%.2f H=%d | escaneo=%d velas, buffer propio de swings=%d (peor caso %d)%s",
+                  EnumToString(g_timeframes[i]), liqK[j], liqH[j], g_liq[j].Lookback(), g_liq[j].SwingCapacity(), needed,
+                  needed > InpMaxStoredSwings ? StringFormat(" | InpMaxStoredSwings=%d no bastaría", InpMaxStoredSwings) : "");
+     }
+
    PrintFormat("SmartMoneyEA v%s iniciado | símbolo=%s | N[H4,H1,M30,M15,M5,M1]=[%d,%d,%d,%d,%d,%d] | lookback=%d maxSwings=%d",
                SMARTMONEYEA_VERSION, g_symbol,
                strengths[TF_H4], strengths[TF_H1], strengths[TF_M30],
@@ -122,6 +162,16 @@ void OnDeinit(const int reason)
                   StructureTrendToString(engine.Trend()),
                   warmup == 0 ? "no" : TimeToString(warmup, TIME_DATE | TIME_MINUTES));
      }
+   for(int j = 0; j < LIQ_TF_COUNT; j++)
+     {
+      CLiquidityEngine *liq = g_liq[j].Engine();
+      const datetime end = liq.WarmupEndTime();
+      PrintFormat("SmartMoneyEA - Liquidity %s: %I64d velas, %d swings, %d pools, %I64d eventos, fin de calentamiento=%s, alertas de capacidad=%I64d",
+                  EnumToString(liq.Timeframe()), liq.BarsProcessed(), liq.SwingCount(), liq.PoolCount(),
+                  liq.TotalEvents(), end == 0 ? "no" : TimeToString(end, TIME_DATE | TIME_MINUTES),
+                  g_liq[j].CapacityAlerts());
+      g_liq[j].Finish();
+     }
   }
 
 //+------------------------------------------------------------------+
@@ -142,7 +192,16 @@ void OnTick(void)
       LogWarmupOnce(i);
      }
 
-   //--- Fases siguientes (Liquidity, Sweep, CHOCH, ...) leerán g_structure[] y g_feed[] aquí.
+   //--- Liquidity (§3). Cada feed lee sus propios swings (§3.6) y no depende de g_structure[].
+   for(int j = 0; j < LIQ_TF_COUNT; j++)
+     {
+      const int events = g_liq[j].Update();
+      if(events > 0 && InpLogLiquidity)
+         LogNewLiquidityEvents(g_liq[j].Engine(), events);
+      LogLiquidityWarmupOnce(j);
+     }
+
+   //--- Fases siguientes (Sweep, CHOCH, ...) leerán g_structure[], g_feed[] y g_liq[] aquí.
   }
 
 //+------------------------------------------------------------------+
@@ -190,5 +249,37 @@ void LogWarmupOnce(const int i)
                TimeToString(engine.WarmupBarTime(), TIME_DATE | TIME_MINUTES),
                TimeToString(engine.WarmupConfirmedAt(), TIME_DATE | TIME_MINUTES),
                StructureTrendToString(engine.Trend()));
+  }
+//+------------------------------------------------------------------+
+
+//+------------------------------------------------------------------+
+//| Imprime los 'count' eventos de liquidez más recientes            |
+//+------------------------------------------------------------------+
+void LogNewLiquidityEvents(CLiquidityEngine *engine, const int count)
+  {
+   const int n = MathMin(count, engine.EventCount());
+   for(int k = n - 1; k >= 0; k--)
+     {
+      LiquidityEvent ev;
+      if(engine.GetEvent(k, ev))
+         Print(LiquidityEventToString(ev, g_digits));
+     }
+  }
+
+//+------------------------------------------------------------------+
+//| §3.7: registra una vez el fin del calentamiento de Liquidity     |
+//+------------------------------------------------------------------+
+void LogLiquidityWarmupOnce(const int j)
+  {
+   if(g_liqWarmupLogged[j])
+      return;
+   CLiquidityEngine *engine = g_liq[j].Engine();
+   if(engine.WarmupEndTime() == 0)
+      return;
+   g_liqWarmupLogged[j] = true;
+   PrintFormat("[%s] LIQ_WARMUP_END bar=%s confirmedAt=%s (%I64d velas)",
+               EnumToString(engine.Timeframe()),
+               TimeToString(engine.WarmupBarTime(), TIME_DATE | TIME_MINUTES),
+               TimeToString(engine.WarmupEndTime(), TIME_DATE | TIME_MINUTES), engine.WarmupBars());
   }
 //+------------------------------------------------------------------+

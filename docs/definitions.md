@@ -163,3 +163,93 @@ Ejemplo: `SH1 → SL1` y después una vela que confirma `SH2 + SL2`. Resultado e
 - La regla es compatible con R1–R5 y no introduce información futura ni repainting.
 
 Con esto, la §2.6 queda cerrada: cubre la estructura vacía y la estructura con un último swing SH o SL.
+
+## 3. Liquidity: formación de unidades de liquidez (aprobado 2026-12-02, implementado en v0.3.0)
+
+Se aplica a cada timeframe por separado: **H1, M30 y M15**. Todas las decisiones de esta sección son del usuario (2026-12-02), salvo las marcadas como *Técnica*.
+Esta sección define **solo la formación**. Ciclo de vida (toma, invalidación, caducidad) y Sweep **no están definidos** y no se implementan en v0.3.0.
+
+### 3.0 Lado de la liquidez y alcance (Decisión 1)
+
+| Unidad | Lado |
+|---|---|
+| `SWING_HIGH` | buy-side liquidity |
+| `SWING_LOW` | sell-side liquidity |
+| `EQH` | buy-side liquidity |
+| `EQL` | sell-side liquidity |
+
+- **Fuente:** swings confirmados de H1, M30 y M15.
+- **Fuera de v0.3.0:** session highs/lows, PDH/PDL, PWH/PWL, consolidation ranges y trendline liquidity.
+- **Internal/external liquidity:** queda para una futura extensión.
+
+### 3.1 Fuente y unidades (Decisión 2)
+
+- La fuente son los **swings brutos** de la §1 (`CMarketStructure`), no la secuencia estructural de la §2. No dependen de reemplazos estructurales. **No se modifican** las Fases 1 y 2.
+- Cada swing bruto confirmado genera, en su `confirmedAt`, una unidad **`SWING_HIGH`** o **`SWING_LOW`**.
+- **EQH** (grupo de Swing Highs) y **EQL** (grupo de Swing Lows) se construyen también a partir de swings brutos.
+- El ruido se tratará después, con el ciclo de vida y el análisis estadístico.
+
+### 3.2 Tolerancia (Decisiones 3 y 7)
+
+`tol = k_TF × ATR(14)` del **mismo timeframe** del swing.
+
+| Elemento | Valor |
+|---|---|
+| `k_TF` | Un input independiente para H1, M30 y M15. Valor inicial **0,10, experimental** |
+| `TR` | `max(High − Low, |High − Close_prev|, |Low − Close_prev|)` |
+| `ATR(14)` | **Media aritmética simple** de los 14 últimos TR (definición del `iATR` nativo de MT5) |
+| Vela de referencia | La última vela cerrada en `confirmedAt(S)`, que es la N-ésima vela derecha del swing S. Nunca la vela 0 ni información posterior |
+| Sin datos | Si no existen las **15 velas cerradas** necesarias, S no se evalúa contra candidatos y queda suelto |
+
+Se guarda el ATR y la `tol` usados en cada evento.
+
+### 3.3 Grupo válido y nivel intacto (Decisión 3)
+
+Un swing S entra en un grupo, o forma uno con un swing suelto, si se cumplen las dos condiciones:
+
+1. **Rango total:** `max(grupo resultante) − min(grupo resultante) ≤ tol` (inclusivo). Se compara contra **todo** el grupo, así que no hay cadenas con deriva.
+2. **Nivel intacto:** ninguna vela cerrada situada **estrictamente entre** la vela del último miembro del grupo (o del swing suelto) y la vela de S tiene `High > max(grupo resultante)` (EQH) o `Low < min(grupo resultante)` (EQL). **Igualar el extremo no excluye.**
+
+- La condición se evalúa **solo** en `confirmedAt(S)`, con velas ya cerradas.
+- Si no se cumple, S no entra en ese grupo. El grupo histórico no se modifica y S puede formar un pool posterior.
+- Esta condición **no** significa que el pool haya sido tomado, invalidado ni barrido.
+
+**Precio representativo:** EQH = **máximo** de sus miembros; EQL = **mínimo**. También se guardan la zona `[min, max]`, los miembros, el ATR y la `tol`.
+
+**Nacimiento:** un pool nace en el `confirmedAt` del **segundo** swing. Cada ampliación genera un evento nuevo e inmutable `POOL_EXTENDED`; ningún evento anterior se reescribe.
+
+### 3.4 Asignación (Decisión 4)
+
+- Cada swing bruto pertenece **como máximo a un pool**.
+- En `confirmedAt(S)` se calculan los candidatos elegibles del **mismo tipo y timeframe** (§3.3 y §3.6):
+  1. Si hay **pools** elegibles, S entra en el **más reciente** según el `confirmedAt` de su último miembro.
+  2. Si no hay pools elegibles pero sí **swings sueltos** elegibles, S forma un pool nuevo con el **más reciente**.
+  3. Si no hay candidatos, S queda suelto y disponible para pools futuros.
+- **No hay fusiones** de pools. Una asignación **nunca se revisa** ni se cambia.
+
+### 3.5 Relación swing ↔ pool (Decisión 5)
+
+1. El registro `SWING_HIGH`/`SWING_LOW` de cada swing es inmutable y nunca se elimina.
+2. Mientras un swing está suelto, él mismo es una unidad de liquidez.
+3. Cuando entra en un pool, desde el `confirmedAt` de ese evento su unidad de liquidez pasa a ser el pool. El evento del pool lista sus miembros; no se emiten eventos por cada miembro.
+4. En cada instante, un swing pertenece a una sola unidad: individual o pool, nunca ambas.
+5. Un swing que forma o amplía un pool en su propio `confirmedAt` tiene un periodo individual **vacío**.
+6. La pertenencia es **permanente**. Una ampliación no modifica los swings anteriores.
+7. No se define si una unidad fue tomada, invalidada o barrida (lifecycle y Sweep). No hay reglas retroactivas.
+
+### 3.6 Horizonte de candidatos (Decisión 6)
+
+- Un swing suelto o un pool es candidato para S solo si el número de velas cerradas del timeframe **estrictamente entre** la vela de su último miembro (o la del swing suelto) y la vela de S es **≤ `H_TF`**.
+- `H_TF` es un input independiente para H1, M30 y M15. Valor inicial **experimental: 500 velas**.
+- Se mide en `confirmedAt(S)`, solo con velas cerradas.
+- El horizonte **solo** limita la formación y la ampliación. **No** elimina ni hace caducar unidades existentes.
+- Cada evento de pool guarda la **edad en velas** entre el swing nuevo y el miembro anterior.
+- El almacenamiento debe cubrir como mínimo todo `H_TF`: ningún buffer puede imponer otro límite.
+
+### 3.7 Detalles técnicos (*Técnica*, no cambian ninguna regla)
+
+- **Índice de vela:** posición en la serie de velas cerradas del timeframe en el historial del broker. Los huecos (fines de semana, festivos) no son velas. "Velas entre A y B" = `índice(B) − índice(A) − 1`.
+- **Normalización (Decisión 7):** los precios y los TR se normalizan a los dígitos del símbolo. El rango se compara como `NormalizeDouble(max − min) ≤ tol` con un margen de 10⁻⁶ puntos que solo absorbe error de coma flotante. "Mayor que" entre precios significa una diferencia de más de medio punto.
+- **Orden dentro de un cierre:** un cierre confirma como mucho un SH y un SL por timeframe. Si confirma ambos (outside bar, §1), se procesan en el orden determinista SH → SL. Son de tipo distinto y no interactúan. Por cada swing se emite primero su `SWING_*` y después, si procede, `POOL_FORMED` o `POOL_EXTENDED`.
+- **Calentamiento:** hasta que se han procesado `H_TF + 2N + 2` velas del timeframe desde el inicio del escaneo, un swing puede tener candidatos que no se pudieron detectar (faltan sus N velas izquierdas o el horizonte completo). Se registra el cierre en que termina el calentamiento para que Python pueda excluir lo anterior. Las 15 velas del ATR quedan dentro de este periodo.
+- **Reproducibilidad:** con las velas OHLC y los parámetros (`N`, `k_TF`, `H_TF`, dígitos) se reproducen exactamente todos los eventos.
