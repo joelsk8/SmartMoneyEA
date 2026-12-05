@@ -2,6 +2,36 @@
 
 Formato: [SemVer](https://semver.org/). Cada cambio de lógica que altere resultados de backtest incrementa la versión.
 
+## [0.7.0] — 2026-12-04 — Fase 7: FVG
+### Definido (`definitions.md` §7, aprobado por el usuario: F1–F3 y derivadas)
+- §7.1 (F1) Tres velas cerradas consecutivas, por mechas: alcista `Low₃ > High₁`, bajista `High₃ < Low₁`. Sin condición sobre la vela 2. `confirmedAt` = cierre de la vela 3.
+- §7.2 (F2) Sin tamaño mínimo (≥ 1 punto). Tamaño en puntos y tamaño/ATR(14) de la vela 2 solo como dato.
+- §7.3 (F3) Se registran todos; si la vela 2 es un Displacement de la misma dirección, el FVG hereda su vínculo (CHOCH, ordinal, `barsSinceChoch`).
+- §7.4 Derivadas y técnicas: 6 timeframes, orden §2 → §5 → §6 → §7, tríos solapados sin fusionar, huecos de tiempo, velas de cebado, ATR no disponible, puntos enteros, calentamiento, historial sin recorte.
+- Sin relleno, invalidación, mitigación, engulfing, entradas ni gestión de riesgo.
+
+### Implementado
+- `FvgEngine.mqh` (`CFvgEngine`): motor puro de la §7 (OHLC + Displacement de la vela + fin del calentamiento). Historial sin recorte; anomalías si llega un Displacement incoherente o una vela de cebado tardía (debe ser 0).
+- `FvgFeed.mqh` (`CFvgFeed`): oyente del `CDisplacementFeed` del mismo timeframe. Exportación CSV opcional: `_fvgs.csv` y `_fvg_meta.csv` (las velas son las de `_disp_bars.csv`).
+- `DisplacementFeed.mqh`: oyente opcional `CDisplacementBarListener` y getters (aditivos). **Ninguna regla de la §1–§6 cambia.**
+- `Types.mqh`: `FvgEvent`.
+- EA v0.7.0: un `CFvgFeed` por timeframe, inputs `InpLogFvg` e `InpExportFvg` (activa también las exportaciones de estructura, CHOCH y Displacement). **Sigue sin abrir operaciones.**
+- `Python/analysis/fvg_oracle.py`: oráculo independiente (§1 + §2 + §5 + §6 con los oráculos anteriores y §7 desde OHLC). `liquidity_oracle.py` ignora también `*_fvg_meta.csv`.
+- `docs/fvg-implementation.md`: especificación técnica.
+
+### Tests
+- `Tests/TestFvgRules.mq5` con `FvgTestFramework.mqh` (usa el motor real de la §6): **18 casos de especificación** (alcista, bajista, igualdades, 1 punto, mechas frente a cuerpos, vela 2 Doji, Displacement en la vela 2 con y sin CHOCH,
+  Displacement contrario, Displacement en la vela 3, herencia de ordinal 1 y 2 y de `barsSinceChoch`, doble CHOCH, tríos solapados, sin ATR, cebado, normalización, calentamiento), con invariantes y referencia de fuerza bruta en cada caso.
+  **11 tests de robustez** (6 timeframes, Displacement de otra vela o timeframe, cebado tardío, R2, hueco de fin de semana, anti-lookahead por prefijos, inmutabilidad, Reset, propiedad en 30 series aleatorias de 3 000 velas con su cobertura, 300 000 FVG sin recorte) y **33 autocomprobaciones**.
+- Esperados contrastados con `fvg_oracle.py --case`. Mutación: **25 de 25** detectadas.
+
+### Validado
+- `TestFvgRules`: **33 / 11 / 18/18**. Regresión: `TestDisplacementRules` 29 / 9 / 17/17, `TestChochRules` 35 / 13 / 14/14, `TestSweepRules` 28 / 10 / 23/23, `TestLiquidityRules` 38 / 7 / 29/29, `TestStructureRules` 33 / 24/24, `TestMarketStructure` 16 OK.
+- Compilación: 0 errores en `SmartMoneyEA` y en los siete scripts de test (el aviso de `#property version` ya existía).
+- Strategy Tester (XAUUSD M1, 2026.11.01–2026.11.30, mismos parámetros que v0.6.0): 0 operaciones, balance 10 000. Las 60 exportaciones de v0.6.0 (estructura, CHOCH, Displacement, Liquidity y Sweep) son idénticas byte a byte en v0.7.0.
+  FVG (con Displacement en la vela 2 / ligados a un CHOCH): H4 130 (59 / 42), H1 187 (63 / 48), M30 274 (110 / 85), M15 472 (173 / 130), M5 1 230 (460 / 335), M1 5 393 (2 057 / 1 463). 0 anomalías.
+  Los 7 686 FVG coinciden uno a uno con el oráculo de Python (zona, tamaño, ATR, Displacement y vínculo heredado), sin look-ahead ni duplicados. El oráculo detecta exportaciones alteradas (FVG borrado o duplicado, ordinal, Displacement, `confirmedAt`, OHLC).
+
 ## [0.6.0] — 2026-12-04 — Fase 6: Confirmation (Displacement)
 ### Definido (`definitions.md` §6, aprobado por el usuario: C1–C5)
 - §6.1 (C1) Displacement = vela cerrada con `|Close − Open| ≥ k × ATR(14)`; ATR = media de las 14 TR anteriores, sin la vela evaluada. Close = Open nunca. `k` por timeframe, experimental 1,0.

@@ -417,3 +417,45 @@ Esta sección define **solo el Displacement**. FVG, mitigación, engulfing, entr
 | Datos del evento | Timeframe, dirección, vela, `confirmedAt`, Open, Close, cuerpo, ATR, `k`, `body/ATR`; CHOCH ligado (vela, dirección, `confirmedAt`), ordinal, `barsSinceChoch` y calentamiento | *Técnica* |
 | Historial | Sin recorte en ningún timeframe | *Técnica* |
 | Reproducibilidad | Con las velas OHLC, `N`, `k` y los dígitos se reproducen exactamente CHOCH y Displacements | *Técnica* |
+
+## 7. FVG: Fair Value Gap (aprobado 2026-12-04, implementado en v0.7.0)
+
+Se aplica a cada timeframe por separado, sobre las velas cerradas y los Displacements de la §6, **sin modificarlos**. Las decisiones F1–F3 de esta sección son del usuario (2026-12-04). Lo marcado como *Derivada* o *Técnica* se deduce de reglas ya aprobadas; las derivadas también fueron confirmadas por el usuario.
+Esta sección define **solo la formación del FVG**. Relleno, invalidación, mitigación, engulfing, entradas y gestión de riesgo **no están definidos**.
+
+### 7.1 Definición (F1)
+
+- Tres velas **cerradas consecutivas** de la serie del timeframe: 1, 2 y 3.
+- **FVG alcista** ⇔ `Low₃ > High₁`. Zona: de `High₁` (abajo) a `Low₃` (arriba).
+- **FVG bajista** ⇔ `High₃ < Low₁`. Zona: de `High₃` (abajo) a `Low₁` (arriba).
+- Por **mechas**, sin condición sobre el color, el cuerpo o el tamaño de la vela 2.
+- `confirmedAt` = cierre de la vela 3 (R1).
+
+### 7.2 Tamaño (F2)
+
+- **Sin tamaño mínimo**: basta un hueco de 1 punto. Un hueco de 0 puntos (`Low₃ = High₁` o `High₃ = Low₁`) no es FVG.
+- Se registran como **datos** el tamaño en puntos y `tamaño / ATR(14)`. El ATR es el de la vela 2 con la definición de la §6.1 (media de las 14 TR anteriores a la vela 2). No se usa como filtro.
+
+### 7.3 Relación con Displacement y CHOCH (F3)
+
+- Se registran **todos** los FVG.
+- Si la vela 2 es un Displacement de la §6 **de la misma dirección** que el FVG, el FVG lo indica y **hereda** su vínculo tal cual: CHOCH (vela, dirección, `confirmedAt`), ordinal y `barsSinceChoch` (contado hasta la vela 2).
+- Un Displacement en la vela 1 o en la 3, o uno de dirección contraria en la vela 2, no se asocia.
+- Los FVG sin Displacement se conservan para investigación.
+
+### 7.4 Resoluciones derivadas y técnicas (no son reglas nuevas)
+
+| Tema | Resolución | Base |
+|---|---|---|
+| Timeframes | H4, H1, M30, M15, M5 y M1, cada uno por separado. R5 entre timeframes | *Derivada* (como §5 y §6) |
+| Orden en cada cierre | §2 → §5 → §6 → §7, todo con el mismo `confirmedAt` | R4 |
+| Sin look-ahead | Solo velas 1–3; el Displacement heredado es de la vela 2 (anterior a la confirmación) | F1, F3 |
+| Tríos solapados | Cada trío es un FVG independiente; no se fusionan (fusionar reescribiría eventos) | R3 |
+| Huecos de tiempo | Velas consecutivas de la serie, sin lógica de calendario: un hueco de fin de semana puede formar FVG | *Derivada* (como la TR de la §3.2) |
+| Velas de cebado | Las 15 velas anteriores a la primera vela entregada (§6.5) solo alimentan el ATR; nunca son vela 1, 2 o 3 | *Técnica* |
+| ATR no disponible | Si la vela 2 no tiene 14 TR anteriores, el FVG se registra igual con `atr_valid = 0` y tamaño/ATR = 0 | F2 |
+| Aritmética | Puntos enteros (precio / punto, redondeado), como en la §6 | *Técnica* |
+| Calentamiento | `in_warmup` = `confirmedAt` < fin del calentamiento de la §2.5 | §2.5 |
+| Datos del evento | Timeframe, dirección, velas 1–3, `confirmedAt`, zona (arriba/abajo, en precio y puntos), tamaño, punto medio (informativo), ATR de la vela 2, tamaño/ATR, Displacement de la vela 2 (y su body/ATR), vínculo heredado, calentamiento | *Técnica* |
+| Ciclo de vida | El FVG no cambia después de formarse. Relleno, invalidación y mitigación quedan para la fase de mitigación | Usuario |
+| Historial | Sin recorte en ningún timeframe | *Técnica* |

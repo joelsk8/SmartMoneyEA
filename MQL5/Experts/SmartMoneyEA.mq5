@@ -1,32 +1,33 @@
 //+------------------------------------------------------------------+
 //|                                                 SmartMoneyEA.mq5 |
-//|                                               SmartMoneyEA v0.6.0 |
+//|                                               SmartMoneyEA v0.7.0 |
 //|                                                                  |
-//|  FASE 6 - Swings (MarketStructure) + estructura HH/HL/LH/LL y BOS |
+//|  FASE 7 - Swings (MarketStructure) + estructura HH/HL/LH/LL y BOS |
 //|  (StructureEngine) por timeframe + formación de Liquidity         |
 //|  (SWING_HIGH/LOW, EQH/EQL) en H1, M30 y M15 (LiquidityEngine) +   |
 //|  Sweep de esas unidades en su propio timeframe (SweepEngine) +    |
 //|  CHOCH en cada timeframe de la estructura (ChochEngine) +         |
-//|  Displacement en esos mismos timeframes (DisplacementEngine).     |
-//|  Sin FVG, ciclo de vida ni entradas.                              |
+//|  Displacement en esos mismos timeframes (DisplacementEngine) +    |
+//|  FVG en esos mismos timeframes (FvgEngine).                       |
+//|  Sin relleno/mitigación de FVG, ciclo de vida ni entradas.        |
 //|  ESTE EA NO ABRE NI GESTIONA OPERACIONES.                         |
 //|                                                                  |
 //|  Rol del EA: orquestador. Lee inputs, crea por timeframe un       |
 //|  CMarketStructure (swings), un CStructureFeed (estructura) con su |
-//|  CChochFeed (CHOCH) y CDisplacementFeed, y en H1/M30/M15 un CLiquidityFeed (liquidez) |
+//|  CChochFeed (CHOCH), CDisplacementFeed y CFvgFeed, y en H1/M30/M15 un CLiquidityFeed (liquidez) |
 //|  con su CSweepFeed (Sweep); los actualiza y registra en el        |
 //|  diario. No contiene reglas.                                      |
 //+------------------------------------------------------------------+
 #property copyright   "SmartMoneyEA"
-#property version     "0.60"
-#property description "SmartMoneyEA v0.6.0 - Fase 6: swings + estructura HH/HL/LH/LL y BOS + liquidez (EQH/EQL) + Sweep + CHOCH + Displacement."
+#property version     "0.70"
+#property description "SmartMoneyEA v0.7.0 - Fase 7: swings + estructura HH/HL/LH/LL y BOS + liquidez (EQH/EQL) + Sweep + CHOCH + Displacement + FVG."
 #property description "No abre operaciones."
 
 #include <SmartMoneyEA\StructureFeed.mqh>
 #include <SmartMoneyEA\SweepFeed.mqh>
-#include <SmartMoneyEA\DisplacementFeed.mqh>
+#include <SmartMoneyEA\FvgFeed.mqh>
 
-#define SMARTMONEYEA_VERSION "0.6.0"
+#define SMARTMONEYEA_VERSION "0.7.0"
 
 //+------------------------------------------------------------------+
 //| Inputs                                                           |
@@ -75,6 +76,8 @@ input bool   InpLogChoch     = false;        // Imprimir cada CHOCH en el diario
 input bool   InpExportChoch  = false;        // Exportar velas, eventos de estructura y CHOCH a CSV (los 6 timeframes)
 input bool   InpLogDisplacement    = false;  // Imprimir cada Displacement en el diario
 input bool   InpExportDisplacement = false;  // Exportar Displacements a CSV (también exporta la estructura y el CHOCH)
+input bool   InpLogFvg             = false;  // Imprimir cada FVG en el diario
+input bool   InpExportFvg          = false;  // Exportar FVG a CSV (también exporta estructura, CHOCH y Displacement)
 
 //+------------------------------------------------------------------+
 //| Timeframes del sistema (orden fijo = orden de actualización)     |
@@ -104,6 +107,7 @@ CMarketStructure g_structure[TF_COUNT];      // swings brutos (§1)
 CStructureFeed   g_feed[TF_COUNT];           // estructura (§2)
 CChochFeed       g_choch[TF_COUNT];          // CHOCH (§5): uno por timeframe de la estructura (C2)
 CDisplacementFeed g_disp[TF_COUNT];          // Displacement (§6): uno por timeframe (C2)
+CFvgFeed         g_fvg[TF_COUNT];            // FVG (§7): uno por timeframe
 bool             g_warmupLogged[TF_COUNT];
 
 //--- Liquidity (§3): H1, M30 y M15
@@ -160,9 +164,12 @@ int OnInit(void)
          return(INIT_PARAMETERS_INCORRECT);
       if(!g_feed[i].Init(GetPointer(g_structure[i]), InpMaxStoredSwings, InpMaxStoredSwings))
          return(INIT_PARAMETERS_INCORRECT);
-      if(!g_choch[i].Init(GetPointer(g_feed[i]), g_digits, InpExportChoch || InpExportDisplacement, exportTag))
+      if(!g_choch[i].Init(GetPointer(g_feed[i]), g_digits, InpExportChoch || InpExportDisplacement || InpExportFvg,
+                          exportTag))
          return(INIT_PARAMETERS_INCORRECT);
-      if(!g_disp[i].Init(GetPointer(g_choch[i]), dispK[i], InpExportDisplacement))
+      if(!g_disp[i].Init(GetPointer(g_choch[i]), dispK[i], InpExportDisplacement || InpExportFvg))
+         return(INIT_PARAMETERS_INCORRECT);
+      if(!g_fvg[i].Init(GetPointer(g_disp[i]), InpExportFvg))
          return(INIT_PARAMETERS_INCORRECT);
       g_warmupLogged[i] = false;
      }
@@ -220,6 +227,13 @@ void OnDeinit(const int reason)
                   EnumToString(de.Timeframe()), de.K(), de.BarsProcessed(), g_disp[i].PrimedBars(), de.TotalEvents(),
                   de.Linked(), de.Anomalies(), g_disp[i].DataAlerts());
       g_disp[i].Finish();
+
+      CFvgEngine *fe = g_fvg[i].Engine();
+      PrintFormat("SmartMoneyEA - FVG %s: %I64d velas (%I64d de cebado), %I64d FVG, %I64d con Displacement en la vela 2, "
+                  "%I64d ligados a un CHOCH | anomalías=%I64d, alertas del cebado=%I64d",
+                  EnumToString(fe.Timeframe()), fe.BarsProcessed(), fe.PrimedBars(), fe.TotalEvents(),
+                  fe.WithDisplacement(), fe.ChochLinked(), fe.Anomalies(), g_disp[i].ListenerAlerts());
+      g_fvg[i].Finish();
      }
    for(int j = 0; j < LIQ_TF_COUNT; j++)
      {
@@ -262,6 +276,10 @@ void OnTick(void)
       if(disps > 0 && InpLogDisplacement)
          LogNewDisplacements(g_disp[i].Engine(), disps);
 
+      const int fvgs = g_fvg[i].TakeNewEvents();       // FVG (§7) también, después de la §6
+      if(fvgs > 0 && InpLogFvg)
+         LogNewFvgs(g_fvg[i].Engine(), fvgs);
+
       LogWarmupOnce(i);
      }
 
@@ -279,7 +297,7 @@ void OnTick(void)
          LogNewSweeps(g_sweep[j].Engine(), sweeps);
      }
 
-   //--- Fases siguientes leerán g_structure[], g_feed[], g_choch[], g_disp[], g_liq[] y g_sweep[] aquí.
+   //--- Fases siguientes leerán g_structure[], g_feed[], g_choch[], g_disp[], g_fvg[], g_liq[] y g_sweep[] aquí.
   }
 
 //+------------------------------------------------------------------+
@@ -403,6 +421,21 @@ void LogNewDisplacements(CDisplacementEngine *engine, const int count)
       DisplacementEvent ev;
       if(engine.GetEvent(k, ev))
          Print(DisplacementEventToString(ev, g_digits));
+     }
+  }
+//+------------------------------------------------------------------+
+
+//+------------------------------------------------------------------+
+//| Imprime los 'count' FVG más recientes en orden                   |
+//+------------------------------------------------------------------+
+void LogNewFvgs(CFvgEngine *engine, const int count)
+  {
+   const int n = MathMin(count, engine.EventCount());
+   for(int k = n - 1; k >= 0; k--)
+     {
+      FvgEvent ev;
+      if(engine.GetEvent(k, ev))
+         Print(FvgEventToString(ev, g_digits));
      }
   }
 //+------------------------------------------------------------------+

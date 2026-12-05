@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                             DisplacementFeed.mqh |
-//|                                               SmartMoneyEA v0.6.0 |
+//|                                               SmartMoneyEA v0.7.0 |
 //|                                                                  |
 //|  Conecta la estructura + CHOCH (§2, §5) con el motor de           |
 //|  Displacement (§6) para UN símbolo y timeframe. Sin reglas:       |
@@ -24,6 +24,20 @@
 
 #define DISP_PRIME_BARS (DISP_ATR_PERIOD + 1)   // 14 TR necesitan 15 velas
 
+//+------------------------------------------------------------------+
+//| Oyente opcional (v0.7.0, FVG): recibe cada vela de cebado y cada |
+//| vela cerrada después de la §6, con el Displacement de esa vela.  |
+//| No cambia nada del Displacement. false = forzar reconstrucción.   |
+//+------------------------------------------------------------------+
+class CDisplacementBarListener
+  {
+public:
+   virtual bool      OnDisplacementPrimeBar(const MqlRates &bar, const datetime closeTime) { return(true); }
+   virtual bool      OnDisplacementBar(const MqlRates &bar, const datetime closeTime, CDisplacementEngine *engine,
+                                       const bool isDisplacement, const datetime structureWarmupEnd) { return(true); }
+   virtual void      OnDisplacementReset(void) {}
+  };
+
 class CDisplacementFeed : public CChochBarListener
   {
 private:
@@ -42,6 +56,8 @@ private:
    string            m_exportPrefix;
    int               m_fhBars;
    int               m_fhDisp;
+   CDisplacementBarListener *m_listener;
+   long              m_listenerAlerts;    // velas de cebado rechazadas por el oyente (debe ser 0)
 
    bool              ReadBar(const datetime barTime, MqlRates &bar);
    void              Prime(const datetime firstBarTime);
@@ -65,6 +81,13 @@ public:
    void              Finish(void);
 
    long              DataAlerts(void) const { return(m_dataAlerts); }
+   long              ListenerAlerts(void) const { return(m_listenerAlerts); }
+   void              SetListener(CDisplacementBarListener *listener) { m_listener = listener; }
+   string            Symbol(void)       const { return(m_symbol); }
+   ENUM_TIMEFRAMES   Timeframe(void)    const { return(m_timeframe); }
+   int               PriceDigits(void)  const { return(m_digits); }
+   bool              Exporting(void)    const { return(m_export); }
+   string            ExportPrefix(void) const { return(m_exportPrefix); }
    long              PrimedBars(void) const { return(m_primedBars); }
    CDisplacementEngine *Engine(void) { return(GetPointer(m_engine)); }
   };
@@ -73,7 +96,7 @@ public:
 CDisplacementFeed::CDisplacementFeed(void)
    : m_choch(NULL), m_symbol(""), m_timeframe(PERIOD_CURRENT), m_digits(0), m_initialized(false),
      m_primed(false), m_primedBars(0), m_unlogged(0), m_dataAlerts(0), m_export(false), m_exportPrefix(""),
-     m_fhBars(INVALID_HANDLE), m_fhDisp(INVALID_HANDLE)
+     m_fhBars(INVALID_HANDLE), m_fhDisp(INVALID_HANDLE), m_listener(NULL), m_listenerAlerts(0)
   {
   }
 
@@ -94,6 +117,7 @@ bool CDisplacementFeed::Init(CChochFeed *choch, const double k, const bool expor
    m_primedBars   = 0;
    m_unlogged     = 0;
    m_dataAlerts   = 0;
+   m_listenerAlerts = 0;
    m_export       = exportCsv && choch.Exporting();       // Python necesita también la exportación del CHOCH
    m_exportPrefix = choch.ExportPrefix();
    choch.SetListener(GetPointer(this));
@@ -139,6 +163,8 @@ void CDisplacementFeed::Prime(const datetime firstBarTime)
         }
       ExportBar(rates[i], closeTime, true);
       m_primedBars++;
+      if(m_listener != NULL && !m_listener.OnDisplacementPrimeBar(rates[i], closeTime))
+         m_listenerAlerts++;
      }
   }
 
@@ -177,6 +203,10 @@ bool CDisplacementFeed::OnChochBar(const datetime barTime, const datetime closeT
       ExportLast();
       m_unlogged++;
      }
+   //--- Oyente (FVG, §7): después de la §6, con el Displacement de esta vela
+   if(m_listener != NULL && !m_listener.OnDisplacementBar(bar, closeTime, GetPointer(m_engine), r > 0,
+                                                         engine.WarmupEndTime()))
+      return(false);
    return(true);
   }
 
@@ -186,6 +216,8 @@ void CDisplacementFeed::OnChochReset(void)
    m_primed     = false;
    m_primedBars = 0;
    m_unlogged   = 0;
+   if(m_listener != NULL)
+      m_listener.OnDisplacementReset();
    if(m_export)
      {
       CloseExport();

@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                                        Types.mqh |
-//|                                               SmartMoneyEA v0.6.0 |
+//|                                               SmartMoneyEA v0.7.0 |
 //|  Tipos compartidos entre módulos. Este archivo NO contiene lógica.|
 //+------------------------------------------------------------------+
 #ifndef SMARTMONEYEA_TYPES_MQH
@@ -242,6 +242,40 @@ struct DisplacementEvent
    datetime             chochConfirmedAt;   // 0 si no hay
    int                  ordinal;            // 1, 2, 3... dentro de la ventana del CHOCH (0 si no hay)
    int                  barsSinceChoch;     // velas desde la del CHOCH (0 = misma vela; -1 si no hay)
+   bool                 inWarmup;           // confirmedAt < fin del calentamiento de la §2.5
+  };
+
+//+------------------------------------------------------------------+
+//| FVG (§7): tres velas consecutivas por mechas. Inmutable.         |
+//+------------------------------------------------------------------+
+struct FvgEvent
+  {
+   ENUM_TIMEFRAMES      timeframe;
+   int                  direction;          // +1 alcista (Low3 > High1) / -1 bajista (High3 < Low1)
+   datetime             bar1Time;
+   datetime             bar2Time;
+   datetime             bar3Time;
+   datetime             confirmedAt;        // cierre de la vela 3
+   long                 barIndex;           // índice de la vela 3 (mismo índice que la §6, cebado incluido)
+   double               top;                // límite superior de la zona
+   double               bottom;             // límite inferior de la zona
+   long                 topPoints;
+   long                 bottomPoints;
+   long                 sizePoints;         // top - bottom en puntos (>= 1)
+   double               size;
+   double               midpoint;           // (top + bottom) / 2 (informativo)
+   bool                 atrValid;           // la vela 2 tenía 14 TR anteriores
+   long                 trSumPoints;        // suma de las 14 TR anteriores a la vela 2 (0 si no)
+   double               atr;                // ATR(14) de la vela 2, como en la §6 (dato)
+   double               sizeAtr;            // tamaño / ATR (dato; 0 si ATR = 0 o no disponible)
+   bool                 displacement;       // la vela 2 es un Displacement (§6) de la misma dirección
+   double               dispBodyAtr;        // body/ATR de ese Displacement (0 si no)
+   bool                 chochLinked;        // heredado del Displacement de la vela 2
+   datetime             chochBarTime;       // 0 si no
+   int                  chochDirection;     // 0 si no
+   datetime             chochConfirmedAt;   // 0 si no
+   int                  ordinal;            // ordinal del Displacement en su ventana (0 si no)
+   int                  barsSinceChoch;     // del Displacement (vela 2) desde el CHOCH (-1 si no)
    bool                 inWarmup;           // confirmedAt < fin del calentamiento de la §2.5
   };
 
