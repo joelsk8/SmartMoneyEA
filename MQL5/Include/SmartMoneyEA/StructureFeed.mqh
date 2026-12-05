@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                                StructureFeed.mqh |
-//|                                               SmartMoneyEA v0.2.0 |
+//|                                               SmartMoneyEA v0.5.0 |
 //|                                                                  |
 //|  Conecta la detección de swings (CMarketStructure) con el motor   |
 //|  de estructura (CStructureEngine) para UN símbolo y timeframe.    |
@@ -23,6 +23,22 @@
 
 #define FEED_NOT_READY (-1)
 
+//+------------------------------------------------------------------+
+//| Oyente opcional (v0.5.0, CHOCH): recibe cada vela cerrada justo  |
+//| después de que el motor de estructura la procese, con los        |
+//| eventos de ese cierre. No altera nada de la estructura (§2).     |
+//+------------------------------------------------------------------+
+class CStructureBarListener
+  {
+public:
+   //--- 'newEvents' = eventos de estructura emitidos en este cierre (los más recientes del motor).
+   //    Devolver false fuerza la reconstrucción completa (como una pérdida de referencia).
+   virtual bool      OnStructureBar(const datetime barTime, const datetime closeTime, const double close,
+                                    CStructureEngine *engine, const int newEvents) { return(true); }
+   //--- El feed se reinicia y volverá a entregar las velas desde el inicio
+   virtual void      OnStructureReset(void) {}
+  };
+
 class CStructureFeed
   {
 private:
@@ -31,12 +47,13 @@ private:
    bool              m_initialized;
    datetime          m_lastCurrentBarTime;   // apertura de la vela en formación en el último Update
    datetime          m_lastFedBarTime;       // apertura de la última vela cerrada entregada al motor
+   CStructureBarListener *m_listener;
 
    int               CollectSwings(const datetime fromClose, const datetime toClose, SwingPoint &out[]) const;
 
 public:
                      CStructureFeed(void) : m_swings(NULL), m_initialized(false),
-                                            m_lastCurrentBarTime(0), m_lastFedBarTime(0) {}
+                                            m_lastCurrentBarTime(0), m_lastFedBarTime(0), m_listener(NULL) {}
 
    bool              Init(CMarketStructure *swings, const int maxSequence, const int maxEvents);
 
@@ -45,6 +62,8 @@ public:
    int               Update(void);
 
    CStructureEngine *Engine(void) { return(GetPointer(m_engine)); }
+   CMarketStructure *Swings(void) { return(m_swings); }
+   void              SetListener(CStructureBarListener *listener) { m_listener = listener; }
   };
 
 //+------------------------------------------------------------------+
@@ -106,6 +125,8 @@ int CStructureFeed::Update(void)
          m_engine.Reset();
          m_lastFedBarTime     = 0;
          m_lastCurrentBarTime = 0;
+         if(m_listener != NULL)
+            m_listener.OnStructureReset();
          return(FEED_NOT_READY);                            // se reconstruye en el próximo tick
         }
       startShift = lastShift - 1;
@@ -157,6 +178,15 @@ int CStructureFeed::Update(void)
       const int r = m_engine.OnBarClose(barTime, closeTime, closes[shift - 1], batch, n);
       if(r > 0)
          newEvents += r;
+      if(r >= 0 && m_listener != NULL &&
+         !m_listener.OnStructureBar(barTime, closeTime, closes[shift - 1], GetPointer(m_engine), r))
+        {
+         m_engine.Reset();
+         m_lastFedBarTime     = 0;
+         m_lastCurrentBarTime = 0;
+         m_listener.OnStructureReset();
+         return(FEED_NOT_READY);                            // se reconstruye en el próximo tick
+        }
       m_lastFedBarTime = barTime;
      }
 

@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                                        Types.mqh |
-//|                                               SmartMoneyEA v0.4.0 |
+//|                                               SmartMoneyEA v0.5.0 |
 //|  Tipos compartidos entre módulos. Este archivo NO contiene lógica.|
 //+------------------------------------------------------------------+
 #ifndef SMARTMONEYEA_TYPES_MQH
@@ -203,6 +203,20 @@ struct SweepEvent
    bool                 hasAtr;          // ATR(14) de la vela que barre (informativo, no es filtro)
    double               atr;
    bool                 inWarmup;        // confirmedAt < fin del calentamiento
+  };
+
+//--- CHOCH (docs/definitions.md §5). Cada CHOCH es una ruptura contraria de la §2.3 del
+//    mismo timeframe; copia solo los datos de esa ruptura. Nunca se reescribe (R3).
+struct ChochEvent
+  {
+   ENUM_TIMEFRAMES      timeframe;
+   int                  direction;         // +1 alcista (rompe el último SH) / -1 bajista (rompe el último SL)
+   datetime             barTime;           // apertura de la vela cuyo cierre rompió
+   datetime             confirmedAt;       // cierre de esa vela (= apertura de la siguiente)
+   double               level;             // nivel roto (precio del swing estructural)
+   datetime             brokenSwingTime;   // vela del swing estructural roto
+   ENUM_STRUCTURE_LABEL brokenSwingLabel;  // su etiqueta estructural (HH/HL/LH/LL/NONE, §2.2)
+   bool                 inWarmup;          // confirmedAt < fin del calentamiento de la §2.5
   };
 
 //--- Helpers de texto (para logging)

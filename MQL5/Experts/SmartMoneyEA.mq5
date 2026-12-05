@@ -1,29 +1,31 @@
 //+------------------------------------------------------------------+
 //|                                                 SmartMoneyEA.mq5 |
-//|                                               SmartMoneyEA v0.4.0 |
+//|                                               SmartMoneyEA v0.5.0 |
 //|                                                                  |
-//|  FASE 4 - Swings (MarketStructure) + estructura HH/HL/LH/LL y BOS |
+//|  FASE 5 - Swings (MarketStructure) + estructura HH/HL/LH/LL y BOS |
 //|  (StructureEngine) por timeframe + formación de Liquidity         |
 //|  (SWING_HIGH/LOW, EQH/EQL) en H1, M30 y M15 (LiquidityEngine) +   |
-//|  Sweep de esas unidades en su propio timeframe (SweepEngine).     |
-//|  Sin ciclo de vida, CHOCH ni entradas.                            |
+//|  Sweep de esas unidades en su propio timeframe (SweepEngine) +    |
+//|  CHOCH en cada timeframe de la estructura (ChochEngine).          |
+//|  Sin ciclo de vida ni entradas.                                   |
 //|  ESTE EA NO ABRE NI GESTIONA OPERACIONES.                         |
 //|                                                                  |
 //|  Rol del EA: orquestador. Lee inputs, crea por timeframe un       |
-//|  CMarketStructure (swings) y un CStructureFeed (estructura), y en |
-//|  H1/M30/M15 un CLiquidityFeed (liquidez) con su CSweepFeed        |
-//|  (Sweep); los actualiza y registra en el diario. No contiene      |
-//|  reglas.                                                          |
+//|  CMarketStructure (swings), un CStructureFeed (estructura) con su |
+//|  CChochFeed (CHOCH), y en H1/M30/M15 un CLiquidityFeed (liquidez) |
+//|  con su CSweepFeed (Sweep); los actualiza y registra en el        |
+//|  diario. No contiene reglas.                                      |
 //+------------------------------------------------------------------+
 #property copyright   "SmartMoneyEA"
-#property version     "0.40"
-#property description "SmartMoneyEA v0.4.0 - Fase 4: swings + estructura HH/HL/LH/LL y BOS + liquidez (EQH/EQL) + Sweep."
+#property version     "0.50"
+#property description "SmartMoneyEA v0.5.0 - Fase 5: swings + estructura HH/HL/LH/LL y BOS + liquidez (EQH/EQL) + Sweep + CHOCH."
 #property description "No abre operaciones."
 
 #include <SmartMoneyEA\StructureFeed.mqh>
 #include <SmartMoneyEA\SweepFeed.mqh>
+#include <SmartMoneyEA\ChochFeed.mqh>
 
-#define SMARTMONEYEA_VERSION "0.4.0"
+#define SMARTMONEYEA_VERSION "0.5.0"
 
 //+------------------------------------------------------------------+
 //| Inputs                                                           |
@@ -60,6 +62,8 @@ input bool   InpLogLiquidity = false;        // Imprimir cada evento de liquidez
 input bool   InpExportLiquidity = false;     // Exportar velas y eventos de liquidez a CSV (Common\Files\SmartMoneyEA)
 input bool   InpLogSweep     = false;        // Imprimir cada Sweep en el diario
 input bool   InpExportSweep  = false;        // Exportar Sweeps y unidades a CSV (también exporta las velas de Liquidity)
+input bool   InpLogChoch     = false;        // Imprimir cada CHOCH en el diario
+input bool   InpExportChoch  = false;        // Exportar velas, eventos de estructura y CHOCH a CSV (los 6 timeframes)
 
 //+------------------------------------------------------------------+
 //| Timeframes del sistema (orden fijo = orden de actualización)     |
@@ -87,6 +91,7 @@ string           g_symbol = "";
 int              g_digits = 0;
 CMarketStructure g_structure[TF_COUNT];      // swings brutos (§1)
 CStructureFeed   g_feed[TF_COUNT];           // estructura (§2)
+CChochFeed       g_choch[TF_COUNT];          // CHOCH (§5): uno por timeframe de la estructura (C2)
 bool             g_warmupLogged[TF_COUNT];
 
 //--- Liquidity (§3): H1, M30 y M15
@@ -114,6 +119,17 @@ int OnInit(void)
       PrintFormat("SmartMoneyEA - AVISO: el EA está diseñado para ejecutarse en M1 (gráfico actual: %s)",
                   EnumToString(_Period));
 
+   //--- §5: el CHOCH lee los eventos de cada cierre del buffer de la §2, que debe poder guardar
+   //    todos los de un mismo cierre (como mucho 2 rupturas + 2 reemplazos)
+   if(InpMaxStoredSwings < 4)
+     {
+      PrintFormat("SmartMoneyEA - InpMaxStoredSwings=%d: debe ser >= 4", InpMaxStoredSwings);
+      return(INIT_PARAMETERS_INCORRECT);
+     }
+
+   const string exportTag = StringFormat("v%s_%s", SMARTMONEYEA_VERSION,
+                                         MQLInfoInteger(MQL_TESTER) ? "tester" : "live");
+
    const int strengths[TF_COUNT] =
      {
       InpSwingStrengthH4, InpSwingStrengthH1, InpSwingStrengthM30,
@@ -127,13 +143,13 @@ int OnInit(void)
          return(INIT_PARAMETERS_INCORRECT);
       if(!g_feed[i].Init(GetPointer(g_structure[i]), InpMaxStoredSwings, InpMaxStoredSwings))
          return(INIT_PARAMETERS_INCORRECT);
+      if(!g_choch[i].Init(GetPointer(g_feed[i]), g_digits, InpExportChoch, exportTag))
+         return(INIT_PARAMETERS_INCORRECT);
       g_warmupLogged[i] = false;
      }
 
    const double liqK[LIQ_TF_COUNT] = { InpLiqK_H1, InpLiqK_M30, InpLiqK_M15 };
    const int    liqH[LIQ_TF_COUNT] = { InpLiqHorizonH1, InpLiqHorizonM30, InpLiqHorizonM15 };
-   const string exportTag = StringFormat("v%s_%s", SMARTMONEYEA_VERSION,
-                                         MQLInfoInteger(MQL_TESTER) ? "tester" : "live");
    for(int j = 0; j < LIQ_TF_COUNT; j++)
      {
       const int i = g_liqTf[j];
@@ -170,6 +186,14 @@ void OnDeinit(const int reason)
                   engine.SequenceCount(), engine.TotalEvents(),
                   StructureTrendToString(engine.Trend()),
                   warmup == 0 ? "no" : TimeToString(warmup, TIME_DATE | TIME_MINUTES));
+
+      CChochEngine *ch = g_choch[i].Engine();
+      PrintFormat("SmartMoneyEA - CHOCH %s: %I64d CHOCH | rupturas recibidas: %I64d contrarias, %I64d iniciales, %I64d BOS | "
+                  "anomalías=%I64d, alertas de capacidad=%I64d, desajustes de calentamiento=%I64d, alertas de exportación=%I64d",
+                  EnumToString(ch.Timeframe()), ch.TotalEvents(), ch.ContraryReceived(), ch.InitialReceived(),
+                  ch.BosReceived(), ch.Anomalies(), g_choch[i].CapacityAlerts(), g_choch[i].WarmupMismatches(),
+                  g_choch[i].ExportAlerts());
+      g_choch[i].Finish();
      }
    for(int j = 0; j < LIQ_TF_COUNT; j++)
      {
@@ -200,9 +224,13 @@ void OnTick(void)
       if(added > 0 && InpLogSwings)
          LogNewSwings(g_structure[i], added);
 
-      const int events = g_feed[i].Update();
+      const int events = g_feed[i].Update();         // CHOCH (§5) se evalúa dentro, vela a vela (g_choch[i])
       if(events > 0 && InpLogStructure)
          LogNewEvents(g_feed[i].Engine(), events);
+
+      const int chochs = g_choch[i].TakeNewEvents();
+      if(chochs > 0 && InpLogChoch)
+         LogNewChochs(g_choch[i].Engine(), chochs);
 
       LogWarmupOnce(i);
      }
@@ -221,7 +249,7 @@ void OnTick(void)
          LogNewSweeps(g_sweep[j].Engine(), sweeps);
      }
 
-   //--- Fases siguientes (CHOCH, ...) leerán g_structure[], g_feed[], g_liq[] y g_sweep[] aquí.
+   //--- Fases siguientes leerán g_structure[], g_feed[], g_choch[], g_liq[] y g_sweep[] aquí.
   }
 
 //+------------------------------------------------------------------+
@@ -315,6 +343,21 @@ void LogNewSweeps(CSweepEngine *engine, const int count)
       SweepEvent ev;
       if(engine.GetEvent(k, ev))
          Print(SweepEventToString(ev, g_digits));
+     }
+  }
+//+------------------------------------------------------------------+
+
+//+------------------------------------------------------------------+
+//| Imprime los 'count' CHOCH más recientes en orden cronológico     |
+//+------------------------------------------------------------------+
+void LogNewChochs(CChochEngine *engine, const int count)
+  {
+   const int n = MathMin(count, engine.EventCount());
+   for(int k = n - 1; k >= 0; k--)
+     {
+      ChochEvent ev;
+      if(engine.GetEvent(k, ev))
+         Print(ChochEventToString(ev, g_digits));
      }
   }
 //+------------------------------------------------------------------+

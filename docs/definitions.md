@@ -95,7 +95,7 @@ Una mecha que supera el nivel sin cerrar más allá, o un cierre exactamente igu
 | Bajista | UNDEFINED | **Ruptura inicial↓** | DOWN |
 
 - Un BOS **exige** que la tendencia previa ya vaya en su dirección.
-- La ruptura contraria **invierte** la tendencia. Se decidirá en la Fase 5 si este evento es el CHOCH o solo un candidato. Esta regla no cambia por ello.
+- La ruptura contraria **invierte** la tendencia. Cada ruptura contraria es un CHOCH (§5, C1). Esta regla no cambia por ello.
 
 **Consumo de niveles:** cada SH o SL estructural genera **como mucho una ruptura**. Después de romperse, los cierres posteriores más allá de ese mismo nivel no generan eventos. La siguiente ruptura en esa dirección necesita un swing estructural **posterior que todavía no esté roto**. Puede ser uno que reemplace al anterior (§2.1); no se exige retroceso entre dos BOS de la misma dirección.
 
@@ -257,7 +257,7 @@ Un swing S entra en un grupo, o forma uno con un swing suelto, si se cumplen las
 ## 4. Sweep (aprobado 2026-12-03, implementado en v0.4.0)
 
 Se aplica a cada timeframe por separado (**H1, M30 y M15**) sobre las unidades de liquidez de la §3, sin modificarla. Las decisiones S1–S5 son del usuario (2026-12-03). Lo marcado como *Derivada* o *Técnica* se deduce de reglas ya aprobadas y no es una regla nueva.
-Esta sección define **solo el Sweep**. Ciclo de vida, CHOCH, entradas y gestión de riesgo **no están definidos**.
+Esta sección define **solo el Sweep**. Ciclo de vida, entradas y gestión de riesgo **no están definidos**. El CHOCH está en la §5 y no depende del Sweep.
 
 **Lado y nivel** (§3.0, §3.3): las unidades buy-side son `SWING_HIGH` y `EQH`; las sell-side, `SWING_LOW` y `EQL`. El nivel de un swing es su precio; el de un EQH, el máximo de sus miembros; el de un EQL, el mínimo. La zona `[min, max]` se guarda como dato.
 
@@ -327,3 +327,48 @@ Es el mismo principio que la R4.
 | Calentamiento | El de Liquidity (`H_TF + 2N + 2` velas, §3.7). Cada Sweep lleva la bandera `in_warmup` (`confirmedAt` < fin del calentamiento), para que Python lo excluya | §2.5, §3.7 |
 | Unidades anteriores al escaneo | Las unidades no caducan, así que una unidad nacida antes del inicio del escaneo puede seguir viva. El escaneo no la ve, y su Sweep **falta**; los Sweeps emitidos son correctos. Solo puede afectar a velas que superen el máximo (o mínimo) de todo lo escaneado hasta ese momento. Python puede identificarlas desde `_bars.csv` | *Técnica*, reproducibilidad |
 | Reproducibilidad | Con las velas OHLC y los parámetros (`N`, `k_TF`, `H_TF`, dígitos) se reproducen exactamente todas las unidades, cruces y Sweeps | *Técnica* |
+
+## 5. CHOCH (aprobado 2026-12-04, implementado en v0.5.0)
+
+Se aplica a cada timeframe de la §2 por separado, sobre los eventos que la §2 ya emite, **sin modificarla**. Las decisiones C1 y C2 son del usuario (2026-12-04). Lo marcado como *Derivada* o *Técnica* se deduce de reglas ya aprobadas y no es una regla nueva.
+Esta sección define **solo el CHOCH**. Ciclo de vida, entradas y gestión de riesgo **no están definidos**.
+
+### 5.1 Definición (C1)
+
+- **CHOCH = toda ruptura contraria de la §2.3.**
+- No requiere Sweep ni ninguna otra condición adicional.
+- La **ruptura inicial** desde `UNDEFINED` **no** es CHOCH. El BOS y el reemplazo de swing tampoco.
+- El CHOCH reutiliza **exactamente** la vela, el nivel, la dirección y el `confirmedAt` de la ruptura contraria. Se confirma al cierre de la vela que rompe y su `confirmedAt` es la apertura de la vela siguiente (§2.3, R2).
+- La tendencia sigue siendo responsabilidad exclusiva de la §2.3. El CHOCH no la modifica ni crea otra noción de tendencia.
+- La **doble ruptura** en un mismo cierre se conserva exactamente como la define la §2.3, incluido el caso de **dos rupturas contrarias en el mismo cierre**, que da **dos CHOCH** con la misma vela y el mismo `confirmedAt`, en el orden estructural SH → SL. Con la tabla de la §2.3:
+
+| Tendencia previa | 1.º (SH) | 2.º (SL) | CHOCH |
+|---|---|---|---|
+| UNDEFINED | Ruptura inicial↑ | Ruptura contraria↓ | 1 (↓) |
+| UP | BOS↑ | Ruptura contraria↓ | 1 (↓) |
+| DOWN | Ruptura contraria↑ | Ruptura contraria↓ | 2 (↑ y ↓) |
+
+- La secuencia Sweep → CHOCH **no** forma parte de la definición. Si se estudia, será una capa o relación independiente.
+
+### 5.2 Timeframes (C2)
+
+- El CHOCH se evalúa en **todos los timeframes de la §2: H4, H1, M30, M15, M5 y M1**.
+- Cada timeframe es independiente: un CHOCH solo puede originarse de una ruptura contraria de **ese mismo** timeframe. No se mezclan timeframes.
+- No hay filtro de timeframe ni input configurable. Qué CHOCH usa una estrategia se decidirá en capas posteriores.
+- Un timeframe menor solo ve el CHOCH de uno mayor desde su `confirmedAt` (R5).
+
+### 5.3 Datos del evento (*Técnica*)
+
+Se copian de la ruptura contraria solo estos datos: **timeframe**, **dirección** (+1 rompe el último SH, −1 el último SL), **vela** que rompe, **nivel** roto, **swing roto** (vela del swing estructural), su **etiqueta** estructural (HH, HL, LH, LL o NONE, §2.2), **`confirmedAt`** y la bandera de **calentamiento**.
+
+### 5.4 Resoluciones derivadas (*Derivada* / *Técnica*, no son reglas nuevas)
+
+| Tema | Resolución | Base |
+|---|---|---|
+| Calentamiento | `in_warmup` = `confirmedAt` < fin del calentamiento de la §2.5 de su timeframe (el `confirmedAt` de la ruptura inicial). Mismo criterio que la §4.6. **Por construcción vale siempre 0**: una ruptura contraria exige una tendencia previa, que solo existe tras la ruptura inicial; en la doble ruptura con `UNDEFINED` el CHOCH comparte cierre con la ruptura inicial y tampoco está antes. Se conserva el campo y se exporta el fin del calentamiento para que Python pueda excluir el periodo con el criterio de la §2.5 | §2.5, C1 |
+| Orden en un cierre | El de emisión de la §2.3: SH → SL. Varios CHOCH de un cierre comparten vela y `confirmedAt` | §2.3, R4 |
+| Nivel con reemplazo en el mismo cierre | El CHOCH lleva el nivel conocido **antes** del cierre, porque la ruptura se evalúa antes de incorporar los swings (R4) | R4 |
+| Inmutabilidad | Un CHOCH emitido nunca se reescribe ni se borra | R3 |
+| Historial | Sin recorte: se guardan todos los CHOCH desde el inicio del escaneo, en todos los timeframes. El buffer de eventos de la §2 (`InpMaxStoredSwings`) no lo limita | *Técnica* |
+| Inicio del escaneo | La §2 empieza en `UNDEFINED` en el inicio del escaneo (§2.5); el CHOCH hereda esa dependencia y no añade otra | §2.5 |
+| Reproducibilidad | Con las velas OHLC y `N` se reproducen exactamente todos los eventos de la §2 y todos los CHOCH | *Técnica* |

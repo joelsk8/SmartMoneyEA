@@ -2,6 +2,49 @@
 
 Formato: [SemVer](https://semver.org/). Cada cambio de lógica que altere resultados de backtest incrementa la versión.
 
+## [0.5.0] — 2026-12-04 — Fase 5: CHOCH
+### Definido (`definitions.md` §5, aprobado por el usuario: C1–C2)
+- §5.1 (C1) CHOCH = toda ruptura contraria de la §2.3, sin Sweep ni ninguna otra condición. La ruptura inicial desde `UNDEFINED` no es CHOCH.
+  Reutiliza exactamente la vela, el nivel, la dirección y el `confirmedAt` de la ruptura contraria. La tendencia sigue siendo solo de la §2.3.
+  La doble ruptura se conserva como en la §2.3: dos rupturas contrarias en el mismo cierre dan dos CHOCH (SH → SL). Sweep → CHOCH no forma parte de la definición.
+- §5.2 (C2) Se evalúa en todos los timeframes de la §2 (H4, H1, M30, M15, M5 y M1), cada uno por separado, sin filtro ni input de timeframe.
+- §5.3 (técnica) Datos del evento: timeframe, dirección, vela, nivel, swing roto, su etiqueta, `confirmedAt` y calentamiento.
+- §5.4 Resoluciones derivadas o técnicas, sin reglas nuevas: calentamiento (`in_warmup`, por construcción siempre 0), orden en un cierre, nivel con reemplazo (R4), inmutabilidad, historial sin recorte, inicio del escaneo y reproducibilidad.
+- C3–C6 (relación con el Sweep) quedan eliminadas por C1.
+- La §2.3 solo cambia en la frase que remitía a la Fase 5, y la §4 en su frase de alcance. Sin ciclo de vida, entradas ni gestión de riesgo.
+
+### Implementado
+- `ChochEngine.mqh` (`CChochEngine`): motor puro de la §5. Escucha los eventos de estructura de cada cierre, en su orden de emisión, y emite `ChochEvent` por cada ruptura contraria.
+  No decide rupturas ni tendencia. Guarda todos los CHOCH sin recorte y registra anomalías si la §2 entrega algo incoherente (debe ser 0).
+- `ChochFeed.mqh` (`CChochFeed`): oyente del `CStructureFeed` del mismo timeframe. Lee los eventos de cada cierre en cuanto se emiten, así que el buffer de la §2 (`InpMaxStoredSwings`) no limita el historial de CHOCH.
+  Cuenta alertas de capacidad y desajustes de calentamiento (deben ser 0). Exportación CSV opcional: `_struct_bars.csv`, `_structure_events.csv`, `_chochs.csv` y `_choch_meta.csv`.
+- `StructureFeed.mqh`: oyente opcional `CStructureBarListener` y getter `Swings()` (aditivos). **`MarketStructure.mqh` y `StructureEngine.mqh` no cambian; ninguna regla de la §1 ni de la §2 cambia.**
+- `Types.mqh`: `ChochEvent`.
+- EA v0.5.0: un `CChochFeed` por timeframe de la estructura, inputs de depuración `InpLogChoch` e `InpExportChoch` (sin parámetros de reglas nuevos), validación `InpMaxStoredSwings ≥ 4` y resumen por timeframe. **Sigue sin abrir operaciones.**
+- `Python/analysis/choch_oracle.py`: oráculo independiente (§1 + §2 + §5 desde OHLC). Valida los eventos de estructura y los CHOCH exportados, que coincidan 1:1 con las rupturas contrarias, que ninguna inicial sea CHOCH, el anti-lookahead, el orden, los duplicados y el resumen.
+- `liquidity_oracle.py`: ignora también los `*_choch_meta.csv` al buscar exportaciones (no cambia su lógica).
+- `docs/choch-implementation.md`: especificación técnica.
+
+### Tests
+- `Tests/TestChochRules.mq5` con `ChochTestFramework.mqh` (notación de la §2, cadena real §2 → §5): **14 casos de especificación**.
+  Cubren contrarias alcista y bajista, ruptura inicial sola y con BOS, sin ruptura, las tres dobles rupturas (UNDEFINED, UP y DOWN con 2 CHOCH), cadena de contrarias (HL, LH, LL, HH),
+  swing NONE, R4 con reemplazo en el mismo cierre, cierre igual al nivel, nivel consumido y §2.6. En todos se comprueban también los invariantes (1:1 con las contrarias, ninguna inicial, `confirmedAt`, sin anomalías ni recorte).
+  Además, **13 tests de robustez** (C2, R2, entradas incoherentes, sin condiciones adicionales, orden, Reset, propiedad 1:1 en 40 estructuras aleatorias de 2 000 velas, buffer mínimo de la §2 y 300 000 CHOCH sin recorte)
+  y **35 autocomprobaciones** del framework.
+- Los esperados coinciden con el oráculo de Python en los 14 casos. Pruebas de mutación: 20 de 20 mutaciones del motor detectadas.
+
+### Validado
+- `TestChochRules`: framework **35 OK**, robustez **13 OK**, especificación **14/14**. `TestSweepRules`: **28 / 10 / 23/23**. `TestLiquidityRules`: **38 / 7 / 29/29**.
+  `TestStructureRules`: **24/24**, framework **33 OK**. `TestMarketStructure`: **16 OK, 0 FAIL**.
+- Compilación: 0 errores en `SmartMoneyEA` y en los cinco scripts de test. El aviso de `#property version` ya existía.
+- Strategy Tester (XAUUSD M1, 2026.11.01–2026.11.30, OHLC en M1, N=2, k=0,10, H=500): 0 operaciones, balance final 10 000. 4 622 eventos de estructura, igual que en v0.4.0.
+  Liquidity y Sweep idénticas byte a byte a v0.4.0 (y `liquidity_oracle.py` / `sweep_oracle.py` siguen en OK). CHOCH (= rupturas contrarias), 0 en calentamiento:
+  - H4 26, H1 48, M30 63, M15 105, M5 265 y M1 1 227 (1 734 en total). Cada timeframe tiene 1 ruptura inicial, que no es CHOCH.
+  - 0 anomalías, 0 alertas de capacidad, 0 desajustes de calentamiento y 0 alertas de exportación.
+  - M1 guarda los 1 227 CHOCH aunque el buffer de eventos de la §2 solo retiene 200 de sus 3 315 eventos.
+  Los eventos de estructura y los CHOCH de los 6 timeframes coinciden uno a uno con el oráculo de Python, que recalcula los swings desde OHLC. Los CHOCH coinciden 1:1 con las rupturas contrarias exportadas por el EA.
+  El oráculo detecta exportaciones alteradas (CHOCH borrado o añadido en una ruptura inicial, etiqueta, `in_warmup`, `confirmedAt`, una vela o un swing modificados).
+
 ## [0.4.0] — 2026-12-03 — Fase 4: Sweep
 ### Definido (`definitions.md` §4, aprobado por el usuario: S1–S5)
 - §4.1 (S1) Buy-side: `High > nivel` y `Close ≤ nivel`. Sell-side: `Low < nivel` y `Close ≥ nivel`. Igualar el nivel no es Sweep; `Close = nivel` cuenta como dentro.
