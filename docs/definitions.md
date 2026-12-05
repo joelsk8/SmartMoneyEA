@@ -372,3 +372,48 @@ Se copian de la ruptura contraria solo estos datos: **timeframe**, **dirección*
 | Historial | Sin recorte: se guardan todos los CHOCH desde el inicio del escaneo, en todos los timeframes. El buffer de eventos de la §2 (`InpMaxStoredSwings`) no lo limita | *Técnica* |
 | Inicio del escaneo | La §2 empieza en `UNDEFINED` en el inicio del escaneo (§2.5); el CHOCH hereda esa dependencia y no añade otra | §2.5 |
 | Reproducibilidad | Con las velas OHLC y `N` se reproducen exactamente todos los eventos de la §2 y todos los CHOCH | *Técnica* |
+
+## 6. Confirmation: Displacement (aprobado 2026-12-04, implementado en v0.6.0)
+
+Se aplica a cada timeframe por separado, sobre las velas cerradas y los CHOCH de la §5, **sin modificarlos**. Las decisiones C1–C5 de esta sección son del usuario (2026-12-04). Lo marcado como *Derivada* o *Técnica* se deduce de reglas ya aprobadas.
+Esta sección define **solo el Displacement**. FVG, mitigación, engulfing, entradas y gestión de riesgo **no están definidos**.
+
+### 6.1 Definición (C1)
+
+- Una vela **cerrada** es Displacement ⇔ `|Close − Open| ≥ k × ATR(14)`.
+- **ATR(14)** = media simple de las **14 TR anteriores**: la vela evaluada **no** forma parte de su propio ATR. TR con la fórmula de la §3.2 (incluye el hueco con el Close anterior; la primera vela no tiene TR).
+- `Close > Open` → alcista; `Close < Open` → bajista; `Close = Open` → **nunca** es Displacement.
+- `confirmedAt` = apertura de la vela siguiente.
+- `k` > 0, un input por timeframe. Valor inicial **experimental: 1,0**.
+- Sin filtros de mechas, ratio cuerpo/rango, varias velas ni z-score.
+
+### 6.2 Timeframes (C2)
+
+- H4, H1, M30, M15, M5 y M1, cada uno por separado, con su propio ATR y su propio `k`. Sin filtro ni input de timeframe.
+- Un timeframe menor solo ve el Displacement de uno mayor desde su `confirmedAt` (R5).
+
+### 6.3 Relación con el CHOCH (C3 + C5)
+
+- El Displacement de la vela `t` se **liga** al **CHOCH vigente de su timeframe tras procesar el cierre `t`**, es decir, al último CHOCH emitido hasta `t` inclusive, **solo si es de su misma dirección**. Si no hay CHOCH vigente o la dirección no coincide, queda sin vínculo.
+- Por tanto, la propia vela del CHOCH entra en su ventana, y la ventana termina, sin incluirla, en la vela del CHOCH siguiente. En una vela con dos CHOCH (§2.3) el vigente es el último emitido en ese cierre. Sin excepciones.
+- El vínculo se fija en el `confirmedAt` del Displacement y **no se reescribe** (R3).
+
+### 6.4 Multiplicidad (C4)
+
+- Se registran **todos** los Displacements, ligados o no.
+- Cada Displacement ligado lleva su **ordinal** dentro de la ventana de su CHOCH (1, 2, 3, …) y `barsSinceChoch` (velas desde la del CHOCH; 0 = misma vela).
+- Definición estadística: **CHOCH confirmado por Displacement ⇔ existe un Displacement ligado con ordinal 1**. Los ordinales posteriores se conservan.
+
+### 6.5 Resoluciones derivadas y técnicas (no son reglas nuevas)
+
+| Tema | Resolución | Base |
+|---|---|---|
+| Orden en cada cierre | (1) §2, (2) §5 (CHOCH), (3) Displacement, (4) vínculo con el CHOCH vigente. Todo con el mismo `confirmedAt`; no se infiere orden intrabar | R4, C5 |
+| Sin look-ahead | El ATR solo usa velas anteriores; el CHOCH ligado es de la misma vela o anterior. El resultado hasta la vela `t` no depende de velas posteriores | C1, C3 |
+| ATR insuficiente | Sin 14 TR anteriores (15 velas cerradas) la vela no se evalúa. Se ceban con las 15 velas del historial anteriores a la primera vela de la estructura, para que esa vela ya sea evaluable | C1 |
+| Aritmética | Cuerpo y TR en **puntos enteros** (precio / punto, redondeado). Condición: `cuerpo_pts × 14 ≥ k × ΣTR_pts × (1 − 1e-9)`; la tolerancia relativa solo absorbe el redondeo binario de `k` (p. ej., 1,1 × 14 000 = 15 400,000000000002). Idéntica en MQL5 y Python | *Técnica* |
+| ATR = 0 | 14 velas planas: cualquier cuerpo ≥ 1 punto cumple `≥ k × 0`; el Doji sigue sin serlo. `body/ATR` se exporta como 0 | C1 |
+| Calentamiento | `in_warmup` = `confirmedAt` < fin del calentamiento de la §2.5 de su timeframe (antes no puede existir ningún CHOCH). Mismo criterio que la §4.6 y la §5.4 | §2.5 |
+| Datos del evento | Timeframe, dirección, vela, `confirmedAt`, Open, Close, cuerpo, ATR, `k`, `body/ATR`; CHOCH ligado (vela, dirección, `confirmedAt`), ordinal, `barsSinceChoch` y calentamiento | *Técnica* |
+| Historial | Sin recorte en ningún timeframe | *Técnica* |
+| Reproducibilidad | Con las velas OHLC, `N`, `k` y los dígitos se reproducen exactamente CHOCH y Displacements | *Técnica* |

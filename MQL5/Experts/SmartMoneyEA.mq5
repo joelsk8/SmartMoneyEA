@@ -1,31 +1,32 @@
 //+------------------------------------------------------------------+
 //|                                                 SmartMoneyEA.mq5 |
-//|                                               SmartMoneyEA v0.5.0 |
+//|                                               SmartMoneyEA v0.6.0 |
 //|                                                                  |
-//|  FASE 5 - Swings (MarketStructure) + estructura HH/HL/LH/LL y BOS |
+//|  FASE 6 - Swings (MarketStructure) + estructura HH/HL/LH/LL y BOS |
 //|  (StructureEngine) por timeframe + formación de Liquidity         |
 //|  (SWING_HIGH/LOW, EQH/EQL) en H1, M30 y M15 (LiquidityEngine) +   |
 //|  Sweep de esas unidades en su propio timeframe (SweepEngine) +    |
-//|  CHOCH en cada timeframe de la estructura (ChochEngine).          |
-//|  Sin ciclo de vida ni entradas.                                   |
+//|  CHOCH en cada timeframe de la estructura (ChochEngine) +         |
+//|  Displacement en esos mismos timeframes (DisplacementEngine).     |
+//|  Sin FVG, ciclo de vida ni entradas.                              |
 //|  ESTE EA NO ABRE NI GESTIONA OPERACIONES.                         |
 //|                                                                  |
 //|  Rol del EA: orquestador. Lee inputs, crea por timeframe un       |
 //|  CMarketStructure (swings), un CStructureFeed (estructura) con su |
-//|  CChochFeed (CHOCH), y en H1/M30/M15 un CLiquidityFeed (liquidez) |
+//|  CChochFeed (CHOCH) y CDisplacementFeed, y en H1/M30/M15 un CLiquidityFeed (liquidez) |
 //|  con su CSweepFeed (Sweep); los actualiza y registra en el        |
 //|  diario. No contiene reglas.                                      |
 //+------------------------------------------------------------------+
 #property copyright   "SmartMoneyEA"
-#property version     "0.50"
-#property description "SmartMoneyEA v0.5.0 - Fase 5: swings + estructura HH/HL/LH/LL y BOS + liquidez (EQH/EQL) + Sweep + CHOCH."
+#property version     "0.60"
+#property description "SmartMoneyEA v0.6.0 - Fase 6: swings + estructura HH/HL/LH/LL y BOS + liquidez (EQH/EQL) + Sweep + CHOCH + Displacement."
 #property description "No abre operaciones."
 
 #include <SmartMoneyEA\StructureFeed.mqh>
 #include <SmartMoneyEA\SweepFeed.mqh>
-#include <SmartMoneyEA\ChochFeed.mqh>
+#include <SmartMoneyEA\DisplacementFeed.mqh>
 
-#define SMARTMONEYEA_VERSION "0.5.0"
+#define SMARTMONEYEA_VERSION "0.6.0"
 
 //+------------------------------------------------------------------+
 //| Inputs                                                           |
@@ -55,6 +56,14 @@ input int    InpLiqHorizonH1  = 500;         // H H1
 input int    InpLiqHorizonM30 = 500;         // H M30
 input int    InpLiqHorizonM15 = 500;         // H M15
 
+input group "Displacement - k por timeframe (|Close-Open| >= k x ATR(14) anterior, EXPERIMENTAL)"
+input double InpDispK_H4  = 1.0;             // k H4
+input double InpDispK_H1  = 1.0;             // k H1
+input double InpDispK_M30 = 1.0;             // k M30
+input double InpDispK_M15 = 1.0;             // k M15
+input double InpDispK_M5  = 1.0;             // k M5
+input double InpDispK_M1  = 1.0;             // k M1
+
 input group "Depuración"
 input bool   InpLogSwings    = false;        // Imprimir cada swing nuevo en el diario
 input bool   InpLogStructure = false;        // Imprimir cada evento de estructura (BOS, rupturas, reemplazos)
@@ -64,6 +73,8 @@ input bool   InpLogSweep     = false;        // Imprimir cada Sweep en el diario
 input bool   InpExportSweep  = false;        // Exportar Sweeps y unidades a CSV (también exporta las velas de Liquidity)
 input bool   InpLogChoch     = false;        // Imprimir cada CHOCH en el diario
 input bool   InpExportChoch  = false;        // Exportar velas, eventos de estructura y CHOCH a CSV (los 6 timeframes)
+input bool   InpLogDisplacement    = false;  // Imprimir cada Displacement en el diario
+input bool   InpExportDisplacement = false;  // Exportar Displacements a CSV (también exporta la estructura y el CHOCH)
 
 //+------------------------------------------------------------------+
 //| Timeframes del sistema (orden fijo = orden de actualización)     |
@@ -92,6 +103,7 @@ int              g_digits = 0;
 CMarketStructure g_structure[TF_COUNT];      // swings brutos (§1)
 CStructureFeed   g_feed[TF_COUNT];           // estructura (§2)
 CChochFeed       g_choch[TF_COUNT];          // CHOCH (§5): uno por timeframe de la estructura (C2)
+CDisplacementFeed g_disp[TF_COUNT];          // Displacement (§6): uno por timeframe (C2)
 bool             g_warmupLogged[TF_COUNT];
 
 //--- Liquidity (§3): H1, M30 y M15
@@ -136,6 +148,11 @@ int OnInit(void)
       InpSwingStrengthM15, InpSwingStrengthM5, InpSwingStrengthM1
      };
 
+   const double dispK[TF_COUNT] =
+     {
+      InpDispK_H4, InpDispK_H1, InpDispK_M30, InpDispK_M15, InpDispK_M5, InpDispK_M1
+     };
+
    for(int i = 0; i < TF_COUNT; i++)
      {
       if(!g_structure[i].Init(g_symbol, g_timeframes[i], strengths[i],
@@ -143,7 +160,9 @@ int OnInit(void)
          return(INIT_PARAMETERS_INCORRECT);
       if(!g_feed[i].Init(GetPointer(g_structure[i]), InpMaxStoredSwings, InpMaxStoredSwings))
          return(INIT_PARAMETERS_INCORRECT);
-      if(!g_choch[i].Init(GetPointer(g_feed[i]), g_digits, InpExportChoch, exportTag))
+      if(!g_choch[i].Init(GetPointer(g_feed[i]), g_digits, InpExportChoch || InpExportDisplacement, exportTag))
+         return(INIT_PARAMETERS_INCORRECT);
+      if(!g_disp[i].Init(GetPointer(g_choch[i]), dispK[i], InpExportDisplacement))
          return(INIT_PARAMETERS_INCORRECT);
       g_warmupLogged[i] = false;
      }
@@ -194,6 +213,13 @@ void OnDeinit(const int reason)
                   ch.BosReceived(), ch.Anomalies(), g_choch[i].CapacityAlerts(), g_choch[i].WarmupMismatches(),
                   g_choch[i].ExportAlerts());
       g_choch[i].Finish();
+
+      CDisplacementEngine *de = g_disp[i].Engine();
+      PrintFormat("SmartMoneyEA - Displacement %s: k=%.2f | %I64d velas (%I64d de cebado), %I64d displacements, %I64d ligados a un CHOCH | "
+                  "anomalías=%I64d, alertas de datos=%I64d",
+                  EnumToString(de.Timeframe()), de.K(), de.BarsProcessed(), g_disp[i].PrimedBars(), de.TotalEvents(),
+                  de.Linked(), de.Anomalies(), g_disp[i].DataAlerts());
+      g_disp[i].Finish();
      }
    for(int j = 0; j < LIQ_TF_COUNT; j++)
      {
@@ -232,6 +258,10 @@ void OnTick(void)
       if(chochs > 0 && InpLogChoch)
          LogNewChochs(g_choch[i].Engine(), chochs);
 
+      const int disps = g_disp[i].TakeNewEvents();     // Displacement (§6) también se evalúa dentro, vela a vela
+      if(disps > 0 && InpLogDisplacement)
+         LogNewDisplacements(g_disp[i].Engine(), disps);
+
       LogWarmupOnce(i);
      }
 
@@ -249,7 +279,7 @@ void OnTick(void)
          LogNewSweeps(g_sweep[j].Engine(), sweeps);
      }
 
-   //--- Fases siguientes leerán g_structure[], g_feed[], g_choch[], g_liq[] y g_sweep[] aquí.
+   //--- Fases siguientes leerán g_structure[], g_feed[], g_choch[], g_disp[], g_liq[] y g_sweep[] aquí.
   }
 
 //+------------------------------------------------------------------+
@@ -358,6 +388,21 @@ void LogNewChochs(CChochEngine *engine, const int count)
       ChochEvent ev;
       if(engine.GetEvent(k, ev))
          Print(ChochEventToString(ev, g_digits));
+     }
+  }
+//+------------------------------------------------------------------+
+
+//+------------------------------------------------------------------+
+//| Imprime los 'count' Displacements más recientes en orden         |
+//+------------------------------------------------------------------+
+void LogNewDisplacements(CDisplacementEngine *engine, const int count)
+  {
+   const int n = MathMin(count, engine.EventCount());
+   for(int k = n - 1; k >= 0; k--)
+     {
+      DisplacementEvent ev;
+      if(engine.GetEvent(k, ev))
+         Print(DisplacementEventToString(ev, g_digits));
      }
   }
 //+------------------------------------------------------------------+

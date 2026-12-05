@@ -2,6 +2,40 @@
 
 Formato: [SemVer](https://semver.org/). Cada cambio de lógica que altere resultados de backtest incrementa la versión.
 
+## [0.6.0] — 2026-12-04 — Fase 6: Confirmation (Displacement)
+### Definido (`definitions.md` §6, aprobado por el usuario: C1–C5)
+- §6.1 (C1) Displacement = vela cerrada con `|Close − Open| ≥ k × ATR(14)`; ATR = media de las 14 TR anteriores, sin la vela evaluada. Close = Open nunca. `k` por timeframe, experimental 1,0.
+- §6.2 (C2) H4, H1, M30, M15, M5 y M1, cada uno por separado con su ATR y su `k`. Sin filtro de timeframe.
+- §6.3 (C3 + C5) Vínculo con el CHOCH vigente tras el cierre de la vela (el último emitido hasta esa vela inclusive), solo si es de la misma dirección. Inmutable.
+- §6.4 (C4) Todos se registran; los ligados llevan ordinal y `barsSinceChoch`. CHOCH confirmado ⇔ existe el ordinal 1.
+- §6.5 Resoluciones técnicas: orden de proceso, ATR cebado con historial, aritmética en puntos enteros con tolerancia relativa 1e-9 para `k`, ATR = 0, calentamiento, datos, historial sin recorte.
+- Sin FVG, mitigación, engulfing, entradas ni gestión de riesgo.
+
+### Implementado
+- `DisplacementEngine.mqh` (`CDisplacementEngine`): motor puro de la §6 (OHLC + CHOCH del cierre + fin del calentamiento). Anillo de 14 TR en puntos enteros, CHOCH vigente, ordinales; historial sin recorte; anomalías si llega un CHOCH incoherente (debe ser 0).
+- `DisplacementFeed.mqh` (`CDisplacementFeed`): oyente del `CChochFeed` del mismo timeframe (recibe cada vela después de la §2 y la §5). Lee el OHLC del historial y ceba el ATR con las 15 velas anteriores.
+  Exportación CSV opcional: `_disp_bars.csv`, `_displacements.csv` y `_disp_meta.csv`.
+- `ChochFeed.mqh`: oyente opcional `CChochBarListener` y getters (aditivos). **Ninguna regla de la §1–§5 cambia.**
+- `Types.mqh`: `DisplacementEvent`.
+- EA v0.6.0: un `CDisplacementFeed` por timeframe, inputs `InpDispK_H4 … InpDispK_M1` (1,0), `InpLogDisplacement` e `InpExportDisplacement` (activa también la exportación del CHOCH). **Sigue sin abrir operaciones.**
+- `Python/analysis/displacement_oracle.py`: oráculo independiente (recalcula §1 + §2 + §5 con `choch_oracle.py` y la §6 con ATR desde cero en cada vela). `liquidity_oracle.py` ignora también `*_disp_meta.csv`.
+- `docs/displacement-implementation.md`: especificación técnica.
+
+### Tests
+- `Tests/TestDisplacementRules.mq5` con `DisplacementTestFramework.mqh`: **17 casos de especificación** (cuerpo = k×ATR, ±1 punto, alcista, bajista, Doji, Doji con ATR 0, ATR sin la vela y con la anterior,
+  sin 14 TR, tolerancia con k = 1,1, normalización, ATR 0, sin CHOCH, ventana completa con misma vela, ordinales 1-2-3, cambio de dirección, siguiente CHOCH y doble CHOCH, primer posterior, calentamiento).
+  En cada caso, invariantes y referencia de fuerza bruta. **9 tests de robustez** (6 timeframes, CHOCH de otro timeframe/vela, R2, anti-lookahead por prefijos, inmutabilidad, Reset y k ≤ 0,
+  propiedad en 30 series aleatorias de 3 000 velas, 300 000 eventos sin recorte) y **29 autocomprobaciones**.
+- Esperados contrastados con `displacement_oracle.py --case`. Mutación: 21 de 22 detectadas; la restante (`>` en lugar de `≥`) es equivalente por la tolerancia de `k`.
+
+### Validado
+- `TestDisplacementRules`: **29 / 9 / 17/17**. `TestChochRules`: **35 / 13 / 14/14**. `TestSweepRules`: **28 / 10 / 23/23**. `TestLiquidityRules`: **38 / 7 / 29/29**. `TestStructureRules`: **33 / 24/24**. `TestMarketStructure`: **16 OK**.
+- Compilación: 0 errores en `SmartMoneyEA` y en los seis scripts de test (el aviso de `#property version` ya existía).
+- Strategy Tester (XAUUSD M1, 2026.11.01–2026.11.30, OHLC en M1, N=2, k_liq=0,10, H=500, k_disp=1,0): 0 operaciones, balance 10 000. Las 42 exportaciones de v0.5.0 (estructura, CHOCH, Liquidity y Sweep) son idénticas byte a byte en v0.6.0.
+  Displacements (ligados / CHOCH confirmados por ordinal 1): H4 81 (54 / 21 de 26), H1 113 (75 / 35 de 48), M30 178 (126 / 47 de 63), M15 283 (189 / 82 de 105), M5 689 (459 / 192 de 265), M1 2 993 (1 991 / 878 de 1 227).
+  0 anomalías y 0 alertas de datos. Los 4 337 Displacements coinciden uno a uno con el oráculo de Python (vínculos, ordinales, `barsSinceChoch`, cuerpo y ΣTR en puntos), sin look-ahead, duplicados ni ordinales saltados.
+  El oráculo detecta exportaciones alteradas (Displacement borrado, ordinal, vínculo, OHLC).
+
 ## [0.5.0] — 2026-12-04 — Fase 5: CHOCH
 ### Definido (`definitions.md` §5, aprobado por el usuario: C1–C2)
 - §5.1 (C1) CHOCH = toda ruptura contraria de la §2.3, sin Sweep ni ninguna otra condición. La ruptura inicial desde `UNDEFINED` no es CHOCH.

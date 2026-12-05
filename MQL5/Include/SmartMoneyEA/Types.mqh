@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                                        Types.mqh |
-//|                                               SmartMoneyEA v0.5.0 |
+//|                                               SmartMoneyEA v0.6.0 |
 //|  Tipos compartidos entre módulos. Este archivo NO contiene lógica.|
 //+------------------------------------------------------------------+
 #ifndef SMARTMONEYEA_TYPES_MQH
@@ -217,6 +217,32 @@ struct ChochEvent
    datetime             brokenSwingTime;   // vela del swing estructural roto
    ENUM_STRUCTURE_LABEL brokenSwingLabel;  // su etiqueta estructural (HH/HL/LH/LL/NONE, §2.2)
    bool                 inWarmup;          // confirmedAt < fin del calentamiento de la §2.5
+  };
+
+//--- Displacement (docs/definitions.md §6). Vela cerrada con |Close - Open| >= k x ATR(14) de las
+//    14 TR anteriores. Nunca se reescribe (R3), tampoco su vínculo con el CHOCH.
+struct DisplacementEvent
+  {
+   ENUM_TIMEFRAMES      timeframe;
+   int                  direction;          // +1 alcista (Close > Open) / -1 bajista (Close < Open)
+   datetime             barTime;            // apertura de la vela
+   datetime             confirmedAt;        // cierre de la vela (= apertura de la siguiente)
+   long                 barIndex;           // índice de la vela en la serie entregada al motor
+   double               open;
+   double               close;
+   double               body;               // |Close - Open| (normalizado a puntos)
+   double               atr;                // ATR(14) de las 14 TR anteriores (sin la vela)
+   long                 bodyPoints;         // cuerpo en puntos enteros
+   long                 trSumPoints;        // suma de las 14 TR anteriores en puntos enteros
+   double               k;
+   double               bodyAtr;            // body / atr (informativo)
+   bool                 linked;             // ligado al CHOCH vigente tras el cierre (§6 C3/C5)
+   datetime             chochBarTime;       // CHOCH ligado (0 si no hay)
+   int                  chochDirection;     // 0 si no hay
+   datetime             chochConfirmedAt;   // 0 si no hay
+   int                  ordinal;            // 1, 2, 3... dentro de la ventana del CHOCH (0 si no hay)
+   int                  barsSinceChoch;     // velas desde la del CHOCH (0 = misma vela; -1 si no hay)
+   bool                 inWarmup;           // confirmedAt < fin del calentamiento de la §2.5
   };
 
 //--- Helpers de texto (para logging)

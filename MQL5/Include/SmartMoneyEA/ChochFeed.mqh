@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                                    ChochFeed.mqh |
-//|                                               SmartMoneyEA v0.5.0 |
+//|                                               SmartMoneyEA v0.6.0 |
 //|                                                                  |
 //|  Conecta la estructura (§2) con el motor de CHOCH (§5) para UN    |
 //|  símbolo y timeframe. No contiene reglas: datos y orden.          |
@@ -26,6 +26,22 @@
 
 #define CHOCH_EXPORT_FOLDER "SmartMoneyEA"
 
+//+------------------------------------------------------------------+
+//| Oyente opcional (v0.6.0, Displacement): recibe cada vela cerrada |
+//| justo después de que la §2 y el CHOCH (§5) la procesen, con los  |
+//| CHOCH de ese cierre. No altera nada del CHOCH.                   |
+//+------------------------------------------------------------------+
+class CChochBarListener
+  {
+public:
+   //--- 'newChochs' = CHOCH emitidos en este cierre (los más recientes del motor).
+   //    Devolver false fuerza la reconstrucción completa de la estructura.
+   virtual bool      OnChochBar(const datetime barTime, const datetime closeTime, const double close,
+                                CChochEngine *engine, const int newChochs) { return(true); }
+   //--- La estructura se reinicia y volverá a entregar las velas desde el inicio
+   virtual void      OnChochReset(void) {}
+  };
+
 class CChochFeed : public CStructureBarListener
   {
 private:
@@ -47,6 +63,7 @@ private:
    int               m_fhChoch;
    datetime          m_firstFedBar;       // primera vela entregada por la estructura (0 = ninguna)
    long              m_exportAlerts;      // velas que no se pudieron leer para exportar
+   CChochBarListener *m_listener;
 
    void              OpenExport(void);
    void              CloseExport(void);
@@ -75,6 +92,12 @@ public:
    long              CapacityAlerts(void)   const { return(m_capacityAlerts); }
    long              WarmupMismatches(void) const { return(m_warmupMismatches); }
    long              ExportAlerts(void)     const { return(m_exportAlerts); }
+   void              SetListener(CChochBarListener *listener) { m_listener = listener; }
+   string            Symbol(void)           const { return(m_symbol); }
+   ENUM_TIMEFRAMES   Timeframe(void)        const { return(m_timeframe); }
+   int               PriceDigits(void)      const { return(m_digits); }
+   bool              Exporting(void)        const { return(m_export); }
+   string            ExportPrefix(void)     const { return(m_exportPrefix); }
    CChochEngine     *Engine(void) { return(GetPointer(m_engine)); }
   };
 
@@ -83,7 +106,7 @@ CChochFeed::CChochFeed(void)
    : m_feed(NULL), m_symbol(""), m_timeframe(PERIOD_CURRENT), m_strength(0), m_digits(0),
      m_initialized(false), m_unlogged(0), m_capacityAlerts(0), m_warmupMismatches(0), m_export(false),
      m_exportPrefix(""), m_fhBars(INVALID_HANDLE), m_fhStruct(INVALID_HANDLE), m_fhChoch(INVALID_HANDLE),
-     m_firstFedBar(0), m_exportAlerts(0)
+     m_firstFedBar(0), m_exportAlerts(0), m_listener(NULL)
   {
   }
 
@@ -168,6 +191,8 @@ bool CChochFeed::OnStructureBar(const datetime barTime, const datetime closeTime
       PrintFormat("CChochFeed [%s] - calentamiento distinto del de la §2.5 (%s vs %s)", EnumToString(m_timeframe),
                   TimeToString(m_engine.WarmupEndTime()), TimeToString(engine.WarmupConfirmedAt()));
      }
+   if(m_listener != NULL && !m_listener.OnChochBar(barTime, closeTime, close, GetPointer(m_engine), r))
+      return(false);
    return(true);
   }
 
@@ -181,6 +206,8 @@ void CChochFeed::OnStructureReset(void)
       CloseExport();
       OpenExport();       // la reconstrucción se exporta desde cero
      }
+   if(m_listener != NULL)
+      m_listener.OnChochReset();
   }
 
 //+------------------------------------------------------------------+
