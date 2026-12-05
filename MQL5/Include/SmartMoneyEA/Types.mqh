@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                                        Types.mqh |
-//|                                               SmartMoneyEA v0.7.0 |
+//|                                               SmartMoneyEA v0.8.0 |
 //|  Tipos compartidos entre módulos. Este archivo NO contiene lógica.|
 //+------------------------------------------------------------------+
 #ifndef SMARTMONEYEA_TYPES_MQH
@@ -277,6 +277,92 @@ struct FvgEvent
    int                  ordinal;            // ordinal del Displacement en su ventana (0 si no)
    int                  barsSinceChoch;     // del Displacement (vela 2) desde el CHOCH (-1 si no)
    bool                 inWarmup;           // confirmedAt < fin del calentamiento de la §2.5
+  };
+
+//+------------------------------------------------------------------+
+//| Mitigation (§8): primer toque M1 del borde cercano de un FVG.    |
+//+------------------------------------------------------------------+
+struct MitigationEvent
+  {
+   long                 id;                 // 0, 1, 2... en orden de emisión
+   ENUM_TIMEFRAMES      fvgTimeframe;
+   int                  fvgDirection;
+   datetime             fvgBar3Time;
+   datetime             fvgConfirmedAt;
+   long                 fvgTopPoints;
+   long                 fvgBottomPoints;
+   bool                 fvgDisplacement;    // copiados del FVG (para filtrar)
+   bool                 fvgChochLinked;
+   int                  fvgOrdinal;
+   datetime             barTime;            // vela M1 que mitiga
+   datetime             confirmedAt;        // su cierre
+   double               open, high, low, close;
+   long                 penetrationPoints;  // desde el borde cercano hasta el extremo de la vela (puede superar el tamaño)
+   double               penetrationPct;     // 100 x penetración / tamaño de la zona (puede superar 100)
+   bool                 reachedMidpoint;
+   bool                 reachedFarEdge;     // "fill" (dato)
+   bool                 closedInside;       // bottom <= Close <= top
+   bool                 invalidatedSameBar; // la misma vela cierra más allá del borde lejano
+   long                 ageSeconds;         // confirmedAt - confirmedAt del FVG
+   long                 ageM1Bars;          // velas M1 evaluadas para el FVG, incluida esta
+   long                 ageTfPeriods;       // ageSeconds / periodo del timeframe del FVG (nominal)
+   bool                 inWarmup;           // confirmedAt < fin del calentamiento §2.5 del timeframe del FVG
+  };
+
+//+------------------------------------------------------------------+
+//| Invalidación (§8): primer cierre M1 más allá del borde lejano.   |
+//+------------------------------------------------------------------+
+struct InvalidationEvent
+  {
+   long                 mitigationId;
+   ENUM_TIMEFRAMES      fvgTimeframe;
+   int                  fvgDirection;
+   datetime             fvgBar3Time;
+   datetime             fvgConfirmedAt;
+   datetime             mitigationConfirmedAt;
+   datetime             barTime;            // vela M1
+   datetime             confirmedAt;
+   double               close;
+   bool                 sameBarAsMitigation;
+   long                 ageSeconds;
+   bool                 inWarmup;
+  };
+
+//+------------------------------------------------------------------+
+//| Engulfing M5 (§9): evento base, dos velas M5 por cuerpos.         |
+//+------------------------------------------------------------------+
+struct EngulfingEvent
+  {
+   int                  direction;          // +1 alcista / -1 bajista
+   datetime             prevBarTime;        // vela P
+   datetime             barTime;            // vela A
+   datetime             confirmedAt;        // cierre de A
+   double               prevOpen, prevClose, open, close;
+   double               prevHigh, prevLow, high, low;
+   bool                 inWarmup;           // calentamiento §2.5 de M5
+  };
+
+//+------------------------------------------------------------------+
+//| Confirmación (§9): Engulfing M5 dentro de la ventana de una       |
+//| mitigación de su misma dirección.                                 |
+//+------------------------------------------------------------------+
+struct EngulfingLink
+  {
+   datetime             engulfingBarTime;   // vela A
+   datetime             engulfingConfirmedAt;
+   int                  direction;
+   long                 mitigationId;
+   ENUM_TIMEFRAMES      fvgTimeframe;
+   datetime             fvgBar3Time;
+   datetime             fvgConfirmedAt;
+   datetime             mitigationConfirmedAt;
+   int                  ordinal;            // 1, 2, 3... dentro de la ventana de la mitigación
+   int                  m5BarsSinceMitigation; // velas M5 cerradas desde la mitigación antes de A (0 = la primera)
+   bool                 mitigationInsideA;  // A abrió antes de la confirmación de la mitigación
+   bool                 oppositeChochSince; // CHOCH contrario en el timeframe del FVG en (mitigación, A]
+   bool                 newFvgSince;        // FVG nuevo del timeframe del FVG en (mitigación, A]
+   bool                 touchesZone;        // P o A alcanzan la zona (Low <= top / High >= bottom)
+   bool                 inWarmup;           // calentamiento §2.5 del timeframe del FVG
   };
 
 //--- Helpers de texto (para logging)

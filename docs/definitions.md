@@ -459,3 +459,91 @@ Esta sección define **solo la formación del FVG**. Relleno, invalidación, mit
 | Datos del evento | Timeframe, dirección, velas 1–3, `confirmedAt`, zona (arriba/abajo, en precio y puntos), tamaño, punto medio (informativo), ATR de la vela 2, tamaño/ATR, Displacement de la vela 2 (y su body/ATR), vínculo heredado, calentamiento | *Técnica* |
 | Ciclo de vida | El FVG no cambia después de formarse. Relleno, invalidación y mitigación quedan para la fase de mitigación | Usuario |
 | Historial | Sin recorte en ningún timeframe | *Técnica* |
+
+## 8. Mitigation (aprobado 2026-12-04, implementado en v0.8.0)
+
+Se aplica a **todos** los FVG de la §7 (los 6 timeframes, con o sin Displacement), **sin modificarlos**. Las decisiones D1–D5 son del usuario (2026-12-04); las derivadas también fueron confirmadas por el usuario.
+
+### 8.1 Mitigación (D1, D3)
+
+- Un FVG queda **mitigado** en la **primera** vela M1 cerrada que toca con su mecha el **borde cercano** de la zona:
+  - FVG alcista: `Low ≤ top`;
+  - FVG bajista: `High ≥ bottom`.
+- El toque exacto cuenta. Una apertura con hueco dentro de la zona o más allá también es un toque (la mecha la alcanza).
+- **Una sola mitigación por FVG**; los toques posteriores no generan eventos.
+- Datos (no reglas): puntos penetrados desde el borde cercano hasta el extremo de la vela (pueden superar el tamaño), porcentaje de penetración (`100 × penetración / tamaño`, puede superar 100), si llegó al punto medio (`2 × Low ≤ top + bottom` / `2 × High ≥ top + bottom`), si llegó al borde lejano («fill»), si cerró dentro (`bottom ≤ Close ≤ top`) y si la misma vela invalida.
+
+### 8.2 Invalidación (D2)
+
+- Un FVG queda **invalidado** en el **primer cierre M1 más allá del borde lejano**:
+  - FVG alcista: `Close < bottom`;
+  - FVG bajista: `Close > top`.
+- Cerrar exactamente en el borde lejano no invalida.
+- Toda invalidación implica un toque, así que siempre ocurre en la vela de la mitigación o después. Si una vela atraviesa la zona, cuenta como mitigación **y** como invalidación (dos eventos en la misma vela).
+- El «fill» (la mecha alcanza el borde lejano) es un dato de la mitigación, no un evento.
+
+### 8.3 Velas y tiempo (D4, D5)
+
+- Mitigación e invalidación se miden con **velas M1 cerradas** para los FVG de H4, H1, M30, M15, M5 y M1.
+- Solo cuentan las velas M1 que **abren a partir del `confirmedAt` del FVG** (R1, R5): la vela 3 del FVG nunca lo mitiga.
+- `confirmedAt` = cierre de la vela M1.
+- **Sin caducidad**: un FVG sigue pendiente hasta mitigarse e invalidarse. La antigüedad es dato: segundos desde el `confirmedAt` del FVG, velas M1 evaluadas (incluida la que mitiga) y periodos nominales del timeframe del FVG (`segundos / periodo`, sin descontar el mercado cerrado).
+
+### 8.4 Resoluciones derivadas y técnicas
+
+| Tema | Resolución | Base |
+|---|---|---|
+| FVG que participan | Todos, de los 6 timeframes, con o sin Displacement | §7.3 |
+| FVG solapados | Independientes: cada uno tiene su mitigación y su invalidación | R3 |
+| Inmutabilidad | El FVG no cambia; mitigación e invalidación son eventos nuevos que lo referencian | R3 |
+| Orden en cada cierre | Structure → CHOCH → Displacement → FVG → Mitigation → Engulfing | R4 |
+| Orden de los eventos | Por vela M1; dentro de la misma vela, orden canónico del FVG: `confirmedAt`, timeframe mayor primero, vela 3 | *Técnica* |
+| Inicio | Velas M1 desde el `confirmedAt` del primer FVG registrado | *Técnica* |
+| Aritmética | Puntos enteros (precio / punto, redondeado) | *Técnica* |
+| Calentamiento | `in_warmup` = `confirmedAt` < fin del calentamiento de la §2.5 del timeframe del FVG | §2.5 |
+| Historial | Sin recorte | *Técnica* |
+
+## 9. M5 Engulfing (aprobado 2026-12-04, implementado en v0.8.0)
+
+Confirmación de una mitigación (§8) antes de Entry. Las decisiones E1–E4 son del usuario (2026-12-04). Entry, gestión y riesgo **no están definidos**.
+
+### 9.1 Engulfing (E1)
+
+- Dos velas **M5 cerradas consecutivas**: P (anterior) y A (actual). Se comparan **cuerpos** (Open/Close), no High/Low.
+- **Alcista**: P bajista (`C_P < O_P`), A alcista (`C_A > O_A`), `O_A ≤ C_P` y `C_A > O_P`.
+- **Bajista**: P alcista (`C_P > O_P`), A bajista (`C_A < O_A`), `O_A ≥ C_P` y `C_A < O_P`.
+- Igualdad permitida en el lado de la apertura; el cierre tiene que quedar **estrictamente** más allá del Open de P.
+- Si P es un Doji, no hay Engulfing.
+- `confirmedAt` = cierre de A.
+- Todos los Engulfings M5 se registran como **eventos base**, haya o no mitigación.
+
+### 9.2 Ventana y confirmación (E2)
+
+- Un Engulfing **confirma** una mitigación si:
+  - su dirección coincide con la del FVG mitigado;
+  - `confirmedAt(A) ≥ confirmedAt(mitigación)`, aunque A haya abierto antes del toque;
+  - y el FVG no está invalidado. La ventana termina **solo** con la invalidación; si invalidación y Engulfing se confirman en el mismo instante, la invalidación cierra antes la ventana.
+- Un mismo Engulfing puede confirmar varias mitigaciones (de distintos FVG o timeframes); cada par es un registro.
+- Datos (no reglas): velas M5 cerradas desde la mitigación antes de A (0 = la primera), si la mitigación ocurrió dentro de A (A abrió antes del `confirmedAt` de la mitigación), si hubo un CHOCH contrario del timeframe del FVG y si hubo un FVG nuevo del timeframe del FVG en `(confirmedAt de la mitigación, confirmedAt de A]`.
+
+### 9.3 Multiplicidad (E3)
+
+- Se registran **todos** los Engulfings de la ventana, con **ordinal** 1, 2, 3…
+- **Mitigación confirmada ⇔ existe la confirmación con ordinal 1.**
+
+### 9.4 Relación espacial (E4)
+
+- Sin condición espacial: basta con estar en la ventana.
+- Dato: si P o A alcanzan la zona (alcista: `min(Low_P, Low_A) ≤ top`; bajista: `max(High_P, High_A) ≥ bottom`).
+
+### 9.5 Resoluciones derivadas y técnicas
+
+| Tema | Resolución | Base |
+|---|---|---|
+| Sin look-ahead | Solo velas M5 cerradas; la confirmación se emite al cierre de A, nunca antes de la mitigación | R1, E2 |
+| Mismo instante | Se procesa primero la vela M1 (Mitigation e invalidación) y después la vela M5 (Engulfing) | R4 |
+| Vela de cebado | La vela M5 anterior al inicio solo puede ser P | *Técnica* |
+| Velas consecutivas | Consecutivas en la serie M5, sin lógica de calendario | *Derivada* |
+| Orden de las confirmaciones | Por Engulfing; dentro del mismo Engulfing, orden canónico del FVG | *Técnica* |
+| Calentamiento | Engulfing base: calentamiento de M5. Confirmación: calentamiento del timeframe del FVG | §2.5 |
+| Inmutabilidad e historial | Eventos inmutables, sin recorte | R3 |

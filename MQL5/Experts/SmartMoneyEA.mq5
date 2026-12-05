@@ -1,15 +1,16 @@
 //+------------------------------------------------------------------+
 //|                                                 SmartMoneyEA.mq5 |
-//|                                               SmartMoneyEA v0.7.0 |
+//|                                               SmartMoneyEA v0.8.0 |
 //|                                                                  |
-//|  FASE 7 - Swings (MarketStructure) + estructura HH/HL/LH/LL y BOS |
+//|  FASE 8 - Swings (MarketStructure) + estructura HH/HL/LH/LL y BOS |
 //|  (StructureEngine) por timeframe + formación de Liquidity         |
 //|  (SWING_HIGH/LOW, EQH/EQL) en H1, M30 y M15 (LiquidityEngine) +   |
 //|  Sweep de esas unidades en su propio timeframe (SweepEngine) +    |
 //|  CHOCH en cada timeframe de la estructura (ChochEngine) +         |
 //|  Displacement en esos mismos timeframes (DisplacementEngine) +    |
-//|  FVG en esos mismos timeframes (FvgEngine).                       |
-//|  Sin relleno/mitigación de FVG, ciclo de vida ni entradas.        |
+//|  FVG en esos mismos timeframes (FvgEngine) + Mitigation de todos  |
+//|  los FVG con velas M1 (MitigationEngine) + Engulfing M5 que        |
+//|  confirma cada mitigación (EngulfingEngine). Sin entradas.         |
 //|  ESTE EA NO ABRE NI GESTIONA OPERACIONES.                         |
 //|                                                                  |
 //|  Rol del EA: orquestador. Lee inputs, crea por timeframe un       |
@@ -19,15 +20,15 @@
 //|  diario. No contiene reglas.                                      |
 //+------------------------------------------------------------------+
 #property copyright   "SmartMoneyEA"
-#property version     "0.70"
-#property description "SmartMoneyEA v0.7.0 - Fase 7: swings + estructura HH/HL/LH/LL y BOS + liquidez (EQH/EQL) + Sweep + CHOCH + Displacement + FVG."
+#property version     "0.80"
+#property description "SmartMoneyEA v0.8.0 - Fase 8: estructura + liquidez + Sweep + CHOCH + Displacement + FVG + Mitigation + Engulfing M5."
 #property description "No abre operaciones."
 
 #include <SmartMoneyEA\StructureFeed.mqh>
 #include <SmartMoneyEA\SweepFeed.mqh>
-#include <SmartMoneyEA\FvgFeed.mqh>
+#include <SmartMoneyEA\ConfirmationFeed.mqh>
 
-#define SMARTMONEYEA_VERSION "0.7.0"
+#define SMARTMONEYEA_VERSION "0.8.0"
 
 //+------------------------------------------------------------------+
 //| Inputs                                                           |
@@ -78,6 +79,9 @@ input bool   InpLogDisplacement    = false;  // Imprimir cada Displacement en el
 input bool   InpExportDisplacement = false;  // Exportar Displacements a CSV (también exporta la estructura y el CHOCH)
 input bool   InpLogFvg             = false;  // Imprimir cada FVG en el diario
 input bool   InpExportFvg          = false;  // Exportar FVG a CSV (también exporta estructura, CHOCH y Displacement)
+input bool   InpLogMitigation      = false;  // Imprimir cada Mitigation en el diario
+input bool   InpLogEngulfing       = false;  // Imprimir cada confirmación por Engulfing M5 en el diario
+input bool   InpExportConfirmation = false;  // Exportar Mitigation y Engulfing a CSV (también exporta FVG y anteriores)
 
 //+------------------------------------------------------------------+
 //| Timeframes del sistema (orden fijo = orden de actualización)     |
@@ -108,6 +112,7 @@ CStructureFeed   g_feed[TF_COUNT];           // estructura (§2)
 CChochFeed       g_choch[TF_COUNT];          // CHOCH (§5): uno por timeframe de la estructura (C2)
 CDisplacementFeed g_disp[TF_COUNT];          // Displacement (§6): uno por timeframe (C2)
 CFvgFeed         g_fvg[TF_COUNT];            // FVG (§7): uno por timeframe
+CConfirmationFeed g_confirm;                 // Mitigation (§8) + Engulfing M5 (§9): uno para todos los timeframes
 bool             g_warmupLogged[TF_COUNT];
 
 //--- Liquidity (§3): H1, M30 y M15
@@ -164,15 +169,21 @@ int OnInit(void)
          return(INIT_PARAMETERS_INCORRECT);
       if(!g_feed[i].Init(GetPointer(g_structure[i]), InpMaxStoredSwings, InpMaxStoredSwings))
          return(INIT_PARAMETERS_INCORRECT);
-      if(!g_choch[i].Init(GetPointer(g_feed[i]), g_digits, InpExportChoch || InpExportDisplacement || InpExportFvg,
+      if(!g_choch[i].Init(GetPointer(g_feed[i]), g_digits, InpExportChoch || InpExportDisplacement || InpExportFvg || InpExportConfirmation,
                           exportTag))
          return(INIT_PARAMETERS_INCORRECT);
-      if(!g_disp[i].Init(GetPointer(g_choch[i]), dispK[i], InpExportDisplacement || InpExportFvg))
+      if(!g_disp[i].Init(GetPointer(g_choch[i]), dispK[i], InpExportDisplacement || InpExportFvg || InpExportConfirmation))
          return(INIT_PARAMETERS_INCORRECT);
-      if(!g_fvg[i].Init(GetPointer(g_disp[i]), InpExportFvg))
+      if(!g_fvg[i].Init(GetPointer(g_disp[i]), InpExportFvg || InpExportConfirmation))
          return(INIT_PARAMETERS_INCORRECT);
       g_warmupLogged[i] = false;
      }
+   //--- Mitigation + Engulfing M5 (§8, §9): recibe los FVG y CHOCH de los 6 timeframes
+   if(!g_confirm.Init(g_symbol, g_digits, InpExportConfirmation, exportTag))
+      return(INIT_PARAMETERS_INCORRECT);
+   for(int i = 0; i < TF_COUNT; i++)
+      if(!g_confirm.AddSource(GetPointer(g_choch[i]), GetPointer(g_fvg[i])))
+         return(INIT_PARAMETERS_INCORRECT);
 
    const double liqK[LIQ_TF_COUNT] = { InpLiqK_H1, InpLiqK_M30, InpLiqK_M15 };
    const int    liqH[LIQ_TF_COUNT] = { InpLiqHorizonH1, InpLiqHorizonM30, InpLiqHorizonM15 };
@@ -235,6 +246,17 @@ void OnDeinit(const int reason)
                   fe.WithDisplacement(), fe.ChochLinked(), fe.Anomalies(), g_disp[i].ListenerAlerts());
       g_fvg[i].Finish();
      }
+   g_confirm.Finish();                                // procesa lo pendiente antes del resumen
+     {
+      CMitigationEngine *me = g_confirm.Mitigation();
+      CEngulfingEngine  *ee = g_confirm.Engulfing();
+      PrintFormat("SmartMoneyEA - Mitigation: desde %s, %I64d velas M1, %I64d FVG registrados, %d mitigaciones, %d invalidaciones | "
+                  "Engulfing M5: %I64d velas, %d engulfings, %d confirmaciones | anomalías=%I64d, alertas de datos=%I64d, reinicios de fuentes=%I64d",
+                  g_confirm.StartTime() == 0 ? "-" : TimeToString(g_confirm.StartTime(), TIME_DATE | TIME_MINUTES),
+                  me.BarsProcessed(), me.FvgsRegistered(), me.MitigationCount(), me.InvalidationCount(),
+                  ee.BarsProcessed(), ee.EngulfingCount(), ee.LinkCount(), me.Anomalies() + ee.Anomalies(),
+                  g_confirm.DataAlerts(), g_confirm.SourceResets());
+     }
    for(int j = 0; j < LIQ_TF_COUNT; j++)
      {
       CLiquidityEngine *liq = g_liq[j].Engine();
@@ -282,6 +304,25 @@ void OnTick(void)
 
       LogWarmupOnce(i);
      }
+
+   //--- Mitigation (§8) y Engulfing M5 (§9), después de todos los timeframes
+   const int mitBefore = g_confirm.Mitigation().MitigationCount();
+   const int linkBefore = g_confirm.Engulfing().LinkCount();
+   g_confirm.Process();
+   if(InpLogMitigation)
+      for(int m = mitBefore; m < g_confirm.Mitigation().MitigationCount(); m++)
+        {
+         MitigationEvent ev;
+         if(g_confirm.Mitigation().GetMitigation(m, ev))
+            Print(MitigationEventToString(ev, SymbolInfoDouble(g_symbol, SYMBOL_POINT), g_digits));
+        }
+   if(InpLogEngulfing)
+      for(int m = linkBefore; m < g_confirm.Engulfing().LinkCount(); m++)
+        {
+         EngulfingLink ev;
+         if(g_confirm.Engulfing().GetLink(m, ev))
+            Print(EngulfingLinkToString(ev));
+        }
 
    //--- Liquidity (§3). Cada feed lee sus propios swings (§3.6) y no depende de g_structure[].
    //    Sweep (§4) se evalúa dentro de Update, vela a vela, a través de g_sweep[j] (S3).

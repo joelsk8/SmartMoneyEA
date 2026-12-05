@@ -98,6 +98,7 @@ public:
    int               Digits(void)        const { return(m_digits); }
    double            Point(void)         const { return(m_point); }
    long              BarsProcessed(void) const { return(m_barCount); }
+   datetime          LastCloseTime(void) const { return(m_lastCloseTime); }
    long              PrimedBars(void)    const { return(m_primed); }
    long              WithDisplacement(void) const { return(m_withDisp); }
    long              ChochLinked(void)   const { return(m_chochLinked); }

@@ -2,6 +2,39 @@
 
 Formato: [SemVer](https://semver.org/). Cada cambio de lógica que altere resultados de backtest incrementa la versión.
 
+## [0.8.0] — 2026-12-05 — Fase 8: Mitigation + Engulfing M5
+### Definido (`definitions.md` §8 y §9, aprobado por el usuario: D1–D5, E1–E4 y derivadas)
+- §8.1 (D1, D3) Mitigación = primer toque con mecha del borde cercano por una vela M1 cerrada (alcista `Low ≤ top`, bajista `High ≥ bottom`; el toque exacto cuenta). Una sola por FVG. Penetración (puntos y %), punto medio, borde lejano y cierre dentro son datos.
+- §8.2 (D2) Invalidación = primer cierre M1 más allá del borde lejano (alcista `Close < bottom`, bajista `Close > top`). Evento independiente; puede coincidir con la mitigación. El «fill» es dato.
+- §8.3 (D4, D5) Velas M1 para los FVG de los 6 timeframes, solo las que abren desde el `confirmedAt` del FVG. Sin caducidad; antigüedad como dato.
+- §9.1 (E1) Engulfing M5 por cuerpos: alcista `C_P < O_P`, `C_A > O_A`, `O_A ≤ C_P`, `C_A > O_P` (bajista simétrico). P Doji nunca. Todos se registran como evento base.
+- §9.2 (E2) Confirma una mitigación de su misma dirección si `confirmedAt(A) ≥ confirmedAt(mitigación)`; la ventana termina con la invalidación (en el mismo instante, la invalidación cierra antes). Un Engulfing puede confirmar varias mitigaciones.
+- §9.3 (E3) Todos con ordinal; mitigación confirmada ⇔ ordinal 1. §9.4 (E4) Sin condición espacial; tocar la zona es dato.
+- Sin Entry, gestión ni riesgo.
+
+### Implementado
+- `MitigationEngine.mqh` (`CMitigationEngine`) y `EngulfingEngine.mqh` (`CEngulfingEngine`): motores puros. Historial sin recorte; anomalías si llega un FVG, CHOCH o vela fuera de orden o tarde (debe ser 0).
+- `ConfirmationFeed.mqh` (`CConfirmationFeed`): recoge FVG y CHOCH de los 6 timeframes, lee las velas M1/M5 del historial desde el primer FVG y las procesa por cierre (M1 antes que M5) con una **compuerta anti-lookahead** que espera a que todos los timeframes hayan entregado sus eventos hasta ese instante.
+  Exportación CSV opcional: `_cf_m1_bars.csv`, `_cf_m5_bars.csv`, `_mitigations.csv`, `_invalidations.csv`, `_engulfings.csv`, `_engulf_links.csv` y `_cf_meta.csv`.
+- `Types.mqh`: `MitigationEvent`, `InvalidationEvent`, `EngulfingEvent`, `EngulfingLink`. `FvgEngine.mqh`: getter `LastCloseTime()` (aditivo). **Ninguna regla de la §1–§7 cambia.**
+- EA v0.8.0: un `CConfirmationFeed`, inputs `InpLogMitigation`, `InpLogEngulfing` e `InpExportConfirmation` (activa también las exportaciones anteriores). **Sigue sin abrir operaciones.**
+- `Python/analysis/confirmation_oracle.py`: oráculo independiente (§1–§7 con los oráculos anteriores; §8–§9 con árboles de segmentos y búsqueda binaria). `liquidity_oracle.py` ignora también `*_cf_meta.csv`.
+- `docs/confirmation-implementation.md`: especificación técnica.
+
+### Tests
+- `Tests/TestConfirmationRules.mq5` con `ConfirmationTestFramework.mqh`: **28 casos de especificación** (toque exacto, sin toque, vela anterior al FVG, profundidad, punto medio exacto, atraviesa la zona, apertura con hueco, una sola mitigación, `Close = bottom`, bajistas,
+  FVG solapados en orden canónico, FVG H4 medido en M1, calentamiento, Engulfing con igualdades, Doji, cebado, ventana completa con ordinales y datos, invalidación en el mismo instante, un Engulfing para dos mitigaciones, toque de zona solo por P), con referencia de fuerza bruta en cada caso.
+  **10 tests de robustez** (FVG repetido/tardío/de otro timeframe, CHOCH/FVG tardíos, R2 y cebado tardío, propiedad en 25 series aleatorias con cobertura de todos los datos, anti-lookahead por prefijos, inmutabilidad, normalización, Reset, 60 000 eventos de cada tipo sin recorte) y **34 autocomprobaciones**.
+- Esperados contrastados con `confirmation_oracle.py --case`. Mutación: **36 de 38** detectadas; las 2 restantes son equivalentes (el color de A ya lo implican `O_A ≤ C_P < O_P < C_A`, y con tiempos alineados al minuto `<` y `≤ −60 s` coinciden).
+
+### Validado
+- `TestConfirmationRules`: **34 / 10 / 28/28**. Regresión: `TestFvgRules` 33 / 11 / 18/18, `TestDisplacementRules` 29 / 9 / 17/17, `TestChochRules` 35 / 13 / 14/14, `TestSweepRules` 28 / 10 / 23/23, `TestLiquidityRules` 38 / 7 / 29/29, `TestStructureRules` 33 / 24/24, `TestMarketStructure` 16 OK.
+- Compilación: 0 errores en `SmartMoneyEA` y en los ocho scripts de test (el aviso de `#property version` ya existía).
+- Strategy Tester (XAUUSD M1, 2026.11.01–2026.11.30, mismos parámetros): 0 operaciones, balance 10 000. Las 72 exportaciones de v0.7.0 (§1–§7) son idénticas byte a byte en v0.8.0.
+  Desde 2026.07.09 16:00 (primer FVG de H4): 139 145 velas M1 y 27 867 M5; 7 686 FVG, **7 512 mitigaciones** (1 587 invalidadas en la misma vela), **7 316 invalidaciones**, **3 872 Engulfings M5**, **46 764 confirmaciones**, **1 747 mitigaciones confirmadas** (ordinal 1).
+  Mitigaciones / confirmadas por timeframe del FVG: H4 118 / 74, H1 177 / 98, M30 257 / 111, M15 448 / 154, M5 1 189 / 299, M1 5 323 / 1 011. 0 anomalías, 0 alertas de datos.
+  Los cuatro tipos de evento coinciden uno a uno con el oráculo de Python. El oráculo detecta exportaciones alteradas (mitigación borrada, duplicada, adelantada o con penetración distinta, invalidación o Engulfing borrados, ordinal, confirmación duplicada, CHOCH contrario, OHLC).
+
 ## [0.7.0] — 2026-12-04 — Fase 7: FVG
 ### Definido (`definitions.md` §7, aprobado por el usuario: F1–F3 y derivadas)
 - §7.1 (F1) Tres velas cerradas consecutivas, por mechas: alcista `Low₃ > High₁`, bajista `High₃ < Low₁`. Sin condición sobre la vela 2. `confirmedAt` = cierre de la vela 3.
