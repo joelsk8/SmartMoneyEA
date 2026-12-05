@@ -547,3 +547,212 @@ Confirmación de una mitigación (§8) antes de Entry. Las decisiones E1–E4 so
 | Orden de las confirmaciones | Por Engulfing; dentro del mismo Engulfing, orden canónico del FVG | *Técnica* |
 | Calentamiento | Engulfing base: calentamiento de M5. Confirmación: calentamiento del timeframe del FVG | §2.5 |
 | Inmutabilidad e historial | Eventos inmutables, sin recorte | R3 |
+
+## 10. Entry: vínculo Sweep → CHOCH M1 (aprobado 2026-12-05, implementado en v0.9.0)
+
+Flujo completo: **Sweep → CHOCH M1 → Displacement → FVG → Mitigation → Engulfing M5 → Entry**. Esta sección cierra el primer eslabón, que la §5.1 había dejado como capa independiente. No modifica ninguna regla de la §1 a la §9.
+Las decisiones A1–A7 del usuario (2026-12-05) se aprobaron como se recomendaron; la invalidación del Sweep (A3) se fijó como aquí se describe.
+
+### 10.1 Lado (A1)
+
+- Un Sweep **sell-side** (SWING_LOW / EQL) solo sirve para **BUY**.
+- Un Sweep **buy-side** (SWING_HIGH / EQH) solo sirve para **SELL**.
+- Sweeps elegibles: los de H1, M30 y M15 (§4.2). CHOCH: el de M1 (§5).
+
+### 10.2 Orden temporal (A2)
+
+- **Extremo del Sweep:** el Low (sell-side) o el High (buy-side) de la vela que barre.
+- **Vela M1 del extremo:** la primera vela M1 dentro de la vela del Sweep que alcanza ese extremo. Si ninguna lo alcanza (datos M1 distintos de los del timeframe), la de extremo más profundo; si hay varias, la primera.
+- Un CHOCH M1 solo puede vincularse si **su vela es igual o posterior a la vela M1 del extremo**. Puede romper dentro de la vela del Sweep, antes de que el Sweep se confirme.
+- El vínculo se establece cuando **ambos** están confirmados (el más tardío de los dos `confirmedAt`). Ninguna decisión usa información posterior a ese instante.
+
+### 10.3 Invalidación del Sweep (A3)
+
+- Un Sweep queda **invalidado** si, después de su vela M1 del extremo, una vela M1 tiene su **mecha más allá del extremo**: `Low < extremo` (sell-side) o `High > extremo` (buy-side).
+- Igualar el extremo no invalida (igualar no es superar).
+- Se comprueba en cada vela M1 cerrada mientras el Sweep espera su CHOCH, incluidas las velas de la propia vela del Sweep posteriores al extremo.
+- Coherencia con la §12: si la mecha supera el extremo, el SL de la operación ya habría saltado.
+
+### 10.4 Varios Sweeps antes de un CHOCH (A4)
+
+- El CHOCH se vincula con **todos** los Sweeps vivos de su lado. Todos quedan consumidos.
+- **Sweep de referencia** (base del SL): el de **extremo más profundo** (Low más bajo en BUY, High más alto en SELL). Si empatan, el de timeframe mayor; si siguen empatados, el primero que se vinculó.
+- Un Sweep que se confirma después del CHOCH, pero cuyo extremo es anterior a él, también se vincula si el setup sigue abierto, y puede cambiar la referencia.
+
+### 10.5 Consumo (A5–A7)
+
+- Un Sweep lo consume el **primer CHOCH M1 de la dirección correspondiente** con vela igual o posterior a su vela M1 del extremo.
+- Si ese CHOCH ya no está abierto (§11.3), el Sweep queda consumido **sin setup**. No pasa al CHOCH siguiente.
+- Los CHOCH posteriores de la misma dirección no se vinculan con ese Sweep.
+- **CHOCH sin Sweep:** no hay operación. Se cuenta como dato.
+- **Sweep sin CHOCH:** caduca por la §10.3. Se registra con su estado final.
+- No hay límite de tiempo: la tendencia M1 alterna, así que siempre llega un CHOCH de la dirección o una invalidación.
+
+### 10.6 Resoluciones derivadas y técnicas
+
+| Tema | Resolución | Base |
+|---|---|---|
+| Disponibilidad del CHOCH M1 | Un Sweep cuyo extremo es anterior al fin del calentamiento de la estructura M1 (§2.5), o cuya vela empieza antes de la primera vela M1 del flujo, no se evalúa (estado `BEFORE_START`): no se puede saber cuál fue su primer CHOCH | §2.5 |
+| Orden en un instante | Vela M1 que cierra en ese instante (invalidaciones), después Sweeps (timeframe mayor primero), CHOCH M1, FVG M1, invalidaciones de FVG y, por último, Engulfing M5 | R4, §9.5 |
+| Aritmética | Puntos enteros | *Técnica* |
+| Inmutabilidad | Sweeps vinculados y setups no se reescriben una vez cerrados | R3 |
+
+## 11. Entry: setup y disparo (aprobado 2026-12-05, implementado en v0.9.0)
+
+### 11.1 Condiciones (B1, B2)
+
+| Condición | Papel |
+|---|---|
+| Sweep vinculado (§10) | Obligatoria |
+| CHOCH M1 de la dirección de entrada | Obligatoria |
+| FVG **M1** de la misma dirección con Displacement en la vela 2 **ligado a ese CHOCH** (§6.3, §7.3), con cualquier ordinal | Obligatoria |
+| Mitigación de ese FVG (§8) | Obligatoria |
+| Engulfing M5 de **ordinal 1** sobre esa mitigación (§9) | Obligatoria |
+| Contexto HTF (§11.5) | Obligatoria, configurable |
+| Sin calentamiento en la cadena (§11.6) | Obligatoria |
+| Penetración, fill, punto medio, toque de zona, ordinales ≥ 2, FVG de otros timeframes, edades, liquidez siguiente | Solo informativas |
+
+- Un **setup** es un CHOCH M1 vinculado con al menos un Sweep.
+- Los FVG M1 que cumplen la tercera condición son sus **candidatos**.
+
+### 11.2 Disparo (B3, B6)
+
+- Un candidato **dispara** cuando recibe su Engulfing M5 de **ordinal 1** y el setup ya está vinculado y abierto.
+- Si el ordinal 1 llega antes del vínculo (por ejemplo, antes de que se confirme el Sweep), ese candidato queda **gastado**: los ordinales posteriores no disparan.
+- **Momento de entrada:** el `confirmedAt` del Engulfing, es decir, el cierre de la vela M5 A, que coincide con la apertura de la siguiente vela M1/M5.
+- **Orden:** a mercado. BUY a Ask, SELL a Bid. El Close de A se registra como precio de señal.
+- No se usan órdenes pendientes.
+
+### 11.3 Vida del setup (B4)
+
+El setup termina con lo **primero** que ocurra de:
+
+1. el **siguiente CHOCH M1** (necesariamente contrario; en una doble ruptura, el segundo CHOCH del mismo cierre);
+2. una vela M1 con la **mecha más allá del extremo de referencia** (§10.3, §10.4);
+3. su **primer disparo**, acabe o no en operación.
+
+Además:
+- La invalidación de un FVG candidato (§8.2) solo retira ese candidato.
+- **Como máximo un disparo y una operación por setup.**
+- En un mismo instante, las causas 1 y 2 se aplican antes que el Engulfing (orden de la §10.6).
+
+### 11.4 Varios candidatos (B5)
+
+- Dispara el primer candidato que recibe su ordinal 1.
+- Si el mismo Engulfing confirma varios, se usa el primero en orden canónico (el más antiguo).
+
+### 11.5 Contexto HTF (C1–C3)
+
+- "Coincidir" significa que la tendencia de la §2.3 es `UP` para BUY o `DOWN` para SELL.
+- Input `InpHtfMode`:
+  - `H4_AND_H1` (por defecto): H4 **y** H1 deben coincidir;
+  - `H4_ONLY`;
+  - `H1_ONLY`;
+  - `OFF`: solo informativo.
+- `UNDEFINED`, o un conflicto entre los timeframes exigidos → sin entrada (`REJECTED_HTF`).
+- Se evalúa **en el instante de entrada**, con el último estado confirmado (R5), y se congela en el registro. Como dato, también se guarda el estado en el momento del Sweep y del CHOCH.
+
+### 11.6 Calentamiento
+
+Si el Sweep de referencia, el CHOCH, el FVG o la confirmación del Engulfing tienen `in_warmup` → sin entrada (`REJECTED_WARMUP`). El setup termina igualmente (§11.3).
+
+## 12. Stop Loss y Take Profit (aprobado 2026-12-05, implementado en v0.9.0)
+
+Las velas son Bid. Una compra abre en Ask y cierra en Bid; una venta abre en Bid y cierra en Ask. Todo se calcula en puntos enteros; `spread = Ask − Bid` en el momento de la orden.
+
+### 12.1 SL (D1, D2)
+
+| | Entrada | SL |
+|---|---|---|
+| BUY | Ask | `extremo − buffer` |
+| SELL | Bid | `extremo + spread + buffer` |
+
+- El SL de una venta se ejecuta en Ask: sumar el spread hace que salte cuando el **Bid** (el gráfico) supera el extremo en `buffer` puntos. Es lo mismo que en una compra.
+- `buffer` = input `InpSlBufferPoints`, **0 por defecto**.
+- Distancia del SL: `|entrada − SL|`. Incluye el spread, así que 1 R es el riesgo real de la operación.
+
+### 12.2 TP (E1)
+
+- Input `InpTpMode`:
+  - **RR fijo** (por defecto): `TP = entrada ± round(R × distancia del SL)`, con R = `InpTpRR` = **2,0** (valor experimental).
+  - **Siguiente liquidez:** §12.3.
+- Sin híbrido.
+
+### 12.3 Validaciones (D3, D4, E2)
+
+| Caso | Resultado |
+|---|---|
+| BUY: Bid ≤ SL · SELL: Ask ≥ SL | Sin entrada (`PRICE_BEYOND_SL`) |
+| Distancia Bid–SL (BUY) o SL–Ask (SELL) < `SYMBOL_TRADE_STOPS_LEVEL` | Sin entrada (`SL_TOO_CLOSE`) |
+| Distancia del SL > `InpMaxSlPoints` (0 = sin máximo) | Sin entrada (`SL_TOO_FAR`) |
+| TP más cerca del precio que el mínimo del bróker (y al menos 1 punto) | Sin entrada (`TP_TOO_CLOSE`) |
+
+- **Nunca se ajusta el SL ni el TP** para encajarlos: o la operación es válida, o no se hace.
+- **Siguiente liquidez:**
+  - Candidatas: las unidades de la §4 del lado contrario (buy-side en BUY), de H1, M30 y M15, activas y **sin cruzar en el instante de entrada**.
+  - BUY: la de nivel más bajo por encima del Ask; `TP = nivel`.
+  - SELL: la de nivel más alto con `nivel + spread < Bid`; `TP = nivel + spread`.
+  - Si empatan, el timeframe mayor y después el id.
+  - Sin unidad → `NO_LIQUIDITY`. A menos de `InpLiqMinRR` (1,0 R por defecto) → `LIQ_TOO_CLOSE`.
+- Con cualquier modo se registra la siguiente liquidez respecto al precio de señal, y su distancia en R en cada operación.
+
+### 12.4 Sin BE, parciales ni trailing (F, G, H, I1)
+
+- El SL y el TP se fijan al abrir y **no se modifican**.
+- Salida solo por SL o TP. Sin tiempo máximo, sin cierre de fin de semana y sin salida por evento contrario.
+- Se registran como datos: MFE y MAE en R, duración, si la operación cruzó un fin de semana, si hubo un CHOCH M1 contrario y si se invalidó el FVG antes de cerrar.
+- Si SL y TP caen en la misma vela, manda el tester o el bróker. El oráculo asume SL primero y marca esas velas.
+
+## 13. Gestión del riesgo (aprobado 2026-12-05, implementado en v0.9.0)
+
+### 13.1 Tamaño de la posición (J1)
+
+- `riesgo = balance × InpRiskPercent / 100`, con **1,0 %** por defecto y el balance (no el equity) en el momento de la orden.
+- `pérdida por lote` = pérdida de 1 lote entre la entrada y el SL (`OrderCalcProfit`, que incluye la conversión de divisa). Si no está disponible: `distancia / tick_size × tick_value`.
+- `lote = floor(riesgo / pérdida por lote / paso) × paso`: **siempre hacia abajo**, así que el riesgo real nunca supera el permitido.
+- Por debajo del lote mínimo → sin entrada (`LOT_BELOW_MIN`); nunca se sube el riesgo.
+- Por encima del lote máximo → se limita al máximo y se marca (`lot_capped`).
+- Margen libre insuficiente → sin entrada (`NO_MARGIN`).
+
+### 13.2 Límites (J2, J3)
+
+- Una sola posición del EA (magic) en el símbolo a la vez.
+- Sin filtros de sesión, noticias o spread, ni límites diarios.
+- Sin salidas forzadas.
+- Se registran la hora, el spread y el balance de cada señal.
+
+## 14. Ejecución, ciclo de vida y registro (aprobado 2026-12-05, implementado en v0.9.0)
+
+### 14.1 Interruptor (K1)
+
+- `InpEnableTrading = false` por defecto: el EA calcula el plan completo y lo registra como `SIGNAL_ONLY`, sin enviar órdenes.
+- El tester de validación lo pone en `true`.
+
+### 14.2 Arranque y reinicio (K2)
+
+- Solo pueden operar las señales con `confirmedAt` ≥ momento de arranque del EA. Las anteriores (reconstruidas del historial) se registran como `HISTORICAL`.
+- Una posición abierta con el magic del EA se recupera al arrancar y bloquea nuevas entradas.
+
+### 14.3 Orden a mercado (B7, K3)
+
+- Una señal procesada más de `InpSignalMaxDelaySec` (**60 s**) después de su instante no opera (`STALE`).
+- Si la orden falla, se reintenta en cada tick dentro de esa ventana; pasada la ventana, `ORDER_FAILED`.
+- Desviación máxima: `InpMaxDeviationPoints` (50 puntos).
+- Con una posición abierta, las señales nuevas se descartan (`POSITION_OPEN`); no se guardan en cola.
+
+### 14.4 Orden en cada tick
+
+1. Gestión de la posición abierta (MFE/MAE, detección del cierre) y reintentos.
+2. Fases §1–§7 por timeframe.
+3. Liquidity y Sweep.
+4. Mitigation y Engulfing, con el setup y la entrada dentro, vela a vela.
+
+### 14.5 Resoluciones técnicas
+
+| Tema | Resolución |
+|---|---|
+| Sin look-ahead | Las velas M1/M5 se procesan con la compuerta de la §9 ampliada: además, los Sweeps de H1/M30/M15 tienen que estar entregados hasta ese instante. Toda la cadena tiene `confirmedAt` ≤ instante de entrada, y la tendencia HTF y la liquidez se evalúan en ese instante |
+| Duplicados | Un setup por CHOCH M1, un disparo por setup, una posición a la vez; el comentario de la orden lleva el id del setup |
+| Registro | `_entry_sweeps.csv`, `_setups.csv`, `_signals.csv` (todas las señales, con su estado de ejecución), `_trades.csv` y `_entry_meta.csv` |
+| Reproducibilidad | Con las exportaciones de la §1 a la §9 y los precios de mercado registrados en cada señal se reproducen exactamente setups, señales, SL, TP y lotes (`entry_oracle.py`) |
+

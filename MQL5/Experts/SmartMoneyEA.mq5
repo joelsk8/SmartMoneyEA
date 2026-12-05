@@ -1,8 +1,14 @@
 //+------------------------------------------------------------------+
 //|                                                 SmartMoneyEA.mq5 |
-//|                                               SmartMoneyEA v0.8.0 |
+//|                                               SmartMoneyEA v0.9.0 |
 //|                                                                  |
-//|  FASE 8 - Swings (MarketStructure) + estructura HH/HL/LH/LL y BOS |
+//|  FASE 9 - Entry & Management + Risk Management (§10–§14): vincula |
+//|  Sweep -> CHOCH M1, sigue cada setup y, con el Engulfing M5 de     |
+//|  ordinal 1 sobre un FVG M1 del setup, abre UNA operación a mercado |
+//|  con SL en el extremo del Sweep, TP fijo (2 R) o por liquidez y    |
+//|  lote por % de riesgo (CEntryFeed). Opera solo con                 |
+//|  InpEnableTrading = true.                                         |
+//|  Fases anteriores: Swings (MarketStructure) + estructura HH/HL/LH/LL y BOS |
 //|  (StructureEngine) por timeframe + formación de Liquidity         |
 //|  (SWING_HIGH/LOW, EQH/EQL) en H1, M30 y M15 (LiquidityEngine) +   |
 //|  Sweep de esas unidades en su propio timeframe (SweepEngine) +    |
@@ -10,8 +16,7 @@
 //|  Displacement en esos mismos timeframes (DisplacementEngine) +    |
 //|  FVG en esos mismos timeframes (FvgEngine) + Mitigation de todos  |
 //|  los FVG con velas M1 (MitigationEngine) + Engulfing M5 que        |
-//|  confirma cada mitigación (EngulfingEngine). Sin entradas.         |
-//|  ESTE EA NO ABRE NI GESTIONA OPERACIONES.                         |
+//|  confirma cada mitigación (EngulfingEngine).                       |
 //|                                                                  |
 //|  Rol del EA: orquestador. Lee inputs, crea por timeframe un       |
 //|  CMarketStructure (swings), un CStructureFeed (estructura) con su |
@@ -20,15 +25,16 @@
 //|  diario. No contiene reglas.                                      |
 //+------------------------------------------------------------------+
 #property copyright   "SmartMoneyEA"
-#property version     "0.80"
-#property description "SmartMoneyEA v0.8.0 - Fase 8: estructura + liquidez + Sweep + CHOCH + Displacement + FVG + Mitigation + Engulfing M5."
-#property description "No abre operaciones."
+#property version     "0.90"
+#property description "SmartMoneyEA v0.9.0 - Fase 9: estructura + liquidez + Sweep + CHOCH + Displacement + FVG + Mitigation + Engulfing M5 + Entry y riesgo."
+#property description "Abre operaciones solo con InpEnableTrading = true."
 
 #include <SmartMoneyEA\StructureFeed.mqh>
 #include <SmartMoneyEA\SweepFeed.mqh>
 #include <SmartMoneyEA\ConfirmationFeed.mqh>
+#include <SmartMoneyEA\EntryFeed.mqh>
 
-#define SMARTMONEYEA_VERSION "0.8.0"
+#define SMARTMONEYEA_VERSION "0.9.0"
 
 //+------------------------------------------------------------------+
 //| Inputs                                                           |
@@ -66,6 +72,19 @@ input double InpDispK_M15 = 1.0;             // k M15
 input double InpDispK_M5  = 1.0;             // k M5
 input double InpDispK_M1  = 1.0;             // k M1
 
+input group "Entry & Risk (§10–§14)"
+input bool          InpEnableTrading     = false;          // Abrir operaciones reales (false = solo señales y registro)
+input ENUM_HTF_MODE InpHtfMode           = HTF_H4_AND_H1;  // Contexto HTF exigido (tendencia §2.3)
+input int           InpSlBufferPoints    = 0;              // Buffer del SL más allá del extremo del Sweep (puntos)
+input int           InpMaxSlPoints       = 0;              // Distancia máxima del SL (puntos, 0 = sin máximo)
+input ENUM_TP_MODE  InpTpMode            = TP_FIXED_RR;    // Modo del Take Profit
+input double        InpTpRR              = 2.0;            // R del TP fijo (EXPERIMENTAL)
+input double        InpLiqMinRR          = 1.0;            // R mínimo del TP por liquidez
+input double        InpRiskPercent       = 1.0;            // Riesgo por operación (% del balance)
+input int           InpMaxDeviationPoints = 50;            // Desviación máxima de la orden a mercado (puntos)
+input int           InpSignalMaxDelaySec = 60;             // Retraso máximo entre la señal y la orden (segundos)
+input long          InpMagic             = 20261205;       // Magic number
+
 input group "Depuración"
 input bool   InpLogSwings    = false;        // Imprimir cada swing nuevo en el diario
 input bool   InpLogStructure = false;        // Imprimir cada evento de estructura (BOS, rupturas, reemplazos)
@@ -82,6 +101,8 @@ input bool   InpExportFvg          = false;  // Exportar FVG a CSV (también exp
 input bool   InpLogMitigation      = false;  // Imprimir cada Mitigation en el diario
 input bool   InpLogEngulfing       = false;  // Imprimir cada confirmación por Engulfing M5 en el diario
 input bool   InpExportConfirmation = false;  // Exportar Mitigation y Engulfing a CSV (también exporta FVG y anteriores)
+input bool   InpLogEntry           = false;  // Imprimir cada señal y cada operación en el diario
+input bool   InpExportEntry        = false;  // Exportar setups, señales y operaciones a CSV (también exporta todo lo anterior)
 
 //+------------------------------------------------------------------+
 //| Timeframes del sistema (orden fijo = orden de actualización)     |
@@ -113,6 +134,7 @@ CChochFeed       g_choch[TF_COUNT];          // CHOCH (§5): uno por timeframe d
 CDisplacementFeed g_disp[TF_COUNT];          // Displacement (§6): uno por timeframe (C2)
 CFvgFeed         g_fvg[TF_COUNT];            // FVG (§7): uno por timeframe
 CConfirmationFeed g_confirm;                 // Mitigation (§8) + Engulfing M5 (§9): uno para todos los timeframes
+CEntryFeed       g_entry;                    // Entry y riesgo (§10–§14): uno para el símbolo
 bool             g_warmupLogged[TF_COUNT];
 
 //--- Liquidity (§3): H1, M30 y M15
@@ -148,6 +170,8 @@ int OnInit(void)
       return(INIT_PARAMETERS_INCORRECT);
      }
 
+   const bool exportConfirm = InpExportConfirmation || InpExportEntry;
+   const bool exportSweep   = InpExportSweep || InpExportEntry;
    const string exportTag = StringFormat("v%s_%s", SMARTMONEYEA_VERSION,
                                          MQLInfoInteger(MQL_TESTER) ? "tester" : "live");
 
@@ -169,17 +193,17 @@ int OnInit(void)
          return(INIT_PARAMETERS_INCORRECT);
       if(!g_feed[i].Init(GetPointer(g_structure[i]), InpMaxStoredSwings, InpMaxStoredSwings))
          return(INIT_PARAMETERS_INCORRECT);
-      if(!g_choch[i].Init(GetPointer(g_feed[i]), g_digits, InpExportChoch || InpExportDisplacement || InpExportFvg || InpExportConfirmation,
+      if(!g_choch[i].Init(GetPointer(g_feed[i]), g_digits, InpExportChoch || InpExportDisplacement || InpExportFvg || exportConfirm,
                           exportTag))
          return(INIT_PARAMETERS_INCORRECT);
-      if(!g_disp[i].Init(GetPointer(g_choch[i]), dispK[i], InpExportDisplacement || InpExportFvg || InpExportConfirmation))
+      if(!g_disp[i].Init(GetPointer(g_choch[i]), dispK[i], InpExportDisplacement || InpExportFvg || exportConfirm))
          return(INIT_PARAMETERS_INCORRECT);
-      if(!g_fvg[i].Init(GetPointer(g_disp[i]), InpExportFvg || InpExportConfirmation))
+      if(!g_fvg[i].Init(GetPointer(g_disp[i]), InpExportFvg || exportConfirm))
          return(INIT_PARAMETERS_INCORRECT);
       g_warmupLogged[i] = false;
      }
    //--- Mitigation + Engulfing M5 (§8, §9): recibe los FVG y CHOCH de los 6 timeframes
-   if(!g_confirm.Init(g_symbol, g_digits, InpExportConfirmation, exportTag))
+   if(!g_confirm.Init(g_symbol, g_digits, exportConfirm, exportTag))
       return(INIT_PARAMETERS_INCORRECT);
    for(int i = 0; i < TF_COUNT; i++)
       if(!g_confirm.AddSource(GetPointer(g_choch[i]), GetPointer(g_fvg[i])))
@@ -191,10 +215,10 @@ int OnInit(void)
      {
       const int i = g_liqTf[j];
       if(!g_liq[j].Init(g_symbol, g_timeframes[i], strengths[i], liqK[j], liqH[j],
-                        InpSwingLookbackBars, InpExportLiquidity || InpExportSweep, exportTag))
+                        InpSwingLookbackBars, InpExportLiquidity || exportSweep, exportTag))
          return(INIT_PARAMETERS_INCORRECT);
       g_liqWarmupLogged[j] = false;
-      if(!g_sweep[j].Init(GetPointer(g_liq[j]), InpExportSweep))
+      if(!g_sweep[j].Init(GetPointer(g_liq[j]), exportSweep))
          return(INIT_PARAMETERS_INCORRECT);
       //--- §3.6: el buffer compartido de la Fase 1 (InpMaxStoredSwings) no limita a Liquidity
       const int needed = CLiquidityEngine::RequiredSwingCapacity(g_liq[j].Lookback(), strengths[i]);
@@ -202,6 +226,30 @@ int OnInit(void)
                   EnumToString(g_timeframes[i]), liqK[j], liqH[j], g_liq[j].Lookback(), g_liq[j].SwingCapacity(), needed,
                   needed > InpMaxStoredSwings ? StringFormat(" | InpMaxStoredSwings=%d no bastaría", InpMaxStoredSwings) : "");
      }
+
+   //--- Entry y riesgo (§10–§14): se cuelga del flujo M1/M5 de g_confirm
+   EntryConfig ec;
+   ec.trading         = InpEnableTrading;
+   ec.htfMode         = InpHtfMode;
+   ec.bufferPoints    = InpSlBufferPoints;
+   ec.maxSlPoints     = InpMaxSlPoints;
+   ec.tpMode          = InpTpMode;
+   ec.rr              = InpTpRR;
+   ec.liqMinRR        = InpLiqMinRR;
+   ec.riskPercent     = InpRiskPercent;
+   ec.deviationPoints = InpMaxDeviationPoints;
+   ec.maxDelaySeconds = InpSignalMaxDelaySec;
+   ec.magic           = InpMagic;
+   ec.log             = InpLogEntry;
+   if(!g_entry.Init(g_symbol, g_digits, ec, InpExportEntry, exportTag, GetPointer(g_confirm)) ||
+      !g_entry.SetSources(GetPointer(g_choch[TF_M1]), GetPointer(g_fvg[TF_M1]), GetPointer(g_choch[TF_H4]), GetPointer(g_choch[TF_H1])))
+      return(INIT_PARAMETERS_INCORRECT);
+   for(int j = 0; j < LIQ_TF_COUNT; j++)
+      if(!g_entry.AddSweepSource(GetPointer(g_sweep[j])))
+         return(INIT_PARAMETERS_INCORRECT);
+   PrintFormat("SmartMoneyEA - Entry: trading=%s, HTF=%s, SL buffer=%d, SL máx=%d, TP=%s (%.2f R / liquidez mín %.2f R), riesgo=%.2f%%",
+               InpEnableTrading ? "sí" : "no", EnumToString(InpHtfMode), InpSlBufferPoints, InpMaxSlPoints, EnumToString(InpTpMode),
+               InpTpRR, InpLiqMinRR, InpRiskPercent);
 
    PrintFormat("SmartMoneyEA v%s iniciado | símbolo=%s | N[H4,H1,M30,M15,M5,M1]=[%d,%d,%d,%d,%d,%d] | lookback=%d maxSwings=%d",
                SMARTMONEYEA_VERSION, g_symbol,
@@ -257,6 +305,21 @@ void OnDeinit(const int reason)
                   ee.BarsProcessed(), ee.EngulfingCount(), ee.LinkCount(), me.Anomalies() + ee.Anomalies(),
                   g_confirm.DataAlerts(), g_confirm.SourceResets());
      }
+   g_entry.Finish();
+     {
+      CSetupEngine *se = g_entry.Engine();
+      PrintFormat("SmartMoneyEA - Entry: %d Sweeps, %d CHOCH M1, %d señales | operaciones: %I64d abiertas, %d cerradas (suma %.2f R) | "
+                  "descartadas: calentamiento/HTF=%I64d, históricas=%I64d, posición abierta=%I64d, tardías=%I64d, SL/TP/lote/margen=%I64d, "
+                  "fallo de orden=%I64d, solo señal=%I64d | anomalías=%I64d, alertas de datos=%I64d, reinicios de fuentes=%I64d",
+                  se.SweepCount(), se.SetupCount(), se.SignalCount(), g_entry.ExecCount(EXEC_OPENED), g_entry.Trades(), g_entry.SumR(),
+                  g_entry.ExecCount(EXEC_NOT_TRIGGERED), g_entry.ExecCount(EXEC_HISTORICAL), g_entry.ExecCount(EXEC_POSITION_OPEN),
+                  g_entry.ExecCount(EXEC_STALE),
+                  g_entry.ExecCount(EXEC_PRICE_BEYOND_SL) + g_entry.ExecCount(EXEC_SL_TOO_CLOSE) + g_entry.ExecCount(EXEC_SL_TOO_FAR) +
+                  g_entry.ExecCount(EXEC_TP_TOO_CLOSE) + g_entry.ExecCount(EXEC_NO_LIQUIDITY) + g_entry.ExecCount(EXEC_LIQ_TOO_CLOSE) +
+                  g_entry.ExecCount(EXEC_LOT_BELOW_MIN) + g_entry.ExecCount(EXEC_NO_MARGIN),
+                  g_entry.ExecCount(EXEC_ORDER_FAILED), g_entry.ExecCount(EXEC_SIGNAL_ONLY), se.Anomalies(), g_entry.DataAlerts(),
+                  g_entry.SourceResets());
+     }
    for(int j = 0; j < LIQ_TF_COUNT; j++)
      {
       CLiquidityEngine *liq = g_liq[j].Engine();
@@ -278,6 +341,9 @@ void OnDeinit(const int reason)
 //+------------------------------------------------------------------+
 void OnTick(void)
   {
+   //--- §14.4: primero la posición abierta y los reintentos de orden
+   g_entry.Manage();
+
    for(int i = 0; i < TF_COUNT; i++)
      {
       const int added = g_structure[i].Update();
@@ -305,7 +371,22 @@ void OnTick(void)
       LogWarmupOnce(i);
      }
 
-   //--- Mitigation (§8) y Engulfing M5 (§9), después de todos los timeframes
+   //--- Liquidity (§3). Cada feed lee sus propios swings (§3.6) y no depende de g_structure[].
+   //    Sweep (§4) se evalúa dentro de Update, vela a vela, a través de g_sweep[j] (S3).
+   for(int j = 0; j < LIQ_TF_COUNT; j++)
+     {
+      const int events = g_liq[j].Update();
+      if(events > 0 && InpLogLiquidity)
+         LogNewLiquidityEvents(g_liq[j].Engine(), events);
+      LogLiquidityWarmupOnce(j);
+
+      const int sweeps = g_sweep[j].TakeNewEvents();
+      if(sweeps > 0 && InpLogSweep)
+         LogNewSweeps(g_sweep[j].Engine(), sweeps);
+     }
+
+   //--- Mitigation (§8) y Engulfing M5 (§9), después de todos los timeframes y de los Sweeps.
+   //    Entry (§10–§14) se evalúa dentro, vela a vela, a través de g_entry.
    const int mitBefore = g_confirm.Mitigation().MitigationCount();
    const int linkBefore = g_confirm.Engulfing().LinkCount();
    g_confirm.Process();
@@ -324,21 +405,6 @@ void OnTick(void)
             Print(EngulfingLinkToString(ev));
         }
 
-   //--- Liquidity (§3). Cada feed lee sus propios swings (§3.6) y no depende de g_structure[].
-   //    Sweep (§4) se evalúa dentro de Update, vela a vela, a través de g_sweep[j] (S3).
-   for(int j = 0; j < LIQ_TF_COUNT; j++)
-     {
-      const int events = g_liq[j].Update();
-      if(events > 0 && InpLogLiquidity)
-         LogNewLiquidityEvents(g_liq[j].Engine(), events);
-      LogLiquidityWarmupOnce(j);
-
-      const int sweeps = g_sweep[j].TakeNewEvents();
-      if(sweeps > 0 && InpLogSweep)
-         LogNewSweeps(g_sweep[j].Engine(), sweeps);
-     }
-
-   //--- Fases siguientes leerán g_structure[], g_feed[], g_choch[], g_disp[], g_fvg[], g_liq[] y g_sweep[] aquí.
   }
 
 //+------------------------------------------------------------------+

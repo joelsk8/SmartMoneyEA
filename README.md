@@ -2,8 +2,8 @@
 
 Plataforma de investigación y backtesting SMC para MetaTrader 5, exclusivamente para XAUUSD.
 
-- Versión actual: **0.8.0** (Fase 8: swings + estructura HH/HL/LH/LL y BOS + formación de liquidez SWING_HIGH/LOW y EQH/EQL en H1, M30 y M15 + Sweep de esas unidades + CHOCH, Displacement y FVG en H4, H1, M30, M15, M5 y M1 + Mitigation de esos FVG con velas M1 + Engulfing M5 que confirma cada mitigación). El EA **no abre operaciones**.
-- Reglas: [`docs/definitions.md`](docs/definitions.md) · Historial: [`docs/changelog.md`](docs/changelog.md) · Liquidity (técnico): [`docs/liquidity-implementation.md`](docs/liquidity-implementation.md) · Sweep (técnico): [`docs/sweep-implementation.md`](docs/sweep-implementation.md) · CHOCH (técnico): [`docs/choch-implementation.md`](docs/choch-implementation.md) · Displacement (técnico): [`docs/displacement-implementation.md`](docs/displacement-implementation.md) · FVG (técnico): [`docs/fvg-implementation.md`](docs/fvg-implementation.md) · Mitigation y Engulfing (técnico): [`docs/confirmation-implementation.md`](docs/confirmation-implementation.md)
+- Versión actual: **0.9.0** (Fase 9: swings + estructura HH/HL/LH/LL y BOS + formación de liquidez SWING_HIGH/LOW y EQH/EQL en H1, M30 y M15 + Sweep de esas unidades + CHOCH, Displacement y FVG en H4, H1, M30, M15, M5 y M1 + Mitigation de esos FVG con velas M1 + Engulfing M5 que confirma cada mitigación + Entry: vínculo Sweep → CHOCH M1, setup, disparo por Engulfing, filtro HTF H4/H1, SL en el extremo del Sweep, TP 2 R o siguiente liquidez y lote por riesgo del 1 %). El EA **solo envía órdenes con `InpEnableTrading=true`** (por defecto `false`: registra las señales como `SIGNAL_ONLY`).
+- Reglas: [`docs/definitions.md`](docs/definitions.md) · Historial: [`docs/changelog.md`](docs/changelog.md) · Liquidity (técnico): [`docs/liquidity-implementation.md`](docs/liquidity-implementation.md) · Sweep (técnico): [`docs/sweep-implementation.md`](docs/sweep-implementation.md) · CHOCH (técnico): [`docs/choch-implementation.md`](docs/choch-implementation.md) · Displacement (técnico): [`docs/displacement-implementation.md`](docs/displacement-implementation.md) · FVG (técnico): [`docs/fvg-implementation.md`](docs/fvg-implementation.md) · Mitigation y Engulfing (técnico): [`docs/confirmation-implementation.md`](docs/confirmation-implementation.md) · Entry y riesgo (técnico): [`docs/entry-implementation.md`](docs/entry-implementation.md)
 
 ## Integración con MT5
 
@@ -46,7 +46,7 @@ quedarían desincronizadas con Git.
 
 ## Uso
 
-- **Tests:** en MT5, Navegador → *Scripts → SmartMoneyEA* → `TestMarketStructure`, `TestStructureRules`, `TestLiquidityRules`, `TestSweepRules`, `TestChochRules`, `TestDisplacementRules`, `TestFvgRules` y `TestConfirmationRules`; arrástralos a cualquier gráfico.
+- **Tests:** en MT5, Navegador → *Scripts → SmartMoneyEA* → `TestMarketStructure`, `TestStructureRules`, `TestLiquidityRules`, `TestSweepRules`, `TestChochRules`, `TestDisplacementRules`, `TestFvgRules`, `TestConfirmationRules` y `TestEntryRules`; arrástralos a cualquier gráfico.
   El resultado aparece en Caja de herramientas → *Expertos*: `TestMarketStructure: 16 OK, 0 FAIL`,
   `TestStructureRules framework: 33 OK, 0 FAIL`, `TestStructureRules especificación: 24 OK, 0 FAIL, 0 PENDIENTE de 24 casos`,
   `TestLiquidityRules framework: 38 OK, 0 FAIL`, `TestLiquidityRules capacidad: 7 OK, 0 FAIL`, `TestLiquidityRules especificación: 29 OK, 0 FAIL de 29 casos`,
@@ -54,8 +54,9 @@ quedarían desincronizadas con Git.
   `TestChochRules framework: 35 OK, 0 FAIL`, `TestChochRules robustez: 13 OK, 0 FAIL`, `TestChochRules especificación: 14 OK, 0 FAIL de 14 casos`,
   `TestDisplacementRules framework: 29 OK, 0 FAIL`, `TestDisplacementRules robustez: 9 OK, 0 FAIL`, `TestDisplacementRules especificación: 17 OK, 0 FAIL de 17 casos`,
   `TestFvgRules framework: 33 OK, 0 FAIL`, `TestFvgRules robustez: 11 OK, 0 FAIL`, `TestFvgRules especificación: 18 OK, 0 FAIL de 18 casos`,
-  `TestConfirmationRules framework: 34 OK, 0 FAIL`, `TestConfirmationRules robustez: 10 OK, 0 FAIL` y `TestConfirmationRules especificación: 28 OK, 0 FAIL de 28 casos`.
-- **EA:** Probador de estrategias → Experto `SmartMoneyEA\SmartMoneyEA.ex5`, símbolo del oro, timeframe **M1**.
+  `TestConfirmationRules framework: 34 OK, 0 FAIL`, `TestConfirmationRules robustez: 10 OK, 0 FAIL`, `TestConfirmationRules especificación: 28 OK, 0 FAIL de 28 casos`,
+  `TestEntryRules especificación: 28 OK, 0 FAIL`, `TestEntryRules riesgo: 21 OK, 0 FAIL` y `TestEntryRules robustez: 7 OK, 0 FAIL`.
+- **EA:** Probador de estrategias → Experto `SmartMoneyEA\SmartMoneyEA.ex5`, símbolo del oro, timeframe **M1**. Para operar, `InpEnableTrading=true`.
 - **Validación de Liquidity con Python:** ejecuta el EA con `InpExportLiquidity=true` y después
   `python -I Python/analysis/liquidity_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"`.
 - **Validación de Sweep con Python:** ejecuta el EA con `InpExportSweep=true` (exporta también las velas) y después
@@ -68,3 +69,5 @@ quedarían desincronizadas con Git.
   `python -I Python/analysis/fvg_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"`.
 - **Validación de Mitigation y Engulfing M5 con Python:** ejecuta el EA con `InpExportConfirmation=true` y después
   `python -I Python/analysis/confirmation_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"`.
+- **Validación de Entry y riesgo con Python:** ejecuta el EA con `InpExportEntry=true` (y `InpEnableTrading=true` para operar) y después
+  `python -I Python/analysis/entry_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"`.

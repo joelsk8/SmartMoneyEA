@@ -35,6 +35,7 @@ private:
    datetime          m_lastCloseTime;
    datetime          m_warmupBarTime;     // vela de la ruptura inicial (§2.5); 0 = sigue UNDEFINED
    datetime          m_warmupEndTime;     // su confirmedAt
+   int               m_warmupDirection;   // dirección de la ruptura inicial (0 = sigue UNDEFINED; v0.9.0, dato)
 
    ChochEvent        m_events[];          // cronológico, append-only y SIN recorte (R3)
    long              m_contraryIn;        // rupturas contrarias recibidas
@@ -63,6 +64,7 @@ public:
    long              BarsProcessed(void)   const { return(m_barCount); }
    datetime          WarmupBarTime(void)   const { return(m_warmupBarTime); }
    datetime          WarmupEndTime(void)   const { return(m_warmupEndTime); }
+   int               WarmupDirection(void) const { return(m_warmupDirection); }
    long              ContraryReceived(void) const { return(m_contraryIn); }
    long              InitialReceived(void) const { return(m_initialIn); }
    long              BosReceived(void)     const { return(m_bosIn); }
@@ -76,7 +78,7 @@ public:
 //+------------------------------------------------------------------+
 CChochEngine::CChochEngine(void)
    : m_timeframe(PERIOD_CURRENT), m_initialized(false), m_barCount(0), m_lastCloseTime(0),
-     m_warmupBarTime(0), m_warmupEndTime(0), m_contraryIn(0), m_initialIn(0), m_bosIn(0),
+     m_warmupBarTime(0), m_warmupEndTime(0), m_warmupDirection(0), m_contraryIn(0), m_initialIn(0), m_bosIn(0),
      m_replaceIn(0), m_anomalies(0)
   {
   }
@@ -98,6 +100,7 @@ void CChochEngine::Reset(void)
    m_lastCloseTime = 0;
    m_warmupBarTime = 0;
    m_warmupEndTime = 0;
+   m_warmupDirection = 0;
    m_contraryIn    = 0;
    m_initialIn     = 0;
    m_bosIn         = 0;
@@ -145,6 +148,7 @@ int CChochEngine::OnStructureBar(const datetime barTime, const datetime closeTim
               {
                m_warmupBarTime = barTime;
                m_warmupEndTime = closeTime;
+               m_warmupDirection = events[i].direction;
               }
             else
                Anomaly("segunda ruptura inicial sin Reset");

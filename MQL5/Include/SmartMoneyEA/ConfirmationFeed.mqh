@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                             ConfirmationFeed.mqh |
-//|                                               SmartMoneyEA v0.8.0 |
+//|                                               SmartMoneyEA v0.9.0 |
 //|                                                                  |
 //|  Conecta los FVG y CHOCH de los 6 timeframes con Mitigation (§8)  |
 //|  y Engulfing M5 (§9) para UN símbolo. Sin reglas: datos y orden.  |
@@ -21,6 +21,20 @@
 #include "EngulfingEngine.mqh"
 
 #define CF_M5_PRIME_LOOKBACK (7 * 86400)
+
+//+------------------------------------------------------------------+
+//| Oyente opcional (v0.9.0, Entry): recibe cada vela M1/M5 justo      |
+//| después de que Mitigation / Engulfing la procesen, y puede         |
+//| limitar la compuerta (fuentes propias que aún no están al día).   |
+//| No altera nada de la §8 ni de la §9.                              |
+//+------------------------------------------------------------------+
+class CConfirmationBarListener
+  {
+public:
+   virtual datetime  CfGateLimit(void) { return(D'3000.01.01'); }
+   virtual void      OnCfM1Bar(const MqlRates &bar, const datetime closeTime) {}
+   virtual void      OnCfM5Bar(const MqlRates &bar, const datetime closeTime) {}
+  };
 
 class CConfirmationFeed
   {
@@ -60,6 +74,7 @@ private:
    long              m_dataAlerts;
 
    long              m_newMit, m_newInv, m_newEng, m_newLink;
+   CConfirmationBarListener *m_listener;
 
    bool              m_export;
    string            m_prefix;
@@ -92,13 +107,14 @@ public:
    datetime          StartTime(void)    const { return(m_start); }
    CMitigationEngine *Mitigation(void) { return(GetPointer(m_mit)); }
    CEngulfingEngine  *Engulfing(void)  { return(GetPointer(m_eng)); }
+   void              SetListener(CConfirmationBarListener *listener) { m_listener = listener; }
   };
 
 //+------------------------------------------------------------------+
 CConfirmationFeed::CConfirmationFeed(void)
    : m_symbol(""), m_digits(0), m_point(0.0), m_initialized(false), m_srcCount(0), m_sourceResets(0), m_started(false),
      m_start(0), m_minFvg(0), m_m1Pos(0), m_m1Last(0), m_m1LastClose(0), m_m5Pos(0), m_m5Last(0), m_m5LastClose(0), m_dataAlerts(0), m_newMit(0),
-     m_newInv(0), m_newEng(0), m_newLink(0), m_export(false), m_prefix(""), m_fhM1(INVALID_HANDLE),
+     m_newInv(0), m_newEng(0), m_newLink(0), m_listener(NULL), m_export(false), m_prefix(""), m_fhM1(INVALID_HANDLE),
      m_fhM5(INVALID_HANDLE), m_fhMit(INVALID_HANDLE), m_fhInv(INVALID_HANDLE), m_fhEng(INVALID_HANDLE),
      m_fhLink(INVALID_HANDLE), m_expMit(0), m_expInv(0), m_expEng(0), m_expLink(0)
   {
@@ -290,7 +306,9 @@ void CConfirmationFeed::Process(void)
    if(!m_initialized)
       return;
    Poll();
-   const datetime gate = Gate();
+   datetime gate = Gate();
+   if(m_listener != NULL)
+      gate = MathMin(gate, m_listener.CfGateLimit());
    if(!m_started)
      {
       if(m_minFvg == 0 || gate < m_minFvg)
@@ -319,6 +337,8 @@ void CConfirmationFeed::Process(void)
             FileWriteString(m_fhM1, StringFormat("%I64d,%I64d,%s,%s,%s,%s\n", (long)b.time, (long)c1, Px(b.open),
                                                  Px(b.high), Px(b.low), Px(b.close)));
          m_m1Pos++;
+         if(m_listener != NULL)
+            m_listener.OnCfM1Bar(b, c1);
         }
       else
         {
@@ -330,6 +350,8 @@ void CConfirmationFeed::Process(void)
             FileWriteString(m_fhM5, StringFormat("%I64d,%I64d,%s,%s,%s,%s,%d\n", (long)b.time, (long)c5, Px(b.open),
                                                  Px(b.high), Px(b.low), Px(b.close), prime ? 1 : 0));
          m_m5Pos++;
+         if(m_listener != NULL && !prime)
+            m_listener.OnCfM5Bar(b, c5);
         }
       ExportNew();
      }

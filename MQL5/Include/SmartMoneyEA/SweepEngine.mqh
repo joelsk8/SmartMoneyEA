@@ -90,6 +90,7 @@ public:
    datetime          WarmupBarTime(void)   const { return(m_warmupBarTime); }
    datetime          WarmupEndTime(void)   const { return(m_warmupEndTime); }
    long              TotalEvents(void)     const { return(m_totalEvents); }
+   datetime          LastCloseTime(void)   const { return(m_lastCloseTime); }
    long              Crossings(void)       const { return(m_crossings); }
    long              Anomalies(void)       const { return(m_anomalies); }
    int               UnitCount(void)       const { return(ArraySize(m_units)); }

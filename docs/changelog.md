@@ -2,6 +2,89 @@
 
 Formato: [SemVer](https://semver.org/). Cada cambio de lógica que altere resultados de backtest incrementa la versión.
 
+## [0.9.0] — 2026-12-05 — Fase 9: Entry & Management + Risk Management
+### Definido (`definitions.md` §10–§14, aprobado por el usuario: A–K; A3, B4, D1 y J1 cerrados según la recomendación)
+- §10 Vínculo Sweep → CHOCH M1:
+  - lado: sell-side → BUY, buy-side → SELL (A1);
+  - la vela del CHOCH debe ser ≥ la primera vela M1 que alcanza el extremo del Sweep (A2);
+  - **invalidación (A3):** mecha M1 estrictamente más allá del extremo tras esa vela; igualar no invalida;
+  - varios Sweeps: referencia = el más profundo, y si empatan, el de timeframe mayor (A4);
+  - consumido por el primer CHOCH M1 de su dirección; si ese CHOCH ya no tiene setup abierto, queda consumido sin setup (A5);
+  - §10.6: los Sweeps anteriores al calentamiento M1 se marcan `BEFORE_START`.
+- §11 Setup y disparo:
+  - candidatos: FVG M1 con Displacement en la vela 2 ligados al CHOCH del setup (B2);
+  - disparo con el Engulfing M5 de ordinal 1 sobre un candidato de un setup vinculado y abierto, a mercado en su `confirmedAt` (B3, B6);
+  - **vida del setup (B4):** termina con el siguiente CHOCH M1, con una mecha más allá del extremo de referencia o con el primer disparo, el que llegue antes;
+  - un disparo por setup;
+  - HTF `H4_AND_H1` por defecto (C);
+  - sin entrada si algún elemento de la cadena está en calentamiento.
+- §12 SL y TP:
+  - **SL (D1):** BUY `extremo − buffer`; SELL `extremo + spread + buffer`. Buffer 0. Las velas son Bid y la distancia incluye el spread;
+  - `PRICE_BEYOND_SL`, `SL_TOO_CLOSE` y `SL_TOO_FAR`; nunca se ajustan el SL ni el TP;
+  - TP de 2 R fijos por defecto, o siguiente liquidez sin cruzar con un mínimo de 1 R (E);
+  - sin BE, parciales, trailing ni salidas por tiempo; salida solo por SL o TP (F–I).
+- §13 Riesgo (J1):
+  - 1 % del balance;
+  - pérdida por lote con `OrderCalcProfit`;
+  - lote redondeado hacia abajo al paso;
+  - por debajo del mínimo → sin entrada (nunca se sube); por encima del máximo → se limita y se marca;
+  - comprobación de margen;
+  - una posición del EA a la vez (J2); sin filtros de sesión, noticias o spread, ni límites diarios (J3).
+- §14 Ejecución:
+  - `InpEnableTrading=false` por defecto (`SIGNAL_ONLY`) (K1);
+  - señales anteriores al arranque `HISTORICAL`, y recuperación de la posición por magic (K2);
+  - `STALE` pasados 60 s; reintento de la orden dentro de esa ventana (K3).
+
+### Implementado
+- `SetupEngine.mqh` (`CSetupEngine`): motor puro de §10–§11.
+- `EntryRisk.mqh`: `PlanEntry`, `SelectNextLiquidity` y `LotsForRisk`, puros.
+- `EntryFeed.mqh` (`CEntryFeed`): fuentes, orden por instante, ejecución con `CTrade`, gestión de la posición (MFE/MAE, cierre desde el historial) y exportación.
+  Archivos: `_entry_sweeps.csv`, `_setups.csv`, `_signals.csv`, `_trades.csv` y `_entry_meta.csv`.
+- Cambios aditivos:
+  - `ConfirmationFeed.mqh`: oyente `CConfirmationBarListener` (velas M1/M5 y límite de la compuerta);
+  - `ChochEngine.mqh`: `WarmupDirection()`;
+  - `SweepEngine.mqh`: `LastCloseTime()`;
+  - `Types.mqh`: enums y estructuras de Entry.
+- **Ninguna regla de la §1–§9 cambia.**
+- EA v0.9.0:
+  - inputs de Entry y riesgo, `InpLogEntry` e `InpExportEntry` (activa también las exportaciones anteriores);
+  - en cada tick: primero la gestión de la posición, y Liquidity/Sweep antes de Mitigation/Engulfing.
+- `Python/analysis/entry_oracle.py`: oráculo independiente. Recalcula Sweeps, setups, señales, estado de ejecución, SL, TP y lote, y comprueba las operaciones, la simulación M1, duplicados y look-ahead.
+  `liquidity_oracle.py` ignora también `*_entry_meta.csv`.
+- `docs/entry-implementation.md`: especificación técnica.
+
+### Tests
+- `Tests/TestEntryRules.mq5`:
+  - **30 casos de especificación** (§10–§11);
+  - **22 de riesgo** (SL, TP, liquidez y lote en BUY y SELL);
+  - **7 de robustez** (anti-lookahead, duplicados, tardíos y R2, inmutabilidad, Reset, 200 000 velas y 5 000 señales).
+- Mutación del motor y del riesgo: **37 de 37** detectadas.
+- Mutación del oráculo: **18 de 18** exportaciones alteradas detectadas (SL, TP, lote, extremo, HTF, estado, instante adelantado, señal u operación borrada o duplicada, motivo de salida, lote de la operación, referencia y fin del setup, estado y vela del Sweep).
+
+### Validado
+- `TestEntryRules`: **30 / 22 / 7**.
+- Regresión sin cambios:
+  - `TestConfirmationRules` 34 / 10 / 28/28;
+  - `TestFvgRules` 33 / 11 / 18/18;
+  - `TestDisplacementRules` 29 / 9 / 17/17;
+  - `TestChochRules` 35 / 13 / 14/14;
+  - `TestSweepRules` 28 / 10 / 23/23;
+  - `TestLiquidityRules` 38 / 7 / 29/29;
+  - `TestStructureRules` 33 / 24/24;
+  - `TestMarketStructure` 16 OK.
+- Compilación: 0 errores en `SmartMoneyEA` y en los nueve scripts de test (el aviso de `#property version` ya existía).
+- Strategy Tester (XAUUSD M1, 2026.11.01–2026.11.30, modelo OHLC M1, 10 000 USD, 1:100, `InpEnableTrading=true`, valores por defecto):
+  - las 79 exportaciones de v0.8.0 (§1–§9) son idénticas byte a byte;
+  - **535 Sweeps:** 235 vinculados, 77 invalidados, 23 consumidos sin setup y 200 `BEFORE_START`;
+  - **144 setups:** 110 sustituidos, 19 invalidados y 15 disparados;
+  - **15 señales:** 12 rechazadas por HTF y 3 operaciones (BUY −1 R, SELL −1 R, SELL +2 R; suma 0 R; balance final 9 990,90);
+  - 0 anomalías, 0 alertas de datos, 0 reinicios de fuentes;
+  - los 7 oráculos dan OK; la simulación M1 coincide 3/3.
+- Variantes:
+  - `InpEnableTrading=false`: 3 `SIGNAL_ONLY` con el mismo plan;
+  - `HTF_OFF` + siguiente liquidez: 4 operaciones (+2,72 R) y 11 `LIQ_TOO_CLOSE`.
+  - Ambas coinciden con el oráculo.
+
 ## [0.8.0] — 2026-12-05 — Fase 8: Mitigation + Engulfing M5
 ### Definido (`definitions.md` §8 y §9, aprobado por el usuario: D1–D5, E1–E4 y derivadas)
 - §8.1 (D1, D3) Mitigación = primer toque con mecha del borde cercano por una vela M1 cerrada (alcista `Low ≤ top`, bajista `High ≥ bottom`; el toque exacto cuenta). Una sola por FVG. Penetración (puntos y %), punto medio, borde lejano y cierre dentro son datos.

@@ -382,5 +382,123 @@ string SwingToString(const SwingPoint &swing, const int digits)
                        swing.strength));
   }
 
+//+------------------------------------------------------------------+
+//| Entry (§10–§12, v0.9.0)                                           |
+//+------------------------------------------------------------------+
+//--- §11.4: contexto HTF exigido en la entrada
+enum ENUM_HTF_MODE
+  {
+   HTF_H4_AND_H1 = 0,        // H4 y H1 deben coincidir con la dirección
+   HTF_H4_ONLY,              // solo H4
+   HTF_H1_ONLY,              // solo H1
+   HTF_OFF                   // sin filtro (solo informativo)
+  };
+
+//--- §12.2: modo del Take Profit
+enum ENUM_TP_MODE
+  {
+   TP_FIXED_RR = 0,          // RR fijo
+   TP_NEXT_LIQUIDITY         // siguiente liquidez contraria
+  };
+
+//--- §10: estado de un Sweep para el vínculo con el CHOCH M1
+enum ENUM_SETUP_SWEEP_STATUS
+  {
+   SSW_ALIVE = 0,            // esperando su primer CHOCH M1 de la dirección correspondiente
+   SSW_LINKED,               // vinculado a un setup abierto
+   SSW_CONSUMED_DEAD,        // su primer CHOCH correspondiente ya no estaba abierto
+   SSW_INVALIDATED,          // una mecha M1 superó su extremo antes del CHOCH
+   SSW_BEFORE_START          // su vela empieza antes de la primera vela M1 del flujo
+  };
+
+struct SetupSweep
+  {
+   int                  seq;               // 1, 2, 3... en orden de llegada
+   ENUM_TIMEFRAMES      timeframe;
+   int                  unitId;
+   int                  side;              // SWING_HIGH = buy-side, SWING_LOW = sell-side
+   int                  direction;         // dirección de entrada: sell-side -> +1 (BUY), buy-side -> -1 (SELL)
+   datetime             barTime;           // vela que barre
+   datetime             confirmedAt;
+   long                 levelPoints;       // nivel barrido (dato)
+   long                 extremePoints;     // Low (sell-side) / High (buy-side) de la vela que barre
+   datetime             extremeBarTime;    // vela M1 del extremo (§10.2)
+   bool                 extremeExact;      // una vela M1 alcanza exactamente el extremo
+   bool                 inWarmup;
+   int                  htfH4;             // tendencia H4 / H1 en su confirmedAt (+1/-1/0, dato)
+   int                  htfH1;
+   ENUM_SETUP_SWEEP_STATUS status;
+   datetime             statusTime;
+   int                  setupId;           // setup que lo consumió (0 = ninguno)
+  };
+
+//--- §11.3: fin de un setup
+enum ENUM_SETUP_END
+  {
+   SETUP_OPEN = 0,
+   SETUP_SUPERSEDED,         // siguiente CHOCH M1
+   SETUP_SWEEP_INVALIDATED,  // mecha M1 más allá del extremo de referencia
+   SETUP_TRIGGERED           // primer disparo (con o sin operación)
+  };
+
+struct SetupRecord
+  {
+   int                  id;                // 1, 2, 3... = orden del CHOCH M1 en el flujo
+   int                  direction;
+   datetime             chochBarTime;
+   datetime             chochConfirmedAt;
+   double               chochLevel;
+   bool                 chochInWarmup;
+   int                  htfH4AtChoch;
+   int                  htfH1AtChoch;
+   bool                 linked;
+   datetime             linkedAt;          // primer vínculo con un Sweep
+   int                  sweepCount;
+   int                  refSweepSeq;       // Sweep de referencia (§10.4)
+   ENUM_TIMEFRAMES      refTimeframe;
+   long                 refExtremePoints;
+   int                  candidates;        // FVG M1 candidatos (§11.1)
+   int                  candidatesInvalidated;
+   int                  candidatesSpent;   // ordinal 1 antes del vínculo
+   ENUM_SETUP_END       endReason;
+   datetime             endTime;
+  };
+
+//--- §11.5–§11.6: resultado del disparo en el motor
+enum ENUM_SIGNAL_STATUS
+  {
+   SIG_TRIGGERED = 0,
+   SIG_REJECTED_WARMUP,
+   SIG_REJECTED_HTF
+  };
+
+struct EntrySignal
+  {
+   int                  setupId;
+   int                  direction;         // +1 BUY / -1 SELL
+   ENUM_SIGNAL_STATUS   status;
+   datetime             time;              // confirmedAt del Engulfing = instante de entrada
+   datetime             engulfingBarTime;
+   double               signalPrice;       // Close de la vela A (Bid)
+   datetime             fvgBar3Time;
+   datetime             fvgConfirmedAt;
+   long                 fvgTopPoints;
+   long                 fvgBottomPoints;
+   long                 mitigationId;
+   datetime             mitigationConfirmedAt;
+   datetime             chochBarTime;
+   datetime             chochConfirmedAt;
+   int                  sweepCount;
+   int                  refSweepSeq;
+   ENUM_TIMEFRAMES      sweepTimeframe;
+   int                  sweepUnitId;
+   datetime             sweepBarTime;
+   datetime             sweepConfirmedAt;
+   long                 extremePoints;     // base del SL (§12.1)
+   int                  htfH4;             // tendencia en el instante de entrada (congelada)
+   int                  htfH1;
+   bool                 inWarmup;
+  };
+
 #endif // SMARTMONEYEA_TYPES_MQH
 //+------------------------------------------------------------------+
