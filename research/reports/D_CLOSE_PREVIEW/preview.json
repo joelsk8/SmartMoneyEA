@@ -1,0 +1,193 @@
+{
+  "closed_utc": "2026-12-08T22:14:07+00:00",
+  "verdict_D": {
+    "category": "PROMETEDOR",
+    "note": "",
+    "n": 281,
+    "ci95": [
+      0.036325,
+      0.38253
+    ],
+    "ci_half_width": 0.173103,
+    "p_null": 0.008991,
+    "conditions": {
+      "ci_lower_gt_0": true,
+      "p_null_lt_0.05": true,
+      "positive_with_2x_spread": true,
+      "positive_without_top5pct": true,
+      "no_month_over_40pct": true,
+      "both_halves_positive": true,
+      "t_positive_within_d_ci": null,
+      "sensitivity_keeps_sign": true
+    }
+  },
+  "tp_portfolio": {
+    "tp_2r": {
+      "n": 281,
+      "expectancy": 0.208522,
+      "expectancy_ci95": [
+        0.036325,
+        0.38253
+      ],
+      "win_rate": 0.409253,
+      "profit_factor": 1.346276,
+      "max_dd_r": 11.851892,
+      "net_r": 58.594678
+    },
+    "tp_next_liquidity": {
+      "n": 116,
+      "expectancy": 0.105348,
+      "expectancy_ci95": [
+        -0.166495,
+        0.381807
+      ],
+      "win_rate": 0.387931,
+      "profit_factor": 1.169582,
+      "max_dd_r": 12.529257,
+      "net_r": 12.220336
+    }
+  },
+  "tp_paired": {
+    "triggered": {
+      "signals": 307,
+      "censored_excluded": 0,
+      "liq_plan_status": {
+        "LIQ_TOO_CLOSE": 186,
+        "OPENED": 117,
+        "NO_LIQUIDITY": 4
+      },
+      "fixed_plan_status": {
+        "OPENED": 307
+      },
+      "per_signal": {
+        "n": 307,
+        "mean_r_2r": 0.211726,
+        "mean_r_liq": 0.054167,
+        "mean_diff_liq_minus_2r": -0.157559,
+        "diff_ci95": [
+          -0.301022,
+          -0.016744
+        ],
+        "p_boot_diff_le0": 0.984702,
+        "liq_better_ci_above_0": false
+      },
+      "intersection": {
+        "n": 117,
+        "mean_r_2r": 0.179487,
+        "mean_r_liq": 0.142131,
+        "mean_diff_liq_minus_2r": -0.037356,
+        "diff_ci95": [
+          -0.196432,
+          0.119539
+        ],
+        "p_boot_diff_le0": 0.686031,
+        "liq_better_ci_above_0": false
+      }
+    },
+    "all_quoted": {
+      "signals": 1190,
+      "censored_excluded": 0,
+      "liq_plan_status": {
+        "LIQ_TOO_CLOSE": 680,
+        "OPENED": 505,
+        "NO_LIQUIDITY": 4,
+        "PRICE_BEYOND_SL": 1
+      },
+      "fixed_plan_status": {
+        "OPENED": 1189,
+        "PRICE_BEYOND_SL": 1
+      },
+      "per_signal": {
+        "n": 1190,
+        "mean_r_2r": 0.039496,
+        "mean_r_liq": -0.017589,
+        "mean_diff_liq_minus_2r": -0.057085,
+        "diff_ci95": [
+          -0.126825,
+          0.014298
+        ],
+        "p_boot_diff_le0": 0.944706,
+        "liq_better_ci_above_0": false
+      },
+      "intersection": {
+        "n": 505,
+        "mean_r_2r": -0.019802,
+        "mean_r_liq": -0.041447,
+        "mean_diff_liq_minus_2r": -0.021645,
+        "diff_ci95": [
+          -0.103402,
+          0.06156
+        ],
+        "p_boot_diff_le0": 0.70143,
+        "liq_better_ci_above_0": false
+      }
+    }
+  },
+  "tick_model": {
+    "baseline_model": 1,
+    "alt_model": 4,
+    "baseline": {
+      "n": 281,
+      "net_r": 58.594678,
+      "expectancy": 0.208522,
+      "expectancy_ci95": [
+        0.036325,
+        0.38253
+      ],
+      "ci_half_width": 0.173103,
+      "win_rate": 0.409253,
+      "win_rate_wilson95": [
+        0.353362,
+        0.467591
+      ],
+      "profit_factor": 1.346276,
+      "max_dd_r": 11.851892,
+      "max_dd_pct": 11.010713,
+      "p_boot_le0": 0.009599
+    },
+    "alt": {
+      "n": 282,
+      "net_r": 57.256059,
+      "expectancy": 0.203036,
+      "expectancy_ci95": [
+        0.029076,
+        0.37884
+      ],
+      "ci_half_width": 0.174882,
+      "win_rate": 0.407801,
+      "win_rate_wilson95": [
+        0.352057,
+        0.466024
+      ],
+      "profit_factor": 1.333138,
+      "max_dd_r": 11.907062,
+      "max_dd_pct": 11.080804,
+      "p_boot_le0": 0.011099
+    }
+  },
+  "sensitivity_keeps_sign": true,
+  "inputs_sha256": {
+    "B-D": "d8ece015f0957413c6a9ea45adb3d5a3701fe671cd757fe4deae84b314e3b8f6",
+    "B-D-LIQ": "186bdd9927b1c4d168f3d675fb9a05cd0de40912a3dc1f743cb4c213a08bbbef",
+    "B-D-ALTMODEL": "af9631dc867c81ad9cef91976c42d3bd9d0fd431650d94c84600de72ad3ef4fd",
+    "S02-SS3": "5b506022050e1c4cecbd1d87fa78ab6ec2f93f87bbde7b5d2eb7561dfb68ef4e",
+    "S03-LIQK0075": "5f4691fc50f6595a5559b27348ce4105ebef594f5c5060482f3b3cb761dbd5ab",
+    "S04-LIQK0125": "a7671fd2f4d14eabdf7710db1fb7195e5c184f73660bde03dc45c560ca3684f6",
+    "S05-LIQH250": "d1264677e07bf3d1ebf653e0783c65ba83ff4b4e668fe1d44562b44bd5971eef",
+    "S06-LIQH1000": "12c7c787b516f461504878e352cef69341f47420242aff211b7a434f2035154e",
+    "S07-DISPK075": "2cd336b0ecc96f9c0bf76e529beb75c3da0ba3811e27f963bfcb8a9f5ec44b74",
+    "S08-DISPK125": "50374bba82628e8a93ec4705b323cc52a48947771f1a33e181d2496c88c50869",
+    "S09-HTF-H4": "012c5005ccb2e19e7f1941fc133b21958c8122db767f35a2017cb14f18ef6c69",
+    "S10-HTF-H1": "f764c1dc37a08a4d619a125d5bb86662a7d984dd1c3a87c4932890d09b18095d",
+    "S11-HTF-NONE": "b7e7379d361a01b12eb039557509ba702803e27dabe6871a5db5b9536e5a68f7",
+    "S12-TPRR15": "7fd74ed880dd197b64c394d05da898b0dd91396206bb95b309bc69ec6699891a",
+    "S13-TPRR25": "7bce6f079440b4e965700f1b18057e752dc08553b8f73fcf9f32d88600105d5f",
+    "S14-LIQMINRR05": "96a5b8670aaca540963e59880f0a78489ee6e7f2a6795c318088e44343ed41e1",
+    "S15-LIQMINRR15": "19382c8e9b73316c28d4a34262c9f486a1d67a969790f83410b7af24af13cd82",
+    "S16-SLBUF": "55a925df3b40e1cb9cb5f22a73eb412cd50f603930f05f123e2d9c0dc4b1cdda"
+  },
+  "preview": true,
+  "missing_reports": [
+    "S01-SS1"
+  ]
+}

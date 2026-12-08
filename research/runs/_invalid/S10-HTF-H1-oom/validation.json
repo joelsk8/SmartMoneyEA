@@ -1,0 +1,8 @@
+{
+  "schema": "validation/1",
+  "folder": "C:\\Users\\usuario\\Desktop\\SmartMoneyEA\\research\\runs\\S10-HTF-H1\\exports",
+  "created_utc": "2026-12-07T22:59:46+00:00",
+  "oracles": {},
+  "status": "FAIL",
+  "error": "se esperaba una exportación, hay 0"
+}

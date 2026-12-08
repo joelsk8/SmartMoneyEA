@@ -1,0 +1,490 @@
+{
+  "run_id": "S04-LIQK0125",
+  "label": "S04-LIQK0125 — LiqK (todos) = 0,125",
+  "prefix": "S04-LIQK0125_XAUUSD",
+  "ea_version": "0.10.0",
+  "model": 1,
+  "period": {
+    "from": "2021.10.01",
+    "to_tester": "2026.01.01",
+    "end_exclusive": "2026-01-01"
+  },
+  "evaluable_start_server": "2021-10-01 01:00",
+  "period_end_exclusive_server": "2026-01-01 00:00",
+  "censored_trades": 0,
+  "months_excluded_coverage": [],
+  "validation": "OK",
+  "commission": {
+    "n": 280,
+    "commission_total": 0.0,
+    "commission_nonzero_trades": 0,
+    "commission_per_lot_roundturn_median": 0.0,
+    "swap_total": -663.22,
+    "swap_nonzero_trades": 60,
+    "swap_long_points": "-74.409999999999997",
+    "swap_short_points": "24.98",
+    "account_server": "PepperstoneBS-MT5-Live01",
+    "account_company": "Pepperstone Markets Limited",
+    "leverage": "200"
+  },
+  "generated_utc": "2026-12-08T04:37:33+00:00",
+  "sealed": false,
+  "metrics": {
+    "n": 280,
+    "net_r": 59.594733,
+    "expectancy": 0.212838,
+    "median_r": -1.0,
+    "sd_r": 1.482602,
+    "win_rate": 0.410714,
+    "win_rate_wilson95": [
+      0.354677,
+      0.469168
+    ],
+    "profit_factor": 1.35428,
+    "avg_win": 1.980944,
+    "avg_loss": -1.019478,
+    "payoff": 1.943097,
+    "breakeven_win_rate": 0.339778,
+    "t_stat": 2.402173,
+    "expectancy_ci95": [
+      0.039701,
+      0.387643
+    ],
+    "ci_half_width": 0.173971,
+    "profit_factor_ci95": [
+      1.060226,
+      1.716077
+    ],
+    "p_boot_le0": 0.008399,
+    "max_dd_r": 11.851905,
+    "recovery_factor_r": 5.028283,
+    "max_win_streak": 5,
+    "max_loss_streak": 8,
+    "max_dd_pct": 11.06064,
+    "dd_duration_days": 423.01875,
+    "best_r": 2.089534,
+    "worst_r": -1.793953,
+    "top3_share_net": 0.10418,
+    "top5pct_share_net": 0.474293,
+    "duration_mean_h": 12.018413,
+    "duration_median_h": 2.086111,
+    "exposure_pct": 9.028885,
+    "trades_per_month": 5.487913,
+    "crossed_weekend_pct": 5.714286
+  },
+  "funnel": {
+    "sweeps_total": 21789,
+    "sweeps_evaluable": 21789,
+    "sweep_status": {
+      "LINKED": 14609,
+      "INVALIDATED": 5700,
+      "CONSUMED_DEAD": 1480
+    },
+    "setups": 8302,
+    "stage_reached": {
+      "1 setup creado (CHOCH vinculado)": 8302,
+      "2 Displacement M1 ligado": 6321,
+      "3 FVG candidato": 5509,
+      "4 candidato mitigado": 5168,
+      "5 disparo (Engulfing ordinal 1)": 1187,
+      "6 pasa calentamiento y HTF": 306,
+      "7 operación abierta": 280,
+      "8 salida SL/TP": 280
+    },
+    "no_entry_reason": {
+      "NO_ENGULFING": 3949,
+      "NO_DISPLACEMENT": 1981,
+      "NO_FVG": 812,
+      "NOT_MITIGATED": 341,
+      "ENGULFING_BEFORE_LINK": 32
+    },
+    "setup_end_reason": {
+      "SUPERSEDED": 6177,
+      "TRIGGERED": 1187,
+      "SWEEP_INVALIDATED": 938
+    },
+    "signal_status": {
+      "REJECTED_HTF": 881,
+      "TRIGGERED": 306
+    },
+    "htf_rejection_detail": {
+      "AGAINST_H4+H1": 447,
+      "AGAINST_H1": 237,
+      "AGAINST_H4": 197
+    },
+    "exec_status": {
+      "NOT_TRIGGERED": 881,
+      "OPENED": 280,
+      "POSITION_OPEN": 26
+    },
+    "trade_exit": {
+      "SL": 165,
+      "TP": 115
+    },
+    "chochs_m1_run": 66158,
+    "chochs_m1_unlinked_run": 57854
+  },
+  "exits": {
+    "n": 280,
+    "pct": {
+      "SL": 58.928571,
+      "TP": 41.071429
+    },
+    "sl_reached_mfe_pct": {
+      "0.5": 38.787879,
+      "1.0": 21.818182,
+      "1.5": 8.484848
+    },
+    "tp_mae_max_r": 0.9959,
+    "tp_mae_median_r": 0.5146,
+    "mfe_r_median": 1.2469,
+    "mae_r_median": 1.0,
+    "time_to_mfe_median_h": 1.002778
+  },
+  "tp_paired": {
+    "triggered": {
+      "signals": 306,
+      "censored_excluded": 0,
+      "liq_plan_status": {
+        "LIQ_TOO_CLOSE": 185,
+        "OPENED": 117,
+        "NO_LIQUIDITY": 4
+      },
+      "fixed_plan_status": {
+        "OPENED": 306
+      },
+      "per_signal": {
+        "n": 306,
+        "mean_r_2r": 0.215686,
+        "mean_r_liq": 0.055265,
+        "mean_diff_liq_minus_2r": -0.160421,
+        "diff_ci95": [
+          -0.304293,
+          -0.019497
+        ],
+        "p_boot_diff_le0": 0.985601,
+        "liq_better_ci_above_0": false
+      },
+      "intersection": {
+        "n": 117,
+        "mean_r_2r": 0.179487,
+        "mean_r_liq": 0.144539,
+        "mean_diff_liq_minus_2r": -0.034948,
+        "diff_ci95": [
+          -0.194023,
+          0.122319
+        ],
+        "p_boot_diff_le0": 0.674233,
+        "liq_better_ci_above_0": false
+      }
+    },
+    "all_quoted": {
+      "signals": 1187,
+      "censored_excluded": 0,
+      "liq_plan_status": {
+        "LIQ_TOO_CLOSE": 678,
+        "OPENED": 504,
+        "NO_LIQUIDITY": 4,
+        "PRICE_BEYOND_SL": 1
+      },
+      "fixed_plan_status": {
+        "OPENED": 1186,
+        "PRICE_BEYOND_SL": 1
+      },
+      "per_signal": {
+        "n": 1187,
+        "mean_r_2r": 0.042123,
+        "mean_r_liq": -0.016419,
+        "mean_diff_liq_minus_2r": -0.058542,
+        "diff_ci95": [
+          -0.131367,
+          0.012777
+        ],
+        "p_boot_diff_le0": 0.946305,
+        "liq_better_ci_above_0": false
+      },
+      "intersection": {
+        "n": 504,
+        "mean_r_2r": -0.017857,
+        "mean_r_liq": -0.03867,
+        "mean_diff_liq_minus_2r": -0.020812,
+        "diff_ci95": [
+          -0.103051,
+          0.06325
+        ],
+        "p_boot_diff_le0": 0.691831,
+        "liq_better_ci_above_0": false
+      }
+    }
+  },
+  "costs": {
+    "median_signal_spread_points": 11.0,
+    "base_expectancy": 0.212838,
+    "scenarios": {
+      "0.5x": {
+        "extra_points_roundturn": 11.0,
+        "expectancy": 0.178142,
+        "net_r": 49.879767,
+        "win_rate": 0.410714
+      },
+      "1.0x": {
+        "extra_points_roundturn": 22.0,
+        "expectancy": 0.143446,
+        "net_r": 40.1648,
+        "win_rate": 0.410714
+      },
+      "2.0x": {
+        "extra_points_roundturn": 44.0,
+        "expectancy": 0.074053,
+        "net_r": 20.734867,
+        "win_rate": 0.410714
+      }
+    },
+    "breakeven_extra_points_roundturn": 67.477542,
+    "breakeven_extra_r_per_trade": 0.212838
+  },
+  "robustness": {
+    "permutation": {
+      "dd_r_observed": 11.851905,
+      "dd_r_p50": 13.475279,
+      "dd_r_p95": 21.23765,
+      "dd_observed_percentile": 0.3006,
+      "loss_streak_observed": 8,
+      "loss_streak_p95": 14.0
+    },
+    "trim": {
+      "k": 14,
+      "n": 280,
+      "expectancy_without_best": 0.117779,
+      "expectancy_without_worst": 0.294608,
+      "expectancy_without_both": 0.198811
+    },
+    "month_concentration": {
+      "max_month_share": 0.151362,
+      "month": "2022-10"
+    },
+    "halves": {
+      "split_server_ts": 1700137800,
+      "first": {
+        "n": 145,
+        "expectancy": 0.18,
+        "net_r": 26.100041
+      },
+      "second": {
+        "n": 135,
+        "expectancy": 0.248109,
+        "net_r": 33.494692
+      }
+    },
+    "without_gap_trades": {
+      "n": 280,
+      "net_r": 59.594733,
+      "expectancy": 0.212838,
+      "median_r": -1.0,
+      "sd_r": 1.482602,
+      "win_rate": 0.410714,
+      "win_rate_wilson95": [
+        0.354677,
+        0.469168
+      ],
+      "profit_factor": 1.35428,
+      "avg_win": 1.980944,
+      "avg_loss": -1.019478,
+      "payoff": 1.943097,
+      "breakeven_win_rate": 0.339778,
+      "t_stat": 2.402173,
+      "max_dd_r": 11.851905,
+      "recovery_factor_r": 5.028283,
+      "max_win_streak": 5,
+      "max_loss_streak": 8,
+      "best_r": 2.089534,
+      "worst_r": -1.793953,
+      "top3_share_net": 0.10418,
+      "top5pct_share_net": 0.474293
+    }
+  },
+  "null_model": {
+    "available": false
+  },
+  "quality": {
+    "server_offset": {
+      "verified": true,
+      "resume_hour_server_us_summer": [
+        1,
+        1.0
+      ],
+      "resume_hour_server_us_winter": [
+        1,
+        1.0
+      ],
+      "assumed": "servidor = UTC+3 con horario de verano de EE. UU., UTC+2 sin él (cierre de NY)"
+    },
+    "coverage": {
+      "ref_bars_per_day": 1379.0,
+      "days": 1109,
+      "days_below_95": 50,
+      "days_missing": 12,
+      "month_coverage": {
+        "2021-10": 0.9993,
+        "2021-11": 0.9853,
+        "2021-12": 0.956,
+        "2022-01": 0.9943,
+        "2022-02": 0.994,
+        "2022-03": 0.9993,
+        "2022-04": 0.9518,
+        "2022-05": 0.9945,
+        "2022-06": 0.9945,
+        "2022-07": 0.9937,
+        "2022-08": 0.9987,
+        "2022-09": 0.9944,
+        "2022-10": 0.9994,
+        "2022-11": 0.9883,
+        "2022-12": 0.9538,
+        "2023-01": 0.9491,
+        "2023-02": 0.994,
+        "2023-03": 0.9994,
+        "2023-04": 0.9496,
+        "2023-05": 0.9948,
+        "2023-06": 0.9941,
+        "2023-07": 0.9936,
+        "2023-08": 0.9988,
+        "2023-09": 0.9934,
+        "2023-10": 0.9987,
+        "2023-11": 0.9876,
+        "2023-12": 0.9488,
+        "2024-01": 0.9506,
+        "2024-02": 0.9932,
+        "2024-03": 0.9511,
+        "2024-04": 0.9988,
+        "2024-05": 0.9939,
+        "2024-06": 0.9932,
+        "2024-07": 0.9941,
+        "2024-08": 0.9986,
+        "2024-09": 0.9936,
+        "2024-10": 0.9988,
+        "2024-11": 0.989,
+        "2024-12": 0.9429,
+        "2025-01": 0.9505,
+        "2025-02": 0.9933,
+        "2025-03": 0.9987,
+        "2025-04": 0.9532,
+        "2025-05": 0.9936,
+        "2025-06": 0.9936,
+        "2025-07": 0.9914,
+        "2025-08": 0.9986,
+        "2025-09": 0.9938,
+        "2025-10": 0.9986,
+        "2025-11": 0.9886,
+        "2025-12": 0.945
+      },
+      "months_excluded": [],
+      "gaps_count": 3,
+      "gaps_minutes_total": 23
+    },
+    "spread": {
+      "median": 11.0,
+      "p90": 16.0,
+      "by_month_median": {
+        "2021-09": 11.0,
+        "2021-10": 9.0,
+        "2021-11": 9.0,
+        "2021-12": 11.0,
+        "2022-01": 9.0,
+        "2022-02": 8.0,
+        "2022-03": 9.0,
+        "2022-04": 12.0,
+        "2022-05": 11.0,
+        "2022-06": 13.0,
+        "2022-07": 12.0,
+        "2022-08": 10.0,
+        "2022-09": 7.0,
+        "2022-10": 5.0,
+        "2022-11": 6.0,
+        "2022-12": 8.0,
+        "2023-01": 10.0,
+        "2023-02": 9.0,
+        "2023-03": 12.0,
+        "2023-04": 14.0,
+        "2023-05": 14.0,
+        "2023-06": 12.0,
+        "2023-07": 11.0,
+        "2023-08": 11.0,
+        "2023-09": 9.0,
+        "2023-10": 11.0,
+        "2023-11": 10.0,
+        "2023-12": 9.0,
+        "2024-01": 7.0,
+        "2024-02": 10.0,
+        "2024-03": 13.0,
+        "2024-04": 9.0,
+        "2024-05": 11.0,
+        "2024-06": 12.0,
+        "2024-07": 12.0,
+        "2024-08": 11.0,
+        "2024-09": 10.0,
+        "2024-10": 11.0,
+        "2024-11": 10.0,
+        "2024-12": 12.0,
+        "2025-01": 11.0,
+        "2025-02": 12.0,
+        "2025-03": 13.0,
+        "2025-04": 14.0,
+        "2025-05": 12.0,
+        "2025-06": 9.0,
+        "2025-07": 9.0,
+        "2025-08": 10.0,
+        "2025-09": 9.0,
+        "2025-10": 11.0,
+        "2025-11": 12.0,
+        "2025-12": 12.0
+      },
+      "by_hour_utc_median": {
+        "0": 13.0,
+        "1": 12.0,
+        "2": 12.0,
+        "3": 12.0,
+        "4": 12.0,
+        "5": 12.0,
+        "6": 11.0,
+        "7": 10.0,
+        "8": 10.0,
+        "9": 10.0,
+        "10": 10.0,
+        "11": 10.0,
+        "12": 9.0,
+        "13": 9.0,
+        "14": 9.0,
+        "15": 9.0,
+        "16": 10.0,
+        "17": 10.0,
+        "18": 10.0,
+        "19": 10.0,
+        "20": 12.0,
+        "21": 16.0,
+        "22": 16.0,
+        "23": 15.0
+      }
+    }
+  },
+  "preliminary_verdict": {
+    "category": "PROMETEDOR",
+    "note": "",
+    "n": 280,
+    "ci95": [
+      0.039701,
+      0.387643
+    ],
+    "ci_half_width": 0.173971,
+    "p_null": null,
+    "conditions": {
+      "ci_lower_gt_0": true,
+      "p_null_lt_0.05": false,
+      "positive_with_2x_spread": true,
+      "positive_without_top5pct": true,
+      "no_month_over_40pct": true,
+      "both_halves_positive": true,
+      "t_positive_within_d_ci": null,
+      "sensitivity_keeps_sign": null
+    }
+  }
+}

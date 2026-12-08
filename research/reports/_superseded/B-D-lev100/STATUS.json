@@ -1,0 +1,9 @@
+{
+  "run_id": "B-D-lev100",
+  "classification": "INVALID",
+  "superseded": true,
+  "baseline": false,
+  "reason": "Reporte de B-D a 1:100 (D-011). El reporte vigente del baseline es reports/B-D.",
+  "audited_utc": "2026-12-07T23:45:58+00:00",
+  "audit_ref": "research/decisions.md D-012"
+}

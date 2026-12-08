@@ -1,0 +1,13 @@
+liquidity     OK  (reutilizado de B-D: entradas idénticas)
+sweep         OK  (reutilizado de B-D: entradas idénticas)
+choch         OK  (reutilizado de B-D: entradas idénticas)
+displacement  OK  (reutilizado de B-D: entradas idénticas)
+fvg           OK  (reutilizado de B-D: entradas idénticas)
+confirmation  OK  (reutilizado de B-D: entradas idénticas)
+entry         OK  (325.6 s)
+conciliación  OK  {'trades_net': 2087.06, 'balance_change': 2087.06, 'ok': True, 'report_net_profit': 2087.06}
+validation.json: OK -> C:\Users\usuario\Desktop\SmartMoneyEA\research\runs\S10-HTF-H1\validation.json
+ 
+{"run_id": "S10-HTF-H1", "metrics": {"n": 451, "net_r": 25.376677, "expectancy": 0.056268, "median_r": -1.0, "sd_r": 1.443458, "win_rate": 0.359202, "win_rate_wilson95": [0.316284, 0.404498], "profit_factor": 1.086069, "avg_win": 1.976644, "avg_loss": -1.020207, "payoff": 1.937494, "breakeven_win_rate": 0.340426, "t_stat": 0.827832, "expectancy_ci95": [-0.074967, 0.18559], "ci_half_width": 0.130278, "profit_factor_ci95": [0.8925, 1.304937], "p_boot_le0": 0.19898, "max_dd_r": 20.121321, "recovery_factor_r": 1.261183, "max_win_streak": 5, "max_loss_streak": 8, "max_dd_pct": 19.793855, "dd_duration_days": 648.802083, "best_r": 2.147324, "worst_r": -1.793953, "top3_share_net": 0.251301, "top5pct_share_net": 1.837017, "duration_mean_h": 12.237768, "duration_median_h": 2.194444, "exposure_pct": 14.808385, "trades_per_month": 8.83946, "crossed_weekend_pct": 7.317073}, "preliminary_verdict": {"category": "DEBIL", "note": "", "n": 451, "ci95": [-0.074967, 0.18559], "ci_half_width": 0.130278, "p_null": null, "conditions": {"ci_lower_gt_0": false, "p_null_lt_0.05": false, "positive_with_2x_spread": false, "positive_without_top5pct": false, "no_month_over_40pct": true, "both_halves_positive": true, "t_positive_within_d_ci": null, "sensitivity_keeps_sign": null}}}
+ 
+S10-HTF-H1: validación OK

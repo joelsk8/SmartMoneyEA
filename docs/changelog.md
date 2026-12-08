@@ -2,6 +2,39 @@
 
 Formato: [SemVer](https://semver.org/). Cada cambio de lógica que altere resultados de backtest incrementa la versión.
 
+## [0.10.0] — 2026-12-08 — Fase 10: Research & Validation (sin commit; D abierto)
+### Definido
+- Diseño D-01…D-19 aprobado por el usuario (2026-12-05); pre-registro en `research/PREREGISTRATION.md` (huella en
+  `research/preregistration_fingerprint.json`) e hipótesis en `research/hypotheses.md`.
+- Decisiones técnicas D-001…D-017 en `research/decisions.md`. D-014 (tolerancia 0,01 R real/virtual con ticks reales) la aprobó el usuario.
+- **Ninguna regla de §1–§14 cambia.**
+
+### Implementado
+- EA v0.10.0: input `InpExportTag` (prefijo de las exportaciones; en vivo se añade la fecha de arranque).
+- `Python/analysis/` → `Python/validation/`: los 7 oráculos y `run_all.py` (capa 1 → `validation.json`).
+- `Python/research/`: capa 2 (dataset, métricas, funnel, salidas, costes, robustez, modelo nulo, comparación de TP,
+  sensibilidad, calidad, desgloses, veredicto D-15 y reporte; `report.py analyze | close-d [--preview] | final`).
+- `Python/backtesting/`: `run_backtest.py` (tester + manifiesto + capa 1 + capa 2), `run_batch.py`, `run_suites.py` y `mt5.py`.
+- Oráculo de Entry: D-009 y D-010 (extremo del Sweep entre las M1 ya cerradas; instante de la señal = cierre de la vela A).
+- Robustez del pipeline tras el agotamiento de memoria del 2026-12-07 (D-012, D-013, D-015, D-016):
+  - todo en serie, con ≥ 20 GB libres;
+  - `tester_health` en el manifiesto y estado `TESTER_INVALID`;
+  - `validation.json` con los estados `RUNNING`, `OK`, `FAIL` y `ERROR` (infraestructura), y tiempo máximo por oráculo;
+  - las exportaciones pesadas se borran solo tras validar en OK, conservando los archivos pequeños.
+
+### Ejecutado (D, 2021-10-01 → 2025-12-31, OHLC M1, 1:200)
+- **VALID:** B-D, B-D-LIQ, S02–S08 y S12–S16.
+- **FAIL** (discrepancias del oráculo de Entry; §1–§9 y conciliación OK):
+  - B-D-ALTMODEL: deslizamiento de ticks reales por encima de 0,01 R;
+  - S01, S09, S10 y S11: registro de virtuales del EA.
+- Las ejecuciones inválidas por memoria están en `research/runs/_invalid/`; las de 1:100, en `_superseded/`.
+- Veredicto preliminar de B-D: PROMETEDOR (n=281, E=0,2085 R, IC95 [0,036; 0,383], p nulo 0,009).
+- **D no está cerrado** y T sigue bloqueado: ver `research/STATUS.md`.
+
+### Tests
+- `Python/research/tests`: 27 tests, incluidos los del pipeline (`test_pipeline.py`); 2 se omiten si no hay exportación de referencia.
+- Regresión MQL5: 9 suites y 524 comprobaciones OK (`research/regression_v0.10.0.json`).
+
 ## [0.9.0] — 2026-12-05 — Fase 9: Entry & Management + Risk Management
 ### Definido (`definitions.md` §10–§14, aprobado por el usuario: A–K; A3, B4, D1 y J1 cerrados según la recomendación)
 - §10 Vínculo Sweep → CHOCH M1:
@@ -49,7 +82,7 @@ Formato: [SemVer](https://semver.org/). Cada cambio de lógica que altere result
 - EA v0.9.0:
   - inputs de Entry y riesgo, `InpLogEntry` e `InpExportEntry` (activa también las exportaciones anteriores);
   - en cada tick: primero la gestión de la posición, y Liquidity/Sweep antes de Mitigation/Engulfing.
-- `Python/analysis/entry_oracle.py`: oráculo independiente. Recalcula Sweeps, setups, señales, estado de ejecución, SL, TP y lote, y comprueba las operaciones, la simulación M1, duplicados y look-ahead.
+- `Python/validation/entry_oracle.py`: oráculo independiente. Recalcula Sweeps, setups, señales, estado de ejecución, SL, TP y lote, y comprueba las operaciones, la simulación M1, duplicados y look-ahead.
   `liquidity_oracle.py` ignora también `*_entry_meta.csv`.
 - `docs/entry-implementation.md`: especificación técnica.
 
@@ -101,7 +134,7 @@ Formato: [SemVer](https://semver.org/). Cada cambio de lógica que altere result
   Exportación CSV opcional: `_cf_m1_bars.csv`, `_cf_m5_bars.csv`, `_mitigations.csv`, `_invalidations.csv`, `_engulfings.csv`, `_engulf_links.csv` y `_cf_meta.csv`.
 - `Types.mqh`: `MitigationEvent`, `InvalidationEvent`, `EngulfingEvent`, `EngulfingLink`. `FvgEngine.mqh`: getter `LastCloseTime()` (aditivo). **Ninguna regla de la §1–§7 cambia.**
 - EA v0.8.0: un `CConfirmationFeed`, inputs `InpLogMitigation`, `InpLogEngulfing` e `InpExportConfirmation` (activa también las exportaciones anteriores). **Sigue sin abrir operaciones.**
-- `Python/analysis/confirmation_oracle.py`: oráculo independiente (§1–§7 con los oráculos anteriores; §8–§9 con árboles de segmentos y búsqueda binaria). `liquidity_oracle.py` ignora también `*_cf_meta.csv`.
+- `Python/validation/confirmation_oracle.py`: oráculo independiente (§1–§7 con los oráculos anteriores; §8–§9 con árboles de segmentos y búsqueda binaria). `liquidity_oracle.py` ignora también `*_cf_meta.csv`.
 - `docs/confirmation-implementation.md`: especificación técnica.
 
 ### Tests
@@ -132,7 +165,7 @@ Formato: [SemVer](https://semver.org/). Cada cambio de lógica que altere result
 - `DisplacementFeed.mqh`: oyente opcional `CDisplacementBarListener` y getters (aditivos). **Ninguna regla de la §1–§6 cambia.**
 - `Types.mqh`: `FvgEvent`.
 - EA v0.7.0: un `CFvgFeed` por timeframe, inputs `InpLogFvg` e `InpExportFvg` (activa también las exportaciones de estructura, CHOCH y Displacement). **Sigue sin abrir operaciones.**
-- `Python/analysis/fvg_oracle.py`: oráculo independiente (§1 + §2 + §5 + §6 con los oráculos anteriores y §7 desde OHLC). `liquidity_oracle.py` ignora también `*_fvg_meta.csv`.
+- `Python/validation/fvg_oracle.py`: oráculo independiente (§1 + §2 + §5 + §6 con los oráculos anteriores y §7 desde OHLC). `liquidity_oracle.py` ignora también `*_fvg_meta.csv`.
 - `docs/fvg-implementation.md`: especificación técnica.
 
 ### Tests
@@ -164,7 +197,7 @@ Formato: [SemVer](https://semver.org/). Cada cambio de lógica que altere result
 - `ChochFeed.mqh`: oyente opcional `CChochBarListener` y getters (aditivos). **Ninguna regla de la §1–§5 cambia.**
 - `Types.mqh`: `DisplacementEvent`.
 - EA v0.6.0: un `CDisplacementFeed` por timeframe, inputs `InpDispK_H4 … InpDispK_M1` (1,0), `InpLogDisplacement` e `InpExportDisplacement` (activa también la exportación del CHOCH). **Sigue sin abrir operaciones.**
-- `Python/analysis/displacement_oracle.py`: oráculo independiente (recalcula §1 + §2 + §5 con `choch_oracle.py` y la §6 con ATR desde cero en cada vela). `liquidity_oracle.py` ignora también `*_disp_meta.csv`.
+- `Python/validation/displacement_oracle.py`: oráculo independiente (recalcula §1 + §2 + §5 con `choch_oracle.py` y la §6 con ATR desde cero en cada vela). `liquidity_oracle.py` ignora también `*_disp_meta.csv`.
 - `docs/displacement-implementation.md`: especificación técnica.
 
 ### Tests
@@ -201,7 +234,7 @@ Formato: [SemVer](https://semver.org/). Cada cambio de lógica que altere result
 - `StructureFeed.mqh`: oyente opcional `CStructureBarListener` y getter `Swings()` (aditivos). **`MarketStructure.mqh` y `StructureEngine.mqh` no cambian; ninguna regla de la §1 ni de la §2 cambia.**
 - `Types.mqh`: `ChochEvent`.
 - EA v0.5.0: un `CChochFeed` por timeframe de la estructura, inputs de depuración `InpLogChoch` e `InpExportChoch` (sin parámetros de reglas nuevos), validación `InpMaxStoredSwings ≥ 4` y resumen por timeframe. **Sigue sin abrir operaciones.**
-- `Python/analysis/choch_oracle.py`: oráculo independiente (§1 + §2 + §5 desde OHLC). Valida los eventos de estructura y los CHOCH exportados, que coincidan 1:1 con las rupturas contrarias, que ninguna inicial sea CHOCH, el anti-lookahead, el orden, los duplicados y el resumen.
+- `Python/validation/choch_oracle.py`: oráculo independiente (§1 + §2 + §5 desde OHLC). Valida los eventos de estructura y los CHOCH exportados, que coincidan 1:1 con las rupturas contrarias, que ninguna inicial sea CHOCH, el anti-lookahead, el orden, los duplicados y el resumen.
 - `liquidity_oracle.py`: ignora también los `*_choch_meta.csv` al buscar exportaciones (no cambia su lógica).
 - `docs/choch-implementation.md`: especificación técnica.
 
@@ -247,7 +280,7 @@ Formato: [SemVer](https://semver.org/). Cada cambio de lógica que altere result
   la exportación de Liquidity de v0.4.0 es idéntica byte a byte a la de v0.3.0.
 - `Types.mqh`: `ENUM_SWEEP_UNIT_KIND`, `SweepUnit` y `SweepEvent`.
 - EA v0.4.0: un `CSweepFeed` por timeframe de Liquidity, inputs de depuración `InpLogSweep` e `InpExportSweep` (sin parámetros de reglas nuevos) y resumen por timeframe. **Sigue sin abrir operaciones.**
-- `Python/analysis/sweep_oracle.py`: oráculo independiente (§1 + §3 + §4 desde OHLC, con una formulación distinta, unidad por unidad). Valida unidades y Sweeps exportados, el anti-lookahead y que no haya duplicados por versión.
+- `Python/validation/sweep_oracle.py`: oráculo independiente (§1 + §3 + §4 desde OHLC, con una formulación distinta, unidad por unidad). Valida unidades y Sweeps exportados, el anti-lookahead y que no haya duplicados por versión.
 - `liquidity_oracle.py`: ignora los `*_sweep_meta.csv` al buscar exportaciones (no cambia su lógica).
 - `docs/sweep-implementation.md`: especificación técnica.
 
@@ -296,7 +329,7 @@ Formato: [SemVer](https://semver.org/). Cada cambio de lógica que altere result
   Exportación CSV opcional (velas, eventos y meta) en `Common\Files\SmartMoneyEA`.
 - `Types.mqh`: `ENUM_LIQUIDITY_EVENT`, `LiquiditySwing`, `LiquidityPool`, `LiquidityEvent`.
 - EA v0.3.0: inputs `InpLiqK_*`, `InpLiqHorizon*`, `InpLogLiquidity` y `InpExportLiquidity`; log `LIQ_WARMUP_END` y resumen por timeframe. **Sigue sin abrir operaciones.**
-- `Python/analysis/liquidity_oracle.py`: oráculo independiente (§1 + §3 desde OHLC) que valida la exportación evento a evento.
+- `Python/validation/liquidity_oracle.py`: oráculo independiente (§1 + §3 desde OHLC) que valida la exportación evento a evento.
 - `docs/liquidity-implementation.md`: especificación técnica.
 - Sin cambios en `MarketStructure.mqh`, `StructureEngine.mqh` ni `StructureFeed.mqh`.
 

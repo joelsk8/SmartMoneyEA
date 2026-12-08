@@ -1,0 +1,11 @@
+{
+  "run_id": "S11-HTF-NONE",
+  "classification": "INVALID",
+  "superseded": false,
+  "baseline": false,
+  "reason": "Tester abortado: critical runtime error 502 en OnTester (array out of range) tras 'VirtualAlloc failed'; sin manifest ni informe. run_backtest quedó colgado tras un MemoryError.",
+  "next_action": "repetir tester + validación en serie",
+  "audited_utc": "2026-12-07T23:45:58+00:00",
+  "audit_ref": "research/decisions.md D-012",
+  "moved_from": "research/runs/S11-HTF-NONE"
+}

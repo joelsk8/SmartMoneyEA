@@ -1,0 +1,13 @@
+{
+  "run_id": "S10-HTF-H1",
+  "classification": "VALID",
+  "superseded": false,
+  "baseline": false,
+  "validation": "OK",
+  "tester_health_ok": true,
+  "report": true,
+  "reason": "Revalidada con D-019 (4 cierres en la reapertura de las 01:00): validación OK y reporte en reports/S10-HTF-H1.",
+  "next_action": "ninguna",
+  "audited_utc": "2026-12-08T22:13:59+00:00",
+  "audit_ref": "research/decisions.md D-018, D-019, D-020"
+}

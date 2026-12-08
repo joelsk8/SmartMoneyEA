@@ -1,0 +1,11 @@
+{
+  "run_id": "S14-LIQMINRR05",
+  "classification": "INCOMPLETE",
+  "superseded": false,
+  "baseline": false,
+  "reason": "Tester detenido a mano (18:30) al parar el bucle residual: sin manifest, exportaciones parciales.",
+  "next_action": "repetir tester + validación en serie",
+  "audited_utc": "2026-12-07T23:45:58+00:00",
+  "audit_ref": "research/decisions.md D-012",
+  "moved_from": "research/runs/S14-LIQMINRR05"
+}

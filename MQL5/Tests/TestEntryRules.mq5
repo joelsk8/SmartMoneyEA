@@ -17,7 +17,7 @@
 
 #define T0 D'2026.01.05 00:00'
 
-int g_ok[3], g_fail[3];          // 0 especificación, 1 riesgo, 2 robustez
+int g_ok[4], g_fail[4];          // 0 especificación, 1 riesgo, 2 robustez, 3 observación (v0.10.0)
 
 void Check(const int group, const bool cond, const string name)
   {
@@ -112,6 +112,32 @@ bool Link(CSetupEngine &e, const int dir, const int bar3Min, const int engBarMin
    k.ordinal              = ordinal;
    k.inWarmup             = warm;
    return(e.AddLink(k, 106.0));
+  }
+
+void Disp(CSetupEngine &e, const int dir, const int barMin, const int chochBarMin, const bool linked = true)
+  {
+   DisplacementEvent d;
+   ZeroMemory(d);
+   d.timeframe      = PERIOD_M1;
+   d.direction      = dir;
+   d.barTime        = M(barMin);
+   d.confirmedAt    = M(barMin + 1);
+   d.linked         = linked;
+   d.chochBarTime   = linked ? M(chochBarMin) : 0;
+   d.chochDirection = linked ? dir : 0;
+   e.ObserveDisplacement(d);
+  }
+
+bool Mit(CSetupEngine &e, const int bar3Min, const int barMin, const long id = 5)
+  {
+   MitigationEvent m;
+   ZeroMemory(m);
+   m.id           = id;
+   m.fvgTimeframe = PERIOD_M1;
+   m.fvgBar3Time  = M(bar3Min);
+   m.barTime      = M(barMin);
+   m.confirmedAt  = M(barMin + 1);
+   return(e.ObserveMitigation(m));
   }
 
 void Fresh(CSetupEngine &e, const ENUM_HTF_MODE mode = HTF_H4_AND_H1, const int h4 = +1, const int h1 = +1)
@@ -738,6 +764,152 @@ void RobustnessTests(void)
   }
 
 //+------------------------------------------------------------------+
+//| v0.10.0: observación (funnel, candidatos) y operación virtual     |
+//+------------------------------------------------------------------+
+void ObservationTests(void)
+  {
+   const int G = 3;
+     {
+      //--- funnel completo del escenario base con observaciones
+      CSetupEngine e;
+      Fresh(e);
+      Bars(e, 0, 2, 110, 100);
+      Bar(e, 3, 110, 90);
+      Bars(e, 4, 14, 110, 100);
+      Sweep(e, PERIOD_M15, -1, 0, 90);
+      Bars(e, 15, 20, 110, 100);
+      Choch(e, +1, 20);
+      Bar(e, 21, 110, 100);
+      Disp(e, +1, 21, 20);
+      Disp(e, +1, 21, 19);                              // ligado a otro CHOCH: no cuenta
+      Disp(e, -1, 21, 20);                              // dirección contraria: no cuenta
+      Bar(e, 22, 110, 100);
+      Fvg(e, +1, 22, 20);
+      Bar(e, 23, 110, 100);
+      Fvg(e, +1, 23, 20, false, 1);                     // ligado sin Displacement: cuenta como FVG ligado
+      Bars(e, 24, 26, 110, 100);
+      const bool m1 = Mit(e, 22, 26);
+      const bool m2 = Mit(e, 22, 27);                   // segunda mitigación del mismo candidato: no cuenta
+      Bars(e, 27, 29, 110, 100);
+      Link(e, +1, 22, 25);
+      const SetupRecord r = Rec(e, 0);
+      CandidateLog c;
+      e.GetCandidateLog(0, c);
+      Check(G, m1 && !m2 && r.dispSeen == 1 && r.fvgLinkedSeen == 2 && r.candidates == 1 && r.candidatesMitigated == 1 &&
+            SetupMaxStage(r) == 5 && SetupNoEntryReason(r) == "" && e.CandidateLogCount() == 1 && c.setupId == 1 &&
+            c.status == CAND_TRIGGERED && c.ordinal1At == M(30) && c.mitigatedAt == M(27) && c.mitigationId == 5,
+            "observación: funnel del escenario base, candidato disparado");
+     }
+     {
+      //--- motivos de no entrada por etapa
+      SetupRecord r;
+      ZeroMemory(r);
+      r.endReason = SETUP_SUPERSEDED;
+      const string a = SetupNoEntryReason(r);
+      r.fvgLinkedSeen = 1;
+      const string a2 = SetupNoEntryReason(r);
+      r.dispSeen = 1;
+      const string b = SetupNoEntryReason(r);
+      r.fvgLinkedSeen = 0;
+      const string b2 = SetupNoEntryReason(r);
+      r.candidates = 2;
+      r.candidatesInvalidated = 2;
+      const string c = SetupNoEntryReason(r);
+      r.candidatesInvalidated = 1;
+      const string d = SetupNoEntryReason(r);
+      r.candidatesMitigated = 1;
+      r.candidatesSpent = 1;
+      const string f = SetupNoEntryReason(r);
+      r.candidatesMitigated = 2;
+      const string g = SetupNoEntryReason(r);
+      Check(G, a == "NO_DISPLACEMENT" && a2 == "NO_DISPLACEMENT" && b == "FVG_WITHOUT_DISPLACEMENT" && b2 == "NO_FVG" &&
+            c == "CANDIDATES_INVALIDATED" && d == "NOT_MITIGATED" && f == "ENGULFING_BEFORE_LINK" && g == "NO_ENGULFING" &&
+            SetupMaxStage(r) == 4, "observación: motivos de no entrada por etapa: " + a + " " + b + " " + b2 + " " + c + " " + d + " " + f + " " + g);
+     }
+     {
+      //--- candidato invalidado no se mitiga después; candidato gastado queda registrado
+      CSetupEngine e;
+      Fresh(e);
+      Base(e, false);
+      Inv(e, 22, 29);
+      const bool m = Mit(e, 22, 29);
+      CandidateLog c;
+      e.GetCandidateLog(0, c);
+      CSetupEngine f;
+      Fresh(f);
+      Bars(f, 0, 2, 110, 100);
+      Bar(f, 3, 110, 90);
+      Bars(f, 4, 5, 110, 100);
+      Choch(f, +1, 5);
+      Bars(f, 6, 7, 110, 100);
+      Fvg(f, +1, 7, 5);
+      Bars(f, 8, 9, 110, 100);
+      Link(f, +1, 7, 5);
+      CandidateLog g;
+      f.GetCandidateLog(0, g);
+      Check(G, !m && c.status == CAND_INVALIDATED && c.statusTime == M(30) && Rec(e, 0).candidatesMitigated == 0 &&
+            SetupNoEntryReason(Rec(e, 0)) == "" + "CANDIDATES_INVALIDATED" && g.status == CAND_SPENT && g.ordinal1At == M(10),
+            "observación: candidato invalidado y candidato gastado");
+     }
+     {
+      //--- la observación no cambia ninguna decisión: mismas señales y setups con y sin observaciones
+      CSetupEngine a, b;
+      Fresh(a);
+      Fresh(b);
+      Base(a);
+      Bars(b, 0, 2, 110, 100);
+      Bar(b, 3, 110, 90);
+      Bars(b, 4, 14, 110, 100);
+      Sweep(b, PERIOD_M15, -1, 0, 90);
+      Bars(b, 15, 20, 110, 100);
+      Choch(b, +1, 20);
+      Bar(b, 21, 110, 100);
+      Disp(b, +1, 21, 20);
+      Bar(b, 22, 110, 100);
+      Fvg(b, +1, 22, 20);
+      Bars(b, 23, 26, 110, 100);
+      Mit(b, 22, 26);
+      Bars(b, 27, 29, 110, 100);
+      Link(b, +1, 22, 25);
+      Check(G, SigStr(a, 0) == SigStr(b, 0) && Rec(a, 0).endTime == Rec(b, 0).endTime && a.Anomalies() == 0 && b.Anomalies() == 0 &&
+            b.Now() == a.Now(), "observación: no altera señales, setups ni el instante procesado");
+     }
+     {
+      //--- operación virtual BUY: TP; precio de salida = nivel; MFE/MAE con la salida
+      EntryPlan p;
+      ZeroMemory(p);
+      p.entryPoints = 1010; p.slPoints = 900; p.tpPoints = 1230; p.slDistPoints = 110;
+      VirtualTrade v;
+      VirtualOpen(v, p, +1, M(0));
+      const bool c1 = VirtualUpdate(v, 1000, 1010, M(1));   // -10
+      const bool c2 = VirtualUpdate(v, 960, 970, M(2));     // -50
+      const bool c3 = VirtualUpdate(v, 1200, 1210, M(3));   // +190
+      const bool c4 = VirtualUpdate(v, 1240, 1250, M(4));   // TP (Bid >= 1230) -> sale a 1230
+      const bool c5 = VirtualUpdate(v, 1300, 1310, M(5));   // ya cerrada
+      Check(G, !c1 && !c2 && !c3 && c4 && !c5 && v.exitReason == VEXIT_TP && v.exitPoints == 1230 && v.exitTime == M(4) &&
+            v.mfePoints == 220 && v.mfeTime == M(4) && v.maePoints == 50 && v.maeTime == M(2) && MathAbs(VirtualR(v) - 2.0) < 1e-12,
+            "virtual BUY: TP al nivel, MFE/MAE y R");
+     }
+     {
+      //--- operación virtual SELL: SL por Ask; END censurada
+      EntryPlan p;
+      ZeroMemory(p);
+      p.entryPoints = 1000; p.slPoints = 1110; p.tpPoints = 780; p.slDistPoints = 110;
+      VirtualTrade v;
+      VirtualOpen(v, p, -1, M(0));
+      const bool c1 = VirtualUpdate(v, 1095, 1105, M(1));   // Ask 1105 < SL
+      const bool c2 = VirtualUpdate(v, 1100, 1110, M(2));   // Ask = SL -> SL
+      VirtualTrade w;
+      VirtualOpen(w, p, -1, M(0));
+      VirtualUpdate(w, 950, 960, M(1));
+      VirtualClose(w, 970, 980, M(9));
+      Check(G, !c1 && c2 && v.exitReason == VEXIT_SL && v.exitPoints == 1110 && MathAbs(VirtualR(v) + 1.0) < 1e-12 && v.maePoints == 110 &&
+            w.exitReason == VEXIT_END && w.exitPoints == 980 && w.mfePoints == 40 && MathAbs(VirtualR(w) - 20.0 / 110.0) < 1e-12,
+            "virtual SELL: SL por Ask al nivel; END censurada al Ask");
+     }
+  }
+
+//+------------------------------------------------------------------+
 void OnStart(void)
   {
    ArrayInitialize(g_ok, 0);
@@ -745,8 +917,10 @@ void OnStart(void)
    SpecTests();
    RiskTests();
    RobustnessTests();
+   ObservationTests();
    PrintFormat("TestEntryRules especificación: %d OK, %d FAIL", g_ok[0], g_fail[0]);
    PrintFormat("TestEntryRules riesgo: %d OK, %d FAIL", g_ok[1], g_fail[1]);
    PrintFormat("TestEntryRules robustez: %d OK, %d FAIL", g_ok[2], g_fail[2]);
+   PrintFormat("TestEntryRules observación: %d OK, %d FAIL", g_ok[3], g_fail[3]);
   }
 //+------------------------------------------------------------------+

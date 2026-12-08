@@ -1,0 +1,194 @@
+{
+  "created_utc": "2026-12-07T19:10:15+00:00",
+  "status": "OK",
+  "suites": [
+    {
+      "suite": "TestMarketStructure",
+      "compile": "Result: 0 errors, 0 warnings, 744 ms elapsed, cpu='X64 Regular'",
+      "blocks": [
+        {
+          "block": "total",
+          "ok": 16,
+          "fail": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "suite": "TestStructureRules",
+      "compile": "Result: 0 errors, 0 warnings, 1083 ms elapsed, cpu='X64 Regular'",
+      "blocks": [
+        {
+          "block": "framework",
+          "ok": 33,
+          "fail": 0
+        },
+        {
+          "block": "especificación",
+          "ok": 24,
+          "fail": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "suite": "TestLiquidityRules",
+      "compile": "Result: 0 errors, 0 warnings, 1426 ms elapsed, cpu='X64 Regular'",
+      "blocks": [
+        {
+          "block": "framework",
+          "ok": 38,
+          "fail": 0
+        },
+        {
+          "block": "capacidad",
+          "ok": 7,
+          "fail": 0
+        },
+        {
+          "block": "especificación",
+          "ok": 29,
+          "fail": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "suite": "TestSweepRules",
+      "compile": "Result: 0 errors, 0 warnings, 1900 ms elapsed, cpu='X64 Regular'",
+      "blocks": [
+        {
+          "block": "framework",
+          "ok": 28,
+          "fail": 0
+        },
+        {
+          "block": "robustez",
+          "ok": 10,
+          "fail": 0
+        },
+        {
+          "block": "especificación",
+          "ok": 23,
+          "fail": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "suite": "TestChochRules",
+      "compile": "Result: 0 errors, 0 warnings, 1214 ms elapsed, cpu='X64 Regular'",
+      "blocks": [
+        {
+          "block": "framework",
+          "ok": 35,
+          "fail": 0
+        },
+        {
+          "block": "robustez",
+          "ok": 13,
+          "fail": 0
+        },
+        {
+          "block": "especificación",
+          "ok": 14,
+          "fail": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "suite": "TestDisplacementRules",
+      "compile": "Result: 0 errors, 0 warnings, 1015 ms elapsed, cpu='X64 Regular'",
+      "blocks": [
+        {
+          "block": "framework",
+          "ok": 29,
+          "fail": 0
+        },
+        {
+          "block": "robustez",
+          "ok": 9,
+          "fail": 0
+        },
+        {
+          "block": "especificación",
+          "ok": 17,
+          "fail": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "suite": "TestFvgRules",
+      "compile": "Result: 0 errors, 0 warnings, 1307 ms elapsed, cpu='X64 Regular'",
+      "blocks": [
+        {
+          "block": "framework",
+          "ok": 33,
+          "fail": 0
+        },
+        {
+          "block": "robustez",
+          "ok": 11,
+          "fail": 0
+        },
+        {
+          "block": "especificación",
+          "ok": 18,
+          "fail": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "suite": "TestConfirmationRules",
+      "compile": "Result: 0 errors, 0 warnings, 1588 ms elapsed, cpu='X64 Regular'",
+      "blocks": [
+        {
+          "block": "framework",
+          "ok": 34,
+          "fail": 0
+        },
+        {
+          "block": "robustez",
+          "ok": 10,
+          "fail": 0
+        },
+        {
+          "block": "especificación",
+          "ok": 28,
+          "fail": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "suite": "TestEntryRules",
+      "compile": "Result: 0 errors, 0 warnings, 1390 ms elapsed, cpu='X64 Regular'",
+      "blocks": [
+        {
+          "block": "especificación",
+          "ok": 30,
+          "fail": 0
+        },
+        {
+          "block": "riesgo",
+          "ok": 22,
+          "fail": 0
+        },
+        {
+          "block": "robustez",
+          "ok": 7,
+          "fail": 0
+        },
+        {
+          "block": "observación",
+          "ok": 6,
+          "fail": 0
+        }
+      ],
+      "ok": true
+    }
+  ]
+}

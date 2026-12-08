@@ -1,0 +1,13 @@
+{
+  "run_id": "B-D-ALTMODEL",
+  "classification": "VALID",
+  "superseded": false,
+  "baseline": false,
+  "validation": "OK",
+  "tester_health_ok": true,
+  "report": true,
+  "reason": "Revalidada con D-020 (signo del deslizamiento con ticks reales): validación OK y reporte en reports/B-D-ALTMODEL. Deslizamiento real−virtual: mediana 0,003 R, suma −0,36 R en 282.",
+  "next_action": "ninguna",
+  "audited_utc": "2026-12-08T22:13:59+00:00",
+  "audit_ref": "research/decisions.md D-018, D-019, D-020"
+}

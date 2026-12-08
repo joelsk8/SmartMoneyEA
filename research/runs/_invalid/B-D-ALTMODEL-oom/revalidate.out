@@ -1,0 +1,12 @@
+liquidity     OK  (12.7 s)
+sweep         OK  (16.9 s)
+choch         OK  (17.8 s)
+displacement  OK  (464.1 s)
+fvg           OK  (48.0 s)
+confirmation  FALLO  (3133.4 s)
+entry         FALLO  (375.4 s)
+conciliación  OK  {'trades_net': 7376.44, 'balance_change': 7376.44, 'ok': True, 'report_net_profit': 7376.44}
+validation.json: FAIL -> C:\Users\usuario\Desktop\SmartMoneyEA\research\runs\B-D-ALTMODEL\validation.json
+
+validation.json NO OK: la capa 2 queda bloqueada para B-D-ALTMODEL
+B-D-ALTMODEL: validación FAIL

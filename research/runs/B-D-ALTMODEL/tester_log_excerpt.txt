@@ -1,0 +1,400 @@
+XAUUSD : 2023.08.18 23:59 - no real ticks within a day
+XAUUSD : 2023.08.21 23:59 - no real ticks within a day
+XAUUSD : 2023.08.22 23:59 - no real ticks within a day
+XAUUSD : 2023.08.23 23:59 - no real ticks within a day
+XAUUSD : 2023.08.24 23:59 - no real ticks within a day
+XAUUSD : 2023.08.25 23:59 - no real ticks within a day
+XAUUSD : 2023.08.28 23:59 - no real ticks within a day
+XAUUSD : 2023.08.29 23:59 - no real ticks within a day
+XAUUSD : 2023.08.30 23:59 - no real ticks within a day
+XAUUSD : 2023.08.31 23:59 - no real ticks within a day
+XAUUSD : 2023.09.01 23:59 - no real ticks within a day
+XAUUSD : 2023.09.04 23:59 - no real ticks within a day
+XAUUSD : 2023.09.05 23:59 - no real ticks within a day
+XAUUSD : 2023.09.06 23:59 - no real ticks within a day
+XAUUSD : 2023.09.07 23:59 - no real ticks within a day
+XAUUSD : 2023.09.08 23:59 - no real ticks within a day
+XAUUSD : 2023.09.11 23:59 - no real ticks within a day
+XAUUSD : 2023.09.12 23:59 - no real ticks within a day
+XAUUSD : 2023.09.13 23:59 - no real ticks within a day
+XAUUSD : 2023.09.14 23:59 - no real ticks within a day
+XAUUSD : 2023.09.15 23:59 - no real ticks within a day
+XAUUSD : 2023.09.18 23:59 - no real ticks within a day
+XAUUSD : 2023.09.19 23:59 - no real ticks within a day
+XAUUSD : 2023.09.20 23:59 - no real ticks within a day
+XAUUSD : 2023.09.21 23:59 - no real ticks within a day
+XAUUSD : 2023.09.22 23:59 - no real ticks within a day
+XAUUSD : 2023.09.25 23:59 - no real ticks within a day
+XAUUSD : 2023.09.26 23:59 - no real ticks within a day
+XAUUSD : 2023.09.27 23:59 - no real ticks within a day
+XAUUSD : 2023.09.28 23:59 - no real ticks within a day
+XAUUSD : 2023.09.29 23:59 - no real ticks within a day
+XAUUSD : 2023.10.02 23:59 - no real ticks within a day
+XAUUSD : 2023.10.03 23:59 - no real ticks within a day
+XAUUSD : 2023.10.04 23:59 - no real ticks within a day
+XAUUSD : 2023.10.05 23:59 - no real ticks within a day
+XAUUSD : 2023.10.06 23:59 - no real ticks within a day
+XAUUSD : 2023.10.09 23:59 - no real ticks within a day
+XAUUSD : 2023.10.10 23:59 - no real ticks within a day
+XAUUSD : 2023.10.11 23:59 - no real ticks within a day
+XAUUSD : 2023.10.12 23:59 - no real ticks within a day
+XAUUSD : 2023.10.13 23:59 - no real ticks within a day
+XAUUSD : 2023.10.16 23:59 - no real ticks within a day
+XAUUSD : 2023.10.17 23:59 - no real ticks within a day
+XAUUSD : 2023.10.18 23:59 - no real ticks within a day
+XAUUSD : 2023.10.19 23:59 - no real ticks within a day
+XAUUSD : 2023.10.20 23:59 - no real ticks within a day
+XAUUSD : 2023.10.23 23:59 - no real ticks within a day
+XAUUSD : 2023.10.24 23:59 - no real ticks within a day
+XAUUSD : 2023.10.25 23:59 - no real ticks within a day
+XAUUSD : 2023.10.26 23:59 - no real ticks within a day
+XAUUSD : 2023.10.27 23:59 - no real ticks within a day
+XAUUSD : 2023.10.30 23:59 - no real ticks within a day
+XAUUSD : 2023.10.31 23:59 - no real ticks within a day
+XAUUSD : 2023.11.01 23:59 - no real ticks within a day
+XAUUSD : 2023.11.02 23:59 - no real ticks within a day
+XAUUSD : 2023.11.03 23:59 - no real ticks within a day
+XAUUSD : 2023.11.06 23:59 - no real ticks within a day
+XAUUSD : 2023.11.07 23:59 - no real ticks within a day
+XAUUSD : 2023.11.08 23:59 - no real ticks within a day
+XAUUSD : 2023.11.09 23:59 - no real ticks within a day
+XAUUSD : 2023.11.10 23:59 - no real ticks within a day
+XAUUSD : 2023.11.13 23:59 - no real ticks within a day
+XAUUSD : 2023.11.14 23:59 - no real ticks within a day
+XAUUSD : 2023.11.15 23:59 - no real ticks within a day
+XAUUSD : 2023.11.16 23:59 - no real ticks within a day
+XAUUSD : 2023.11.17 23:59 - no real ticks within a day
+XAUUSD : 2023.11.20 23:59 - no real ticks within a day
+XAUUSD : 2023.11.21 23:59 - no real ticks within a day
+XAUUSD : 2023.11.22 23:59 - no real ticks within a day
+XAUUSD : 2023.11.23 23:59 - no real ticks within a day
+XAUUSD : 2023.11.24 23:59 - no real ticks within a day
+XAUUSD : 2023.11.27 23:59 - no real ticks within a day
+XAUUSD : 2023.11.28 23:59 - no real ticks within a day
+XAUUSD : 2023.11.29 23:59 - no real ticks within a day
+XAUUSD : 2023.11.30 23:59 - no real ticks within a day
+XAUUSD : 2023.12.01 23:59 - no real ticks within a day
+XAUUSD : 2023.12.04 23:59 - no real ticks within a day
+XAUUSD : 2023.12.05 23:59 - no real ticks within a day
+XAUUSD : 2023.12.06 23:59 - no real ticks within a day
+XAUUSD : 2023.12.07 23:59 - no real ticks within a day
+XAUUSD : 2023.12.08 23:59 - no real ticks within a day
+XAUUSD : 2023.12.11 23:59 - no real ticks within a day
+XAUUSD : 2023.12.12 23:59 - no real ticks within a day
+XAUUSD : 2023.12.13 23:59 - no real ticks within a day
+XAUUSD : 2023.12.14 23:59 - no real ticks within a day
+XAUUSD : 2023.12.15 23:59 - no real ticks within a day
+XAUUSD : 2023.12.18 23:59 - no real ticks within a day
+XAUUSD : 2023.12.19 23:59 - no real ticks within a day
+XAUUSD : 2023.12.20 23:59 - no real ticks within a day
+XAUUSD : 2023.12.21 23:59 - no real ticks within a day
+XAUUSD : 2023.12.22 23:59 - no real ticks within a day
+XAUUSD : 2023.12.26 23:59 - no real ticks within a day
+XAUUSD : 2023.12.27 23:59 - no real ticks within a day
+XAUUSD : 2023.12.28 23:59 - no real ticks within a day
+XAUUSD : 2023.12.29 23:59 - no real ticks within a day
+XAUUSD : 2024.01.02 23:59 - no real ticks within a day
+XAUUSD : 2024.01.03 23:59 - no real ticks within a day
+XAUUSD : 2024.01.04 23:59 - no real ticks within a day
+XAUUSD : 2024.01.05 23:59 - no real ticks within a day
+XAUUSD : 2024.01.08 23:59 - no real ticks within a day
+XAUUSD : 2024.01.09 23:59 - no real ticks within a day
+XAUUSD : 2024.01.10 23:59 - no real ticks within a day
+XAUUSD : 2024.01.11 23:59 - no real ticks within a day
+XAUUSD : 2024.01.12 23:59 - no real ticks within a day
+XAUUSD : 2024.01.15 23:59 - no real ticks within a day
+XAUUSD : 2024.01.16 23:59 - no real ticks within a day
+XAUUSD : 2024.01.17 23:59 - no real ticks within a day
+XAUUSD : 2024.01.18 23:59 - no real ticks within a day
+XAUUSD : 2024.01.19 23:59 - no real ticks within a day
+XAUUSD : 2024.01.22 23:59 - no real ticks within a day
+XAUUSD : 2024.01.23 23:59 - no real ticks within a day
+XAUUSD : 2024.01.24 23:59 - no real ticks within a day
+XAUUSD : 2024.01.25 23:59 - no real ticks within a day
+XAUUSD : 2024.01.26 23:59 - no real ticks within a day
+XAUUSD : 2024.01.29 23:59 - no real ticks within a day
+XAUUSD : 2024.01.30 23:59 - no real ticks within a day
+XAUUSD : 2024.01.31 23:59 - no real ticks within a day
+XAUUSD : 2024.02.01 23:59 - no real ticks within a day
+XAUUSD : 2024.02.02 23:59 - no real ticks within a day
+XAUUSD : 2024.02.05 23:59 - no real ticks within a day
+XAUUSD : 2024.02.06 23:59 - no real ticks within a day
+XAUUSD : 2024.02.07 23:59 - no real ticks within a day
+XAUUSD : 2024.02.08 23:59 - no real ticks within a day
+XAUUSD : 2024.02.09 23:59 - no real ticks within a day
+XAUUSD : 2024.02.12 23:59 - no real ticks within a day
+XAUUSD : 2024.02.13 23:59 - no real ticks within a day
+XAUUSD : 2024.02.14 23:59 - no real ticks within a day
+XAUUSD : 2024.02.15 23:59 - no real ticks within a day
+XAUUSD : 2024.02.16 23:59 - no real ticks within a day
+XAUUSD : 2024.02.19 23:59 - no real ticks within a day
+XAUUSD : 2024.02.20 23:59 - no real ticks within a day
+XAUUSD : 2024.02.21 23:59 - no real ticks within a day
+XAUUSD : 2024.02.22 23:59 - no real ticks within a day
+XAUUSD : 2024.02.23 23:59 - no real ticks within a day
+XAUUSD : 2024.02.26 23:59 - no real ticks within a day
+XAUUSD : 2024.02.27 23:59 - no real ticks within a day
+XAUUSD : 2024.02.28 23:59 - no real ticks within a day
+XAUUSD : 2024.02.29 23:59 - no real ticks within a day
+XAUUSD : 2024.03.01 23:59 - no real ticks within a day
+XAUUSD : 2024.03.04 23:59 - no real ticks within a day
+XAUUSD : 2024.03.05 23:59 - no real ticks within a day
+XAUUSD : 2024.03.06 23:59 - no real ticks within a day
+XAUUSD : 2024.03.07 23:59 - no real ticks within a day
+XAUUSD : 2024.03.08 23:59 - no real ticks within a day
+XAUUSD : 2024.03.11 23:59 - no real ticks within a day
+XAUUSD : 2024.03.12 23:59 - no real ticks within a day
+XAUUSD : 2024.03.13 23:59 - no real ticks within a day
+XAUUSD : 2024.03.14 23:59 - no real ticks within a day
+XAUUSD : 2024.03.15 23:59 - no real ticks within a day
+XAUUSD : 2024.03.18 23:59 - no real ticks within a day
+XAUUSD : 2024.03.19 23:59 - no real ticks within a day
+XAUUSD : 2024.03.20 23:59 - no real ticks within a day
+XAUUSD : 2024.03.21 23:59 - no real ticks within a day
+XAUUSD : 2024.03.22 23:59 - no real ticks within a day
+XAUUSD : 2024.03.25 23:59 - no real ticks within a day
+XAUUSD : 2024.03.26 23:59 - no real ticks within a day
+XAUUSD : 2024.03.27 23:59 - no real ticks within a day
+XAUUSD : 2024.03.28 23:59 - no real ticks within a day
+XAUUSD : 2024.04.01 23:59 - no real ticks within a day
+XAUUSD : 2024.04.02 23:59 - no real ticks within a day
+XAUUSD : 2024.04.03 23:59 - no real ticks within a day
+XAUUSD : 2024.04.04 23:59 - no real ticks within a day
+XAUUSD : 2024.04.05 23:59 - no real ticks within a day
+XAUUSD : 2024.04.08 23:59 - no real ticks within a day
+XAUUSD : 2024.04.09 23:59 - no real ticks within a day
+XAUUSD : 2024.04.10 23:59 - no real ticks within a day
+XAUUSD : 2024.04.11 23:59 - no real ticks within a day
+XAUUSD : 2024.04.12 23:59 - no real ticks within a day
+XAUUSD : 2024.04.15 23:59 - no real ticks within a day
+XAUUSD : 2024.04.16 23:59 - no real ticks within a day
+XAUUSD : 2024.04.17 23:59 - no real ticks within a day
+XAUUSD : 2024.04.18 23:59 - no real ticks within a day
+XAUUSD : 2024.04.19 23:59 - no real ticks within a day
+XAUUSD : 2024.04.22 23:59 - no real ticks within a day
+XAUUSD : 2024.04.23 23:59 - no real ticks within a day
+XAUUSD : 2024.04.24 23:59 - no real ticks within a day
+XAUUSD : 2024.04.25 23:59 - no real ticks within a day
+XAUUSD : 2024.04.26 23:59 - no real ticks within a day
+XAUUSD : 2024.04.29 23:59 - no real ticks within a day
+XAUUSD : 2024.04.30 23:59 - no real ticks within a day
+XAUUSD : 2024.05.01 23:59 - no real ticks within a day
+XAUUSD : 2024.05.02 23:59 - no real ticks within a day
+XAUUSD : 2024.05.03 23:59 - no real ticks within a day
+XAUUSD : 2024.05.06 23:59 - no real ticks within a day
+XAUUSD : 2024.05.07 23:59 - no real ticks within a day
+XAUUSD : 2024.05.08 23:59 - no real ticks within a day
+XAUUSD : 2024.05.09 23:59 - no real ticks within a day
+XAUUSD : 2024.05.10 23:59 - no real ticks within a day
+XAUUSD : 2024.05.13 23:59 - no real ticks within a day
+XAUUSD : 2024.05.14 23:59 - no real ticks within a day
+XAUUSD : 2024.05.15 23:59 - no real ticks within a day
+XAUUSD : 2024.05.16 23:59 - no real ticks within a day
+XAUUSD : 2024.05.17 23:59 - no real ticks within a day
+XAUUSD : 2024.05.20 23:59 - no real ticks within a day
+XAUUSD : 2024.05.21 23:59 - no real ticks within a day
+XAUUSD : 2024.05.22 23:59 - no real ticks within a day
+XAUUSD : 2024.05.23 23:59 - no real ticks within a day
+XAUUSD : 2024.05.24 23:59 - no real ticks within a day
+XAUUSD : 2024.05.27 23:59 - no real ticks within a day
+XAUUSD : 2024.05.28 23:59 - no real ticks within a day
+XAUUSD : 2024.05.29 23:59 - no real ticks within a day
+XAUUSD : 2024.05.30 23:59 - no real ticks within a day
+XAUUSD : 2024.05.31 23:59 - no real ticks within a day
+XAUUSD : 2024.06.03 23:59 - no real ticks within a day
+XAUUSD : 2024.06.04 23:59 - no real ticks within a day
+XAUUSD : 2024.06.05 23:59 - no real ticks within a day
+XAUUSD : 2024.06.06 23:59 - no real ticks within a day
+XAUUSD : 2024.06.07 23:59 - no real ticks within a day
+XAUUSD : 2024.06.10 23:59 - no real ticks within a day
+XAUUSD : 2024.06.11 23:59 - no real ticks within a day
+XAUUSD : 2024.06.12 23:59 - no real ticks within a day
+XAUUSD : 2024.06.13 23:59 - no real ticks within a day
+XAUUSD : 2024.06.14 23:59 - no real ticks within a day
+XAUUSD : 2024.06.17 23:59 - no real ticks within a day
+XAUUSD : 2024.06.18 23:59 - no real ticks within a day
+XAUUSD : 2024.06.19 23:59 - no real ticks within a day
+XAUUSD : 2024.06.20 23:59 - no real ticks within a day
+XAUUSD : 2024.06.21 23:59 - no real ticks within a day
+XAUUSD : 2024.06.24 23:59 - no real ticks within a day
+XAUUSD : 2024.06.25 23:59 - no real ticks within a day
+XAUUSD : 2024.06.26 23:59 - no real ticks within a day
+XAUUSD : 2024.06.27 23:59 - no real ticks within a day
+XAUUSD : 2024.06.28 23:59 - no real ticks within a day
+XAUUSD : 2024.07.01 23:59 - no real ticks within a day
+XAUUSD : 2024.07.02 23:59 - no real ticks within a day
+XAUUSD : 2024.07.03 23:59 - no real ticks within a day
+XAUUSD : 2024.07.04 23:59 - no real ticks within a day
+XAUUSD : 2024.07.05 23:59 - no real ticks within a day
+XAUUSD : 2024.07.08 23:59 - no real ticks within a day
+XAUUSD : 2024.07.09 23:59 - no real ticks within a day
+XAUUSD : 2024.07.10 23:59 - no real ticks within a day
+XAUUSD : 2024.07.11 23:59 - no real ticks within a day
+XAUUSD : 2024.07.12 23:59 - no real ticks within a day
+XAUUSD : 2024.07.15 23:59 - no real ticks within a day
+XAUUSD : 2024.07.16 23:59 - no real ticks within a day
+XAUUSD : 2024.07.17 23:59 - no real ticks within a day
+XAUUSD : 2024.07.18 23:59 - no real ticks within a day
+XAUUSD : 2024.07.19 23:59 - no real ticks within a day
+XAUUSD : 2024.07.22 23:59 - no real ticks within a day
+XAUUSD : 2024.07.23 23:59 - no real ticks within a day
+XAUUSD : 2024.07.24 23:59 - no real ticks within a day
+XAUUSD : 2024.07.25 23:59 - no real ticks within a day
+XAUUSD : 2024.07.26 23:59 - no real ticks within a day
+XAUUSD : 2024.07.29 23:59 - no real ticks within a day
+XAUUSD : 2024.07.30 23:59 - no real ticks within a day
+XAUUSD : 2024.07.31 23:59 - no real ticks within a day
+XAUUSD : 2024.08.01 23:59 - no real ticks within a day
+XAUUSD : 2024.08.02 23:59 - no real ticks within a day
+XAUUSD : 2024.08.05 23:59 - no real ticks within a day
+XAUUSD : 2024.08.06 23:59 - no real ticks within a day
+XAUUSD : 2024.08.07 23:59 - no real ticks within a day
+XAUUSD : 2024.08.08 23:59 - no real ticks within a day
+XAUUSD : 2024.08.09 23:59 - no real ticks within a day
+XAUUSD : 2024.08.12 23:59 - no real ticks within a day
+XAUUSD : 2024.08.13 23:59 - no real ticks within a day
+XAUUSD : 2024.08.14 23:59 - no real ticks within a day
+XAUUSD : 2024.08.15 23:59 - no real ticks within a day
+XAUUSD : 2024.08.16 23:59 - no real ticks within a day
+XAUUSD : 2024.08.19 23:59 - no real ticks within a day
+XAUUSD : 2024.08.20 23:59 - no real ticks within a day
+XAUUSD : 2024.08.21 23:59 - no real ticks within a day
+XAUUSD : 2024.08.22 23:59 - no real ticks within a day
+XAUUSD : 2024.08.23 23:59 - no real ticks within a day
+XAUUSD : 2024.08.26 23:59 - no real ticks within a day
+XAUUSD : 2024.08.27 23:59 - no real ticks within a day
+XAUUSD : 2024.08.28 23:59 - no real ticks within a day
+XAUUSD : 2024.08.29 23:59 - no real ticks within a day
+XAUUSD : 2024.08.30 23:59 - no real ticks within a day
+XAUUSD : 2024.09.02 23:59 - no real ticks within a day
+XAUUSD : 2024.09.03 23:59 - no real ticks within a day
+XAUUSD : 2024.09.04 23:59 - no real ticks within a day
+XAUUSD : 2024.09.05 23:59 - no real ticks within a day
+XAUUSD : 2024.09.06 23:59 - no real ticks within a day
+XAUUSD : 2024.09.09 23:59 - no real ticks within a day
+XAUUSD : 2024.09.10 23:59 - no real ticks within a day
+XAUUSD : 2024.09.11 23:59 - no real ticks within a day
+XAUUSD : 2024.09.12 23:59 - no real ticks within a day
+XAUUSD : 2024.09.13 23:59 - no real ticks within a day
+XAUUSD : 2024.09.16 23:59 - no real ticks within a day
+XAUUSD : 2024.09.17 23:59 - no real ticks within a day
+XAUUSD : 2024.09.18 23:59 - no real ticks within a day
+XAUUSD : 2024.09.19 23:59 - no real ticks within a day
+XAUUSD : 2024.09.20 23:59 - no real ticks within a day
+XAUUSD : 2024.09.23 23:59 - no real ticks within a day
+XAUUSD : 2024.09.24 23:59 - no real ticks within a day
+XAUUSD : 2024.09.25 23:59 - no real ticks within a day
+XAUUSD : 2024.09.26 23:59 - no real ticks within a day
+XAUUSD : 2024.09.27 23:59 - no real ticks within a day
+XAUUSD : 2024.09.30 23:59 - no real ticks within a day
+XAUUSD : 2024.10.01 23:59 - no real ticks within a day
+XAUUSD : 2024.10.02 23:59 - no real ticks within a day
+XAUUSD : 2024.10.03 23:59 - no real ticks within a day
+XAUUSD : 2024.10.04 23:59 - no real ticks within a day
+XAUUSD : 2024.10.07 23:59 - no real ticks within a day
+XAUUSD : 2024.10.08 23:59 - no real ticks within a day
+XAUUSD : 2024.10.09 23:59 - no real ticks within a day
+XAUUSD : 2024.10.10 23:59 - no real ticks within a day
+XAUUSD : 2024.10.11 23:59 - no real ticks within a day
+XAUUSD : 2024.10.14 23:59 - no real ticks within a day
+XAUUSD : 2024.10.15 23:59 - no real ticks within a day
+XAUUSD : 2024.10.16 23:59 - no real ticks within a day
+XAUUSD : 2024.10.17 23:59 - no real ticks within a day
+XAUUSD : 2024.10.18 23:59 - no real ticks within a day
+XAUUSD : 2024.10.21 23:59 - no real ticks within a day
+XAUUSD : 2024.10.22 23:59 - no real ticks within a day
+XAUUSD : 2024.10.23 23:59 - no real ticks within a day
+XAUUSD : 2024.10.24 23:59 - no real ticks within a day
+XAUUSD : 2024.10.25 23:59 - no real ticks within a day
+XAUUSD : 2024.10.28 23:59 - no real ticks within a day
+XAUUSD : 2024.10.29 23:59 - no real ticks within a day
+XAUUSD : 2024.10.30 23:59 - no real ticks within a day
+XAUUSD : 2024.10.31 23:59 - no real ticks within a day
+XAUUSD : 2024.11.01 23:59 - no real ticks within a day
+XAUUSD : 2024.11.04 23:59 - no real ticks within a day
+XAUUSD : 2024.11.05 23:59 - no real ticks within a day
+XAUUSD : 2024.11.06 23:59 - no real ticks within a day
+XAUUSD : 2024.11.07 23:59 - no real ticks within a day
+XAUUSD : 2024.11.08 23:59 - no real ticks within a day
+XAUUSD : 2024.11.11 23:59 - no real ticks within a day
+XAUUSD : 2024.11.12 23:59 - no real ticks within a day
+XAUUSD : 2024.11.13 23:59 - no real ticks within a day
+XAUUSD : 2024.11.14 23:59 - no real ticks within a day
+XAUUSD : 2024.11.15 23:59 - no real ticks within a day
+XAUUSD : 2024.11.18 23:59 - no real ticks within a day
+XAUUSD : 2024.11.19 23:59 - no real ticks within a day
+XAUUSD : 2024.11.20 23:59 - no real ticks within a day
+XAUUSD : 2024.11.21 23:59 - no real ticks within a day
+XAUUSD : 2024.11.22 23:59 - no real ticks within a day
+XAUUSD : 2024.11.25 23:59 - no real ticks within a day
+XAUUSD : 2024.11.26 23:59 - no real ticks within a day
+XAUUSD : 2024.11.27 23:59 - no real ticks within a day
+XAUUSD : 2024.11.28 23:59 - no real ticks within a day
+XAUUSD : 2024.11.29 23:59 - no real ticks within a day
+XAUUSD : 2024.12.02 23:59 - no real ticks within a day
+XAUUSD : 2024.12.03 23:59 - no real ticks within a day
+XAUUSD : 2024.12.04 23:59 - no real ticks within a day
+XAUUSD : 2024.12.05 23:59 - no real ticks within a day
+XAUUSD : 2024.12.06 23:59 - no real ticks within a day
+XAUUSD : 2024.12.09 23:59 - no real ticks within a day
+XAUUSD : 2024.12.10 23:59 - no real ticks within a day
+XAUUSD : 2024.12.11 23:59 - no real ticks within a day
+XAUUSD : 2024.12.12 23:59 - no real ticks within a day
+XAUUSD : 2024.12.13 23:59 - no real ticks within a day
+XAUUSD : 2024.12.16 23:59 - no real ticks within a day
+XAUUSD : 2024.12.17 23:59 - no real ticks within a day
+XAUUSD : 2024.12.18 23:59 - no real ticks within a day
+XAUUSD : 2024.12.19 23:59 - no real ticks within a day
+XAUUSD : 2024.12.20 23:59 - no real ticks within a day
+XAUUSD : 2024.12.23 23:59 - no real ticks within a day
+XAUUSD : 2024.12.24 23:59 - no real ticks within a day
+XAUUSD : 2024.12.26 23:59 - no real ticks within a day
+XAUUSD : 2024.12.27 23:59 - no real ticks within a day
+XAUUSD : 2024.12.30 23:59 - no real ticks within a day
+XAUUSD : 2024.12.31 23:59 - no real ticks within a day
+XAUUSD : 2025.08.20 23:59 - real ticks absent for 21 minutes out of 1378 total minute bars within a day
+XAUUSD : 2025.09.03 23:59 - real ticks absent for 11 minutes out of 1378 total minute bars within a day
+XAUUSD : real ticks begin from 2021.10.01 00:00:00
+XAUUSD : 2021.10.01 00:00 - 2026.01.01 00:00  real ticks absent for 1122518 minutes of 1505140 total minute bars, every tick generation used
+XAUUSD : 2021.10.01 00:00 - 2026.01.01 00:00  real ticks discarded for 28905 minutes of 1505140 total minute bars, every tick generation used
+XAUUSD : 2021.10.01 00:00 - 2026.01.01 00:00  real ticks absent for 818 whole days
+XAUUSD : 2021.10.01 00:00 - 2026.01.01 00:00  real ticks discarded for 6 whole days
+XAUUSD : 2021.10.01 00:00 - 2026.01.01 00:00  tick volumes not matched for 812 minute bars
+XAUUSD : 2021.10.01 00:00 - 2026.01.01 00:00  tick prices of 3052870 ticks not matched for 28905 minute bars
+XAUUSD,H4: history cache allocated for 9359 bars and contains 2703 bars from 2020.01.02 00:00 to 2021.09.30 20:00
+XAUUSD,H4: history begins from 2020.01.02 00:00
+XAUUSD,H1: history cache allocated for 36971 bars and contains 10348 bars from 2020.01.02 01:00 to 2021.09.30 23:00
+XAUUSD,H1: history begins from 2020.01.02 01:00
+XAUUSD,M30: history cache allocated for 73940 bars and contains 20694 bars from 2020.01.02 01:00 to 2021.09.30 23:30
+XAUUSD,M30: history begins from 2020.01.02 01:00
+XAUUSD,M15: history cache allocated for 147874 bars and contains 41382 bars from 2020.01.02 01:00 to 2021.09.30 23:45
+XAUUSD,M15: history begins from 2020.01.02 01:00
+XAUUSD,M5: history cache allocated for 443521 bars and contains 124046 bars from 2020.01.02 01:00 to 2021.09.30 23:55
+XAUUSD,M5: history begins from 2020.01.02 01:00
+final balance 17061.37 USD
+2025.12.31 21:54:59   SmartMoneyEA - CHOCH PERIOD_H4: 306 CHOCH | rupturas recibidas: 306 contrarias, 1 iniciales, 350 BOS | anomalías=0, alertas de capacidad=0, desajustes de calentamiento=0, alertas de exportación=0
+2025.12.31 21:54:59   SmartMoneyEA - Displacement PERIOD_H4: k=1.00 | 7086 velas (15 de cebado), 905 displacements, 635 ligados a un CHOCH | anomalías=0, alertas de datos=0
+2025.12.31 21:54:59   SmartMoneyEA - FVG PERIOD_H4: 7086 velas (15 de cebado), 1501 FVG, 622 con Displacement en la vela 2, 473 ligados a un CHOCH | anomalías=0, alertas del cebado=0
+2025.12.31 21:54:59   SmartMoneyEA - CHOCH PERIOD_H1: 1208 CHOCH | rupturas recibidas: 1208 contrarias, 1 iniciales, 1156 BOS | anomalías=0, alertas de capacidad=0, desajustes de calentamiento=0, alertas de exportación=0
+2025.12.31 21:54:59   SmartMoneyEA - Displacement PERIOD_H1: k=1.00 | 25653 velas (15 de cebado), 3397 displacements, 2278 ligados a un CHOCH | anomalías=0, alertas de datos=0
+2025.12.31 21:54:59   SmartMoneyEA - FVG PERIOD_H1: 25653 velas (15 de cebado), 5070 FVG, 2008 con Displacement en la vela 2, 1491 ligados a un CHOCH | anomalías=0, alertas del cebado=0
+2025.12.31 21:54:59   SmartMoneyEA - CHOCH PERIOD_M30: 2379 CHOCH | rupturas recibidas: 2379 contrarias, 1 iniciales, 2340 BOS | anomalías=0, alertas de capacidad=0, desajustes de calentamiento=0, alertas de exportación=0
+2025.12.31 21:54:59   SmartMoneyEA - Displacement PERIOD_M30: k=1.00 | 50780 velas (15 de cebado), 6568 displacements, 4397 ligados a un CHOCH | anomalías=0, alertas de datos=0
+2025.12.31 21:54:59   SmartMoneyEA - FVG PERIOD_M30: 50780 velas (15 de cebado), 10206 FVG, 4078 con Displacement en la vela 2, 3001 ligados a un CHOCH | anomalías=0, alertas del cebado=0
+2025.12.31 21:54:59   SmartMoneyEA - CHOCH PERIOD_M15: 4506 CHOCH | rupturas recibidas: 4506 contrarias, 1 iniciales, 4640 BOS | anomalías=0, alertas de capacidad=0, desajustes de calentamiento=0, alertas de exportación=0
+2025.12.31 21:54:59   SmartMoneyEA - Displacement PERIOD_M15: k=1.00 | 101036 velas (15 de cebado), 12979 displacements, 8555 ligados a un CHOCH | anomalías=0, alertas de datos=0
+2025.12.31 21:54:59   SmartMoneyEA - FVG PERIOD_M15: 101036 velas (15 de cebado), 20702 FVG, 7980 con Displacement en la vela 2, 5778 ligados a un CHOCH | anomalías=0, alertas del cebado=0
+2025.12.31 21:54:59   SmartMoneyEA - CHOCH PERIOD_M5: 13340 CHOCH | rupturas recibidas: 13340 contrarias, 1 iniciales, 13930 BOS | anomalías=0, alertas de capacidad=0, desajustes de calentamiento=0, alertas de exportación=0
+2025.12.31 21:54:59   SmartMoneyEA - Displacement PERIOD_M5: k=1.00 | 301860 velas (15 de cebado), 37823 displacements, 24498 ligados a un CHOCH | anomalías=0, alertas de datos=0
+2025.12.31 21:54:59   SmartMoneyEA - FVG PERIOD_M5: 301860 velas (15 de cebado), 65488 FVG, 24656 con Displacement en la vela 2, 17290 ligados a un CHOCH | anomalías=0, alertas del cebado=0
+2025.12.31 21:54:59   SmartMoneyEA - CHOCH PERIOD_M1: 66158 CHOCH | rupturas recibidas: 66158 contrarias, 1 iniciales, 68740 BOS | anomalías=0, alertas de capacidad=0, desajustes de calentamiento=0, alertas de exportación=0
+2025.12.31 21:54:59   SmartMoneyEA - Displacement PERIOD_M1: k=1.00 | 1505650 velas (15 de cebado), 223071 displacements, 139885 ligados a un CHOCH | anomalías=0, alertas de datos=0
+2025.12.31 21:54:59   SmartMoneyEA - FVG PERIOD_M1: 1505650 velas (15 de cebado), 373954 FVG, 149400 con Displacement en la vela 2, 100336 ligados a un CHOCH | anomalías=0, alertas del cebado=0
+2025.12.31 21:54:59   SmartMoneyEA - Mitigation: desde 2021.06.11 00:00, 1614899 velas M1, 476921 FVG registrados, 475290 mitigaciones, 473405 invalidaciones | Engulfing M5: 323320 velas, 55247 engulfings, 19328329 confirmaciones | anomalías=0, alertas de datos=0, reinicios de fuentes=0
+2025.12.31 21:54:59   SmartMoneyEA - Entry: 22228 Sweeps, 66158 CHOCH M1, 1191 señales | operaciones: 282 abiertas, 282 cerradas (suma 62.64 R) | descartadas: calentamiento/HTF=883, históricas=0, posición abierta=26, tardías=0, SL/TP/lote/margen=0, fallo de orden=0, solo señal=0 | anomalías=0, alertas de datos=0, reinicios de fuentes=0
+2025.12.31 21:54:59   SmartMoneyEA - Sweep PERIOD_H1: 7575 unidades (versiones), 6190 primeros cruces, 3157 sweeps, 258 unidades sin cruzar vigentes, anomalías=0
+2025.12.31 21:54:59   SmartMoneyEA - Sweep PERIOD_M30: 15097 unidades (versiones), 12471 primeros cruces, 6477 sweeps, 326 unidades sin cruzar vigentes, anomalías=0
+2025.12.31 21:54:59   SmartMoneyEA - Sweep PERIOD_M15: 29801 unidades (versiones), 24629 primeros cruces, 12594 sweeps, 446 unidades sin cruzar vigentes, anomalías=0
+XAUUSD,M1: 204030895 ticks, 1505140 bars generated. Environment synchronized in 0:00:01.028. Test passed in 0:15:09.476 (including ticks preprocessing 0:00:08.000).
+XAUUSD,M1: total time from login to stop testing 0:15:10.504 (including 0:00:01.028 for history data synchronization)
+6025 Mb memory used including 169 Mb of history data, 3968 Mb of tick data

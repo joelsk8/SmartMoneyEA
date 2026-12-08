@@ -1,0 +1,90 @@
+{
+  "schema": "validation/1",
+  "folder": "C:\\Users\\usuario\\Desktop\\SmartMoneyEA\\research\\runs\\S02-SS3\\exports",
+  "created_utc": "2026-12-08T03:21:58+00:00",
+  "oracles": {
+    "liquidity": {
+      "ok": true,
+      "seconds": 4.9,
+      "output": [
+        "[S02-SS3_XAUUSD_H1] OK: 25654 velas, 4924 swings, 408 pools formados, 24 ampliaciones, 5356 eventos (N=3 k=0.1 H=500)",
+        "[S02-SS3_XAUUSD_M15] OK: 101036 velas, 19204 swings, 1749 pools formados, 108 ampliaciones, 21061 eventos (N=3 k=0.1 H=500)",
+        "[S02-SS3_XAUUSD_M30] OK: 50777 velas, 9652 swings, 839 pools formados, 59 ampliaciones, 10550 eventos (N=3 k=0.1 H=500)"
+      ]
+    },
+    "sweep": {
+      "ok": true,
+      "seconds": 8.6,
+      "output": [
+        "[S02-SS3_XAUUSD_H1] OK: 25654 velas, 5356 unidades, 4477 primeros cruces, 2251 sweeps (2064 swing, 187 pool; 2213 tras el calentamiento)",
+        "[S02-SS3_XAUUSD_M15] OK: 101036 velas, 21061 unidades, 17821 primeros cruces, 9104 sweeps (8232 swing, 872 pool; 9072 tras el calentamiento)",
+        "[S02-SS3_XAUUSD_M30] OK: 50777 velas, 10550 unidades, 8888 primeros cruces, 4629 sweeps (4222 swing, 407 pool; 4598 tras el calentamiento)"
+      ]
+    },
+    "choch": {
+      "ok": true,
+      "seconds": 11.8,
+      "output": [
+        "[PERIOD_H1] OK: 25637 velas, 2279 eventos de estructura (1 inicial, 838 contrarias, 884 BOS, 556 reemplazos), 838 CHOCH (419 UP / 419 DOWN, 0 en calentamiento), 0 velas con 2 CHOCH",
+        "[PERIOD_H4] OK: 7070 velas, 703 eventos de estructura (1 inicial, 244 contrarias, 289 BOS, 169 reemplazos), 244 CHOCH (122 UP / 122 DOWN, 0 en calentamiento), 0 velas con 2 CHOCH",
+        "[PERIOD_M15] OK: 101020 velas, 8920 eventos de estructura (1 inicial, 3500 contrarias, 3445 BOS, 1974 reemplazos), 3500 CHOCH (1750 UP / 1750 DOWN, 0 en calentamiento), 0 velas con 2 CHOCH",
+        "[PERIOD_M1] OK: 1505633 velas, 128846 eventos de estructura (1 inicial, 49563 contrarias, 50713 BOS, 28569 reemplazos), 49563 CHOCH (24781 UP / 24782 DOWN, 0 en calentamiento), 0 velas con 2 CHOCH",
+        "[PERIOD_M30] OK: 50754 velas, 4619 eventos de estructura (1 inicial, 1813 contrarias, 1733 BOS, 1072 reemplazos), 1813 CHOCH (907 UP / 906 DOWN, 0 en calentamiento), 0 velas con 2 CHOCH",
+        "[PERIOD_M5] OK: 301844 velas, 26168 eventos de estructura (1 inicial, 10088 contrarias, 10365 BOS, 5714 reemplazos), 10088 CHOCH (5044 UP / 5044 DOWN, 0 en calentamiento), 0 velas con 2 CHOCH",
+        "RESULTADO: OK (6 timeframes)"
+      ]
+    },
+    "displacement": {
+      "ok": true,
+      "seconds": 125.9,
+      "output": [
+        "[PERIOD_H1] OK: 25637 velas (+15 de cebado), 3399 displacements (1730 UP / 1669 DOWN), 2183 ligados, 1216 sin CHOCH, 705/838 CHOCH confirmados (ordinal 1), 451 en la vela del CHOCH, ordinal máx 19, 0 en calentamiento, k=1.0",
+        "[PERIOD_H4] OK: 7070 velas (+15 de cebado), 905 displacements (464 UP / 441 DOWN), 599 ligados, 306 sin CHOCH, 202/244 CHOCH confirmados (ordinal 1), 140 en la vela del CHOCH, ordinal máx 23, 0 en calentamiento, k=1.0",
+        "[PERIOD_M15] OK: 101020 velas (+15 de cebado), 12980 displacements (6687 UP / 6293 DOWN), 8200 ligados, 4780 sin CHOCH, 2847/3500 CHOCH confirmados (ordinal 1), 1725 en la vela del CHOCH, ordinal máx 19, 2 en calentamiento, k=1.0",
+        "[PERIOD_M1] OK: 1505633 velas (+15 de cebado), 223085 displacements (111622 UP / 111463 DOWN), 133641 ligados, 89444 sin CHOCH, 41143/49563 CHOCH confirmados (ordinal 1), 23191 en la vela del CHOCH, ordinal máx 29, 0 en calentamiento, k=1.0",
+        "[PERIOD_M30] OK: 50754 velas (+15 de cebado), 6569 displacements (3434 UP / 3135 DOWN), 4168 ligados, 2401 sin CHOCH, 1485/1813 CHOCH confirmados (ordinal 1), 915 en la vela del CHOCH, ordinal máx 20, 0 en calentamiento, k=1.0",
+        "[PERIOD_M5] OK: 301844 velas (+15 de cebado), 37825 displacements (19091 UP / 18734 DOWN), 23448 ligados, 14377 sin CHOCH, 8061/10088 CHOCH confirmados (ordinal 1), 4468 en la vela del CHOCH, ordinal máx 25, 2 en calentamiento, k=1.0",
+        "RESULTADO: OK (6 timeframes)"
+      ]
+    },
+    "fvg": {
+      "ok": true,
+      "seconds": 32.5,
+      "output": [
+        "[PERIOD_H1] OK: 25637 velas (+15 de cebado), 5070 FVG (2774 UP / 2296 DOWN), 2009 con Displacement en la vela 2, 1401 ligados a un CHOCH, tamaño mediano 149 pts, 22 de 1 punto, 0 en calentamiento",
+        "[PERIOD_H4] OK: 7070 velas (+15 de cebado), 1501 FVG (858 UP / 643 DOWN), 622 con Displacement en la vela 2, 445 ligados a un CHOCH, tamaño mediano 344 pts, 2 de 1 punto, 0 en calentamiento",
+        "[PERIOD_M15] OK: 101020 velas (+15 de cebado), 20703 FVG (10925 UP / 9778 DOWN), 7981 con Displacement en la vela 2, 5500 ligados a un CHOCH, tamaño mediano 69 pts, 219 de 1 punto, 5 en calentamiento",
+        "[PERIOD_M1] OK: 1505633 velas (+15 de cebado), 373969 FVG (189902 UP / 184067 DOWN), 149405 con Displacement en la vela 2, 94683 ligados a un CHOCH, tamaño mediano 18 pts, 15591 de 1 punto, 3 en calentamiento",
+        "[PERIOD_M30] OK: 50754 velas (+15 de cebado), 10204 FVG (5460 UP / 4744 DOWN), 4079 con Displacement en la vela 2, 2813 ligados a un CHOCH, tamaño mediano 99 pts, 71 de 1 punto, 0 en calentamiento",
+        "[PERIOD_M5] OK: 301844 velas (+15 de cebado), 65490 FVG (34000 UP / 31490 DOWN), 24658 con Displacement en la vela 2, 16364 ligados a un CHOCH, tamaño mediano 39 pts, 1180 de 1 punto, 2 en calentamiento",
+        "RESULTADO: OK (6 timeframes)"
+      ]
+    },
+    "confirmation": {
+      "ok": true,
+      "seconds": 520.6,
+      "output": [
+        "[S02-SS3_XAUUSD] OK: 1614899 velas M1, 323320 velas M5, 476937 FVG, 475306 mitigaciones (115790 invalidadas en la misma vela), 473421 invalidaciones, 55246 engulfings, 19328997 confirmaciones, 106003 mitigaciones confirmadas (ordinal 1)",
+        "RESULTADO: OK (1 exportaciones)"
+      ]
+    },
+    "entry": {
+      "ok": true,
+      "seconds": 218.1,
+      "output": [
+        "[S02-SS3_XAUUSD] OK: 15984 Sweeps, 5564 setups, 1064 señales {'OPENED': 277, 'NOT_TRIGGERED': 756, 'POSITION_OPEN': 31}, 277 operaciones cerradas (suma 29.00 R), 277 lotes verificados, simulación M1 coincide en 277/277 (0 velas ambiguas); funnel y 92853 candidatos verificados; 2128 virtuales, simulación M1 coincide en 1557/1557 (0 ambiguas o en la vela de apertura, 0 SELL en desacuerdo); tolerancia real/virtual 0.001 R",
+        "RESULTADO: OK (1 exportaciones)"
+      ]
+    }
+  },
+  "status": "OK",
+  "prefix": "S02-SS3_XAUUSD",
+  "entry_meta_sha256": "e4be1aef844b10923a973c7cbe3e29dc9396f0cd4f87bbf8b8fa0679d04fe58d",
+  "inputs_key_s1_s9": "07eb422f6ea09de668e3cdd4ca3db68d5d2889f7d62080c5117a34c689a11413",
+  "reconciliation": {
+    "trades_net": 1795.5,
+    "balance_change": 1795.5,
+    "ok": true,
+    "report_net_profit": 1795.5
+  }
+}

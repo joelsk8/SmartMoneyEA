@@ -1,0 +1,377 @@
+{
+  "description": "Ejecuciones pre-registradas, en orden. Todas fijan todos los inputs (configs/baseline.json + overrides).",
+  "runs": [
+    {
+      "id": "B-D",
+      "kind": "D",
+      "purpose": "baseline de D (principal)",
+      "model": "baseline",
+      "overrides": {},
+      "from": "2021.10.01",
+      "end_exclusive": "2026-01-01",
+      "to": "2026.01.01"
+    },
+    {
+      "id": "B-D-LIQ",
+      "kind": "D",
+      "purpose": "TP siguiente liquidez (comparación de cartera, D-11)",
+      "model": "baseline",
+      "overrides": {
+        "InpTpMode": 1
+      },
+      "from": "2021.10.01",
+      "end_exclusive": "2026-01-01",
+      "to": "2026.01.01"
+    },
+    {
+      "id": "B-D-ALTMODEL",
+      "kind": "D",
+      "purpose": "modelo de ticks alternativo (ticks reales desde 2025-01-02, generados antes)",
+      "model": "alt",
+      "overrides": {},
+      "from": "2021.10.01",
+      "end_exclusive": "2026-01-01",
+      "to": "2026.01.01"
+    },
+    {
+      "id": "S01-SS1",
+      "kind": "D-SENS",
+      "purpose": "SwingStrength (todos) = 1",
+      "model": "baseline",
+      "overrides": {
+        "InpSwingStrengthH4": 1,
+        "InpSwingStrengthH1": 1,
+        "InpSwingStrengthM30": 1,
+        "InpSwingStrengthM15": 1,
+        "InpSwingStrengthM5": 1,
+        "InpSwingStrengthM1": 1
+      },
+      "reference": "B-D",
+      "from": "2021.10.01",
+      "end_exclusive": "2026-01-01",
+      "to": "2026.01.01"
+    },
+    {
+      "id": "S02-SS3",
+      "kind": "D-SENS",
+      "purpose": "SwingStrength (todos) = 3",
+      "model": "baseline",
+      "overrides": {
+        "InpSwingStrengthH4": 3,
+        "InpSwingStrengthH1": 3,
+        "InpSwingStrengthM30": 3,
+        "InpSwingStrengthM15": 3,
+        "InpSwingStrengthM5": 3,
+        "InpSwingStrengthM1": 3
+      },
+      "reference": "B-D",
+      "from": "2021.10.01",
+      "end_exclusive": "2026-01-01",
+      "to": "2026.01.01"
+    },
+    {
+      "id": "S03-LIQK0075",
+      "kind": "D-SENS",
+      "purpose": "LiqK (todos) = 0,075",
+      "model": "baseline",
+      "overrides": {
+        "InpLiqK_H1": 0.075,
+        "InpLiqK_M30": 0.075,
+        "InpLiqK_M15": 0.075
+      },
+      "reference": "B-D",
+      "from": "2021.10.01",
+      "end_exclusive": "2026-01-01",
+      "to": "2026.01.01"
+    },
+    {
+      "id": "S04-LIQK0125",
+      "kind": "D-SENS",
+      "purpose": "LiqK (todos) = 0,125",
+      "model": "baseline",
+      "overrides": {
+        "InpLiqK_H1": 0.125,
+        "InpLiqK_M30": 0.125,
+        "InpLiqK_M15": 0.125
+      },
+      "reference": "B-D",
+      "from": "2021.10.01",
+      "end_exclusive": "2026-01-01",
+      "to": "2026.01.01"
+    },
+    {
+      "id": "S05-LIQH250",
+      "kind": "D-SENS",
+      "purpose": "Horizonte de liquidez = 250",
+      "model": "baseline",
+      "overrides": {
+        "InpLiqHorizonH1": 250,
+        "InpLiqHorizonM30": 250,
+        "InpLiqHorizonM15": 250
+      },
+      "reference": "B-D",
+      "from": "2021.10.01",
+      "end_exclusive": "2026-01-01",
+      "to": "2026.01.01"
+    },
+    {
+      "id": "S06-LIQH1000",
+      "kind": "D-SENS",
+      "purpose": "Horizonte de liquidez = 1000",
+      "model": "baseline",
+      "overrides": {
+        "InpLiqHorizonH1": 1000,
+        "InpLiqHorizonM30": 1000,
+        "InpLiqHorizonM15": 1000
+      },
+      "reference": "B-D",
+      "from": "2021.10.01",
+      "end_exclusive": "2026-01-01",
+      "to": "2026.01.01"
+    },
+    {
+      "id": "S07-DISPK075",
+      "kind": "D-SENS",
+      "purpose": "DispK (todos) = 0,75",
+      "model": "baseline",
+      "overrides": {
+        "InpDispK_H4": 0.75,
+        "InpDispK_H1": 0.75,
+        "InpDispK_M30": 0.75,
+        "InpDispK_M15": 0.75,
+        "InpDispK_M5": 0.75,
+        "InpDispK_M1": 0.75
+      },
+      "reference": "B-D",
+      "from": "2021.10.01",
+      "end_exclusive": "2026-01-01",
+      "to": "2026.01.01"
+    },
+    {
+      "id": "S08-DISPK125",
+      "kind": "D-SENS",
+      "purpose": "DispK (todos) = 1,25",
+      "model": "baseline",
+      "overrides": {
+        "InpDispK_H4": 1.25,
+        "InpDispK_H1": 1.25,
+        "InpDispK_M30": 1.25,
+        "InpDispK_M15": 1.25,
+        "InpDispK_M5": 1.25,
+        "InpDispK_M1": 1.25
+      },
+      "reference": "B-D",
+      "from": "2021.10.01",
+      "end_exclusive": "2026-01-01",
+      "to": "2026.01.01"
+    },
+    {
+      "id": "S09-HTF-H4",
+      "kind": "D-SENS",
+      "purpose": "HtfMode = H4",
+      "model": "baseline",
+      "overrides": {
+        "InpHtfMode": 1
+      },
+      "reference": "B-D",
+      "from": "2021.10.01",
+      "end_exclusive": "2026-01-01",
+      "to": "2026.01.01"
+    },
+    {
+      "id": "S10-HTF-H1",
+      "kind": "D-SENS",
+      "purpose": "HtfMode = H1",
+      "model": "baseline",
+      "overrides": {
+        "InpHtfMode": 2
+      },
+      "reference": "B-D",
+      "from": "2021.10.01",
+      "end_exclusive": "2026-01-01",
+      "to": "2026.01.01"
+    },
+    {
+      "id": "S11-HTF-NONE",
+      "kind": "D-SENS",
+      "purpose": "HtfMode = NONE",
+      "model": "baseline",
+      "overrides": {
+        "InpHtfMode": 3
+      },
+      "reference": "B-D",
+      "from": "2021.10.01",
+      "end_exclusive": "2026-01-01",
+      "to": "2026.01.01"
+    },
+    {
+      "id": "S12-TPRR15",
+      "kind": "D-SENS",
+      "purpose": "TpRR = 1,5",
+      "model": "baseline",
+      "overrides": {
+        "InpTpRR": 1.5
+      },
+      "reference": "B-D",
+      "from": "2021.10.01",
+      "end_exclusive": "2026-01-01",
+      "to": "2026.01.01"
+    },
+    {
+      "id": "S13-TPRR25",
+      "kind": "D-SENS",
+      "purpose": "TpRR = 2,5",
+      "model": "baseline",
+      "overrides": {
+        "InpTpRR": 2.5
+      },
+      "reference": "B-D",
+      "from": "2021.10.01",
+      "end_exclusive": "2026-01-01",
+      "to": "2026.01.01"
+    },
+    {
+      "id": "S14-LIQMINRR05",
+      "kind": "D-SENS",
+      "purpose": "TP por liquidez con LiqMinRR = 0,5",
+      "model": "baseline",
+      "overrides": {
+        "InpTpMode": 1,
+        "InpLiqMinRR": 0.5
+      },
+      "reference": "B-D-LIQ",
+      "from": "2021.10.01",
+      "end_exclusive": "2026-01-01",
+      "to": "2026.01.01"
+    },
+    {
+      "id": "S15-LIQMINRR15",
+      "kind": "D-SENS",
+      "purpose": "TP por liquidez con LiqMinRR = 1,5",
+      "model": "baseline",
+      "overrides": {
+        "InpTpMode": 1,
+        "InpLiqMinRR": 1.5
+      },
+      "reference": "B-D-LIQ",
+      "from": "2021.10.01",
+      "end_exclusive": "2026-01-01",
+      "to": "2026.01.01"
+    },
+    {
+      "id": "S16-SLBUF",
+      "kind": "D-SENS",
+      "purpose": "SlBuffer = spread mediano de las señales TRIGGERED de B-D",
+      "model": "baseline",
+      "overrides": {
+        "InpSlBufferPoints": "<median_spread_B-D>"
+      },
+      "reference": "B-D",
+      "from": "2021.10.01",
+      "end_exclusive": "2026-01-01",
+      "to": "2026.01.01"
+    },
+    {
+      "id": "B-T",
+      "kind": "T",
+      "purpose": "holdout limpio, sellado, una sola vez tras cerrar D",
+      "model": "baseline",
+      "overrides": {},
+      "from": "2026.01.01",
+      "to": "2026.11.01",
+      "end_exclusive": "2026-11-01"
+    },
+    {
+      "id": "B-NOV",
+      "kind": "NOV",
+      "purpose": "noviembre de 2026: período contaminado, solo diagnóstico",
+      "model": "baseline",
+      "overrides": {},
+      "from": "2026.11.01",
+      "to": "2026.12.01",
+      "end_exclusive": "2026-12-01"
+    }
+  ],
+  "sensitivity": [
+    {
+      "id": "S01-SS1",
+      "change": "SwingStrength (todos) = 1",
+      "reference": "B-D"
+    },
+    {
+      "id": "S02-SS3",
+      "change": "SwingStrength (todos) = 3",
+      "reference": "B-D"
+    },
+    {
+      "id": "S03-LIQK0075",
+      "change": "LiqK (todos) = 0,075",
+      "reference": "B-D"
+    },
+    {
+      "id": "S04-LIQK0125",
+      "change": "LiqK (todos) = 0,125",
+      "reference": "B-D"
+    },
+    {
+      "id": "S05-LIQH250",
+      "change": "Horizonte de liquidez = 250",
+      "reference": "B-D"
+    },
+    {
+      "id": "S06-LIQH1000",
+      "change": "Horizonte de liquidez = 1000",
+      "reference": "B-D"
+    },
+    {
+      "id": "S07-DISPK075",
+      "change": "DispK (todos) = 0,75",
+      "reference": "B-D"
+    },
+    {
+      "id": "S08-DISPK125",
+      "change": "DispK (todos) = 1,25",
+      "reference": "B-D"
+    },
+    {
+      "id": "S09-HTF-H4",
+      "change": "HtfMode = H4",
+      "reference": "B-D"
+    },
+    {
+      "id": "S10-HTF-H1",
+      "change": "HtfMode = H1",
+      "reference": "B-D"
+    },
+    {
+      "id": "S11-HTF-NONE",
+      "change": "HtfMode = NONE",
+      "reference": "B-D"
+    },
+    {
+      "id": "S12-TPRR15",
+      "change": "TpRR = 1,5",
+      "reference": "B-D"
+    },
+    {
+      "id": "S13-TPRR25",
+      "change": "TpRR = 2,5",
+      "reference": "B-D"
+    },
+    {
+      "id": "S14-LIQMINRR05",
+      "change": "TP por liquidez con LiqMinRR = 0,5",
+      "reference": "B-D-LIQ"
+    },
+    {
+      "id": "S15-LIQMINRR15",
+      "change": "TP por liquidez con LiqMinRR = 1,5",
+      "reference": "B-D-LIQ"
+    },
+    {
+      "id": "S16-SLBUF",
+      "change": "SlBuffer = spread mediano de las señales TRIGGERED de B-D",
+      "reference": "B-D"
+    }
+  ]
+}

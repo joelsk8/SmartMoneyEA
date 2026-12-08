@@ -1,0 +1,13 @@
+{
+  "run_id": "S11-HTF-NONE",
+  "classification": "VALID",
+  "superseded": false,
+  "baseline": false,
+  "validation": "OK",
+  "tester_health_ok": true,
+  "report": true,
+  "reason": "Revalidada con D-018 y D-019: validación OK y reporte en reports/S11-HTF-NONE.",
+  "next_action": "ninguna",
+  "audited_utc": "2026-12-08T22:13:59+00:00",
+  "audit_ref": "research/decisions.md D-018, D-019, D-020"
+}

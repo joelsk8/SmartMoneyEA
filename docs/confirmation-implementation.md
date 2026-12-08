@@ -13,7 +13,7 @@ Cómo se implementan las reglas de `definitions.md` §8 y §9. Este documento **
 | `Include/SmartMoneyEA/FvgEngine.mqh` | Getter `LastCloseTime()` (aditivo, para la compuerta) |
 | `Experts/SmartMoneyEA.mq5` | Un `CConfirmationFeed` para el símbolo, inputs `InpLogMitigation`, `InpLogEngulfing`, `InpExportConfirmation` |
 | `Tests/TestConfirmationRules.mq5` + `ConfirmationTestFramework.mqh` | Casos de especificación, referencia de fuerza bruta, robustez y capacidad |
-| `Python/analysis/confirmation_oracle.py` | Oráculo independiente: §1–§7 de cada timeframe con los oráculos anteriores, y §8–§9 desde las velas M1/M5 |
+| `Python/validation/confirmation_oracle.py` | Oráculo independiente: §1–§7 de cada timeframe con los oráculos anteriores, y §8–§9 desde las velas M1/M5 |
 
 Las fases §1–§7 no cambian: sus 72 exportaciones de v0.7.0 son idénticas byte a byte en v0.8.0.
 
@@ -68,7 +68,7 @@ Activa también las exportaciones de estructura, CHOCH, Displacement y FVG. Pref
 | `_cf_meta.csv` | Resumen: inicio, velas, FVG registrados, eventos, anomalías, alertas de datos, reinicios de fuentes |
 
 ```
-python -I Python/analysis/confirmation_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"
+python -I Python/validation/confirmation_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"
 ```
 
 El oráculo:

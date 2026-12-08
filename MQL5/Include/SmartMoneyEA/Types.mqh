@@ -462,6 +462,34 @@ struct SetupRecord
    int                  candidatesSpent;   // ordinal 1 antes del vínculo
    ENUM_SETUP_END       endReason;
    datetime             endTime;
+   //--- v0.10.0, solo observación (Research): no intervienen en ninguna decisión
+   int                  dispSeen;          // Displacement M1 ligados a su CHOCH, vistos con el setup abierto
+   int                  fvgLinkedSeen;     // FVG M1 ligados a su CHOCH (con o sin Displacement en la vela 2)
+   int                  candidatesMitigated; // candidatos mitigados mientras estaban activos
+  };
+
+//--- v0.10.0, solo observación (Research): historia de cada FVG candidato
+enum ENUM_CANDIDATE_STATUS
+  {
+   CAND_ACTIVE = 0,      // seguía activo cuando terminó el setup
+   CAND_INVALIDATED,     // §8.2 antes del disparo
+   CAND_SPENT,           // ordinal 1 antes del vínculo (§11.2)
+   CAND_TRIGGERED        // disparó el setup
+  };
+
+struct CandidateLog
+  {
+   int                  setupId;
+   datetime             bar3Time;
+   datetime             confirmedAt;
+   long                 topPoints;
+   long                 bottomPoints;
+   bool                 inWarmup;
+   long                 mitigationId;      // -1 si no se observó mitigación con el candidato activo
+   datetime             mitigatedAt;
+   datetime             ordinal1At;        // 0 si no llegó
+   ENUM_CANDIDATE_STATUS status;
+   datetime             statusTime;
   };
 
 //--- §11.5–§11.6: resultado del disparo en el motor

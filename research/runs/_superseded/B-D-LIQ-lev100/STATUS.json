@@ -1,0 +1,10 @@
+{
+  "run_id": "B-D-LIQ-lev100",
+  "classification": "INVALID",
+  "superseded": true,
+  "baseline": false,
+  "reason": "SUPERSEDED: 1:100 (D-011). Validación FAIL por MemoryError.",
+  "next_action": "ninguna",
+  "audited_utc": "2026-12-07T23:45:58+00:00",
+  "audit_ref": "research/decisions.md D-012"
+}

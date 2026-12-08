@@ -1,0 +1,11 @@
+{
+  "run_id": "B-D-ALTMODEL",
+  "classification": "INVALID",
+  "superseded": false,
+  "baseline": false,
+  "reason": "El tester corrió con la memoria del sistema agotada: 373 anomalías 'sin memoria' del EA; el oráculo de confirmación lo confirma (484 anomalías, faltan engulfings y vínculos). Además el oráculo de Entry discrepa en virtuales (R 2,004 frente a 2,000) por el modelo de ticks reales.",
+  "next_action": "repetir tester + validación en serie; decidir antes la tolerancia del oráculo de Entry con ticks reales",
+  "audited_utc": "2026-12-07T23:45:58+00:00",
+  "audit_ref": "research/decisions.md D-012",
+  "moved_from": "research/runs/B-D-ALTMODEL"
+}

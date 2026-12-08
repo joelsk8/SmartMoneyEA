@@ -1,0 +1,29 @@
+run_id,folder,classification,superseded,baseline,reason,next_action,audited_utc
+B-D,research/runs/B-D,VALID,False,True,Baseline principal 1:200. Validación OK y reporte en reports/B-D,ninguna,2026-12-08T06:39:32+00:00
+B-D-LIQ,research/runs/B-D-LIQ,VALID,False,False,Validación OK y reporte en reports/B-D-LIQ,ninguna,2026-12-08T06:39:32+00:00
+B-D-ALTMODEL,research/runs/B-D-ALTMODEL,VALID,False,False,"Revalidada con D-020 (signo del deslizamiento con ticks reales): validación OK y reporte en reports/B-D-ALTMODEL. Deslizamiento real−virtual: mediana 0,003 R, suma −0,36 R en 282.",ninguna,2026-12-08T22:13:59+00:00
+S01-SS1,research/runs/S01-SS1,VALID,False,False,"Revalidada con D-018, D-019 y D-022: validación OK y reporte en reports/S01-SS1.",ninguna,2026-12-08T22:35:02+00:00
+S02-SS3,research/runs/S02-SS3,VALID,False,False,Validación OK y reporte en reports/S02-SS3,ninguna,2026-12-08T06:39:32+00:00
+S03-LIQK0075,research/runs/S03-LIQK0075,VALID,False,False,Validación OK y reporte en reports/S03-LIQK0075,ninguna,2026-12-08T06:39:32+00:00
+S04-LIQK0125,research/runs/S04-LIQK0125,VALID,False,False,Validación OK y reporte en reports/S04-LIQK0125,ninguna,2026-12-08T06:39:32+00:00
+S05-LIQH250,research/runs/S05-LIQH250,VALID,False,False,Validación OK y reporte en reports/S05-LIQH250,ninguna,2026-12-08T06:39:32+00:00
+S06-LIQH1000,research/runs/S06-LIQH1000,VALID,False,False,Validación OK y reporte en reports/S06-LIQH1000,ninguna,2026-12-08T06:39:32+00:00
+S07-DISPK075,research/runs/S07-DISPK075,VALID,False,False,Validación OK y reporte en reports/S07-DISPK075,ninguna,2026-12-08T06:39:32+00:00
+S08-DISPK125,research/runs/S08-DISPK125,VALID,False,False,Validación OK y reporte en reports/S08-DISPK125,ninguna,2026-12-08T06:39:32+00:00
+S09-HTF-H4,research/runs/S09-HTF-H4,VALID,False,False,"Revalidada con D-018 (reintento §14.3 K3, setup 7814): validación OK y reporte en reports/S09-HTF-H4.",ninguna,2026-12-08T22:13:59+00:00
+S10-HTF-H1,research/runs/S10-HTF-H1,VALID,False,False,Revalidada con D-019 (4 cierres en la reapertura de las 01:00): validación OK y reporte en reports/S10-HTF-H1.,ninguna,2026-12-08T22:13:59+00:00
+S11-HTF-NONE,research/runs/S11-HTF-NONE,VALID,False,False,Revalidada con D-018 y D-019: validación OK y reporte en reports/S11-HTF-NONE.,ninguna,2026-12-08T22:13:59+00:00
+S12-TPRR15,research/runs/S12-TPRR15,VALID,False,False,Validación OK y reporte en reports/S12-TPRR15,ninguna,2026-12-08T06:39:32+00:00
+S13-TPRR25,research/runs/S13-TPRR25,VALID,False,False,Validación OK y reporte en reports/S13-TPRR25,ninguna,2026-12-08T06:39:32+00:00
+S14-LIQMINRR05,research/runs/S14-LIQMINRR05,VALID,False,False,Validación OK y reporte en reports/S14-LIQMINRR05,ninguna,2026-12-08T06:39:32+00:00
+S15-LIQMINRR15,research/runs/S15-LIQMINRR15,VALID,False,False,Validación OK y reporte en reports/S15-LIQMINRR15,ninguna,2026-12-08T06:39:32+00:00
+S16-SLBUF,research/runs/S16-SLBUF,VALID,False,False,Validación OK y reporte en reports/S16-SLBUF,ninguna,2026-12-08T06:39:32+00:00
+B-D-ALTMODEL,research/runs/_invalid/B-D-ALTMODEL-oom,INVALID,False,False,"El tester corrió con la memoria del sistema agotada: 373 anomalías 'sin memoria' del EA; el oráculo de confirmación lo confirma (484 anomalías, faltan engulfings y vínculos). Además el oráculo de Entry discrepa en virtuales (R 2,004 frente a 2,000) por el modelo de ticks reales.",repetida en research/runs/B-D-ALTMODEL (D-017),2026-12-07T23:45:58+00:00
+S09-HTF-H4,research/runs/_invalid/S09-HTF-H4-oom,INVALID,False,False,Tester sin memoria (397 anomalías) y error crítico en OnTester: faltan *_meta y final balance. Sus 54 exportaciones incompletas las borró el bug D-013 (hashes en el manifiesto).,repetida en research/runs/S09-HTF-H4 (D-017),2026-12-07T23:45:58+00:00
+S10-HTF-H1,research/runs/_invalid/S10-HTF-H1-oom,INVALID,False,False,Tester sin memoria (372 anomalías) y 2 errores críticos en OnTester: faltan *_meta y final balance. Sus exportaciones incompletas las borró el bug D-013 (hashes en el manifiesto).,repetida en research/runs/S10-HTF-H1 (D-017),2026-12-07T23:45:58+00:00
+S11-HTF-NONE,research/runs/_invalid/S11-HTF-NONE-aborted,INVALID,False,False,Tester abortado: critical runtime error 502 en OnTester (array out of range) tras 'VirtualAlloc failed'; sin manifest ni informe. run_backtest quedó colgado tras un MemoryError.,repetida en research/runs/S11-HTF-NONE (D-017),2026-12-07T23:45:58+00:00
+S14-LIQMINRR05,research/runs/_invalid/S14-LIQMINRR05-killed,INCOMPLETE,False,False,"Tester detenido a mano (18:30) al parar el bucle residual: sin manifest, exportaciones parciales.",repetida en research/runs/S14-LIQMINRR05 (D-017),2026-12-07T23:45:58+00:00
+B-D-lev100,research/runs/_superseded/B-D-lev100,INVALID,True,False,"SUPERSEDED, no es baseline: 1:100 (el tester ignoró Leverage=200, D-011). Sus exportaciones son idénticas a B-D 1:200 salvo account_leverage en entry_meta.",ninguna,2026-12-07T23:45:58+00:00
+B-D-LIQ-lev100,research/runs/_superseded/B-D-LIQ-lev100,INVALID,True,False,SUPERSEDED: 1:100 (D-011). Validación FAIL por MemoryError.,ninguna,2026-12-07T23:45:58+00:00
+B-D-ALTMODEL-lev100,research/runs/_superseded/B-D-ALTMODEL-lev100,INVALID,True,False,SUPERSEDED: 1:100 (D-011). Además el tester corrió sin memoria (62 anomalías).,ninguna,2026-12-07T23:45:58+00:00
+S01-SS1-lev100,research/runs/_superseded/S01-SS1-lev100,INVALID,True,False,"SUPERSEDED: 1:100 (D-011). Tester abortado, sin manifest.",ninguna,2026-12-07T23:45:58+00:00

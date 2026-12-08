@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                                    EntryRisk.mqh |
-//|                                               SmartMoneyEA v0.9.0 |
+//|                                               SmartMoneyEA v0.10.0|
 //|                                                                  |
 //|  Cálculo PURO de SL, TP y lote (definitions.md §12 y §13). Todo   |
 //|  en puntos enteros; sin acceso al mercado ni a la cuenta.          |
@@ -191,6 +191,120 @@ double LotsForRisk(const double riskMoney, const double lossPerLot, const double
    while(d < 8 && MathAbs(step * MathPow(10, d) - MathRound(step * MathPow(10, d))) > 1e-9)
       d++;
    return(NormalizeDouble(lots, d));
+  }
+
+//+------------------------------------------------------------------+
+//| Operación virtual (v0.10.0, solo Research): sigue un plan de       |
+//| §12 hasta su SL o TP con los mismos precios que una posición real  |
+//| (BUY sale a Bid, SELL a Ask). No envía órdenes ni cambia nada.     |
+//| En el tick que la cierra cuenta el precio de salida (el nivel), no |
+//| el del tick, igual que la posición real.                           |
+//+------------------------------------------------------------------+
+enum ENUM_VIRTUAL_EXIT
+  {
+   VEXIT_NONE = 0,
+   VEXIT_SL,
+   VEXIT_TP,
+   VEXIT_END                 // abierta al terminar los datos (censurada)
+  };
+
+struct VirtualTrade
+  {
+   int               direction;
+   long              entryPoints;
+   long              slPoints;
+   long              tpPoints;
+   long              slDistPoints;
+   datetime          openTime;
+   bool              open;
+   datetime          exitTime;
+   long              exitPoints;
+   ENUM_VIRTUAL_EXIT exitReason;
+   long              mfePoints;
+   long              maePoints;
+   datetime          mfeTime;
+   datetime          maeTime;
+  };
+
+void VirtualOpen(VirtualTrade &v, const EntryPlan &plan, const int direction, const datetime t)
+  {
+   ZeroMemory(v);
+   v.direction    = direction;
+   v.entryPoints  = plan.entryPoints;
+   v.slPoints     = plan.slPoints;
+   v.tpPoints     = plan.tpPoints;
+   v.slDistPoints = plan.slDistPoints;
+   v.openTime     = t;
+   v.open         = true;
+   v.exitReason   = VEXIT_NONE;
+   v.mfeTime      = t;
+   v.maeTime      = t;
+  }
+
+void VirtualExcursion(VirtualTrade &v, const long fav, const datetime t)
+  {
+   if(fav > v.mfePoints)
+     {
+      v.mfePoints = fav;
+      v.mfeTime   = t;
+     }
+   if(-fav > v.maePoints)
+     {
+      v.maePoints = -fav;
+      v.maeTime   = t;
+     }
+  }
+
+//--- Devuelve true si este tick la cierra
+bool VirtualUpdate(VirtualTrade &v, const long bidPoints, const long askPoints, const datetime t)
+  {
+   if(!v.open)
+      return(false);
+   const long px = (v.direction > 0) ? bidPoints : askPoints;
+   ENUM_VIRTUAL_EXIT r = VEXIT_NONE;
+   if(v.direction > 0)
+      r = (px <= v.slPoints) ? VEXIT_SL : ((px >= v.tpPoints) ? VEXIT_TP : VEXIT_NONE);
+   else
+      r = (px >= v.slPoints) ? VEXIT_SL : ((px <= v.tpPoints) ? VEXIT_TP : VEXIT_NONE);
+   if(r == VEXIT_NONE)
+     {
+      VirtualExcursion(v, v.direction * (px - v.entryPoints), t);
+      return(false);
+     }
+   v.exitPoints = (r == VEXIT_SL) ? v.slPoints : v.tpPoints;
+   VirtualExcursion(v, v.direction * (v.exitPoints - v.entryPoints), t);
+   v.exitReason = r;
+   v.exitTime   = t;
+   v.open       = false;
+   return(true);
+  }
+
+void VirtualClose(VirtualTrade &v, const long bidPoints, const long askPoints, const datetime t)
+  {
+   if(!v.open)
+      return;
+   v.exitPoints = (v.direction > 0) ? bidPoints : askPoints;
+   VirtualExcursion(v, v.direction * (v.exitPoints - v.entryPoints), t);
+   v.exitReason = VEXIT_END;
+   v.exitTime   = t;
+   v.open       = false;
+  }
+
+double VirtualR(const VirtualTrade &v)
+  {
+   return(v.slDistPoints > 0 ? (double)(v.direction * (v.exitPoints - v.entryPoints)) / v.slDistPoints : 0.0);
+  }
+
+string VirtualExitToString(const ENUM_VIRTUAL_EXIT e)
+  {
+   switch(e)
+     {
+      case VEXIT_NONE: return("NONE");
+      case VEXIT_SL:   return("SL");
+      case VEXIT_TP:   return("TP");
+      case VEXIT_END:  return("END");
+     }
+   return("?");
   }
 
 string ExecStatusToString(const ENUM_EXEC_STATUS s)

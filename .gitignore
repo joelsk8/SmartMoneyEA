@@ -1,3 +1,7 @@
 *.ex5
 *.log
 __pycache__/
+# Research: exportaciones crudas fuera de git (se regeneran; sus hashes están en manifest.json)
+research/runs/**/exports/
+research/runs/**/exports_common_leftover/
+research/runs/**/compile.log

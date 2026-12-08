@@ -1,0 +1,13 @@
+{
+  "run_id": "B-D",
+  "classification": "VALID",
+  "superseded": false,
+  "baseline": true,
+  "validation": "OK",
+  "tester_health_ok": true,
+  "report": true,
+  "reason": "Baseline principal 1:200. Validación OK y reporte en reports/B-D",
+  "next_action": "ninguna",
+  "audited_utc": "2026-12-08T06:39:32+00:00",
+  "audit_ref": "research/decisions.md D-012, D-017"
+}

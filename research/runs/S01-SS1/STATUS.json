@@ -1,0 +1,13 @@
+{
+  "run_id": "S01-SS1",
+  "classification": "VALID",
+  "superseded": false,
+  "baseline": false,
+  "validation": "OK",
+  "tester_health_ok": true,
+  "report": true,
+  "reason": "Revalidada con D-018, D-019 y D-022: validación OK y reporte en reports/S01-SS1.",
+  "next_action": "ninguna",
+  "audited_utc": "2026-12-08T22:35:02+00:00",
+  "audit_ref": "research/decisions.md D-018, D-019, D-022"
+}

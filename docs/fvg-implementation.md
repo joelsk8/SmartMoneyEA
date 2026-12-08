@@ -12,7 +12,7 @@ Cómo se implementan las reglas de `definitions.md` §7. Este documento **no def
 | `Include/SmartMoneyEA/Types.mqh` | `FvgEvent` |
 | `Experts/SmartMoneyEA.mq5` | Un `CFvgFeed` por timeframe (H4…M1), inputs `InpLogFvg`, `InpExportFvg` |
 | `Tests/TestFvgRules.mq5` + `FvgTestFramework.mqh` | Casos de especificación (§6 real → §7), referencia de fuerza bruta, robustez y capacidad |
-| `Python/analysis/fvg_oracle.py` | Oráculo independiente: §1 + §2 + §5 + §6 (vía `choch_oracle.py` y `displacement_oracle.py`) y §7 desde OHLC |
+| `Python/validation/fvg_oracle.py` | Oráculo independiente: §1 + §2 + §5 + §6 (vía `choch_oracle.py` y `displacement_oracle.py`) y §7 desde OHLC |
 
 Las fases §1–§6 no cambian: sus 60 exportaciones de v0.6.0 son idénticas byte a byte en v0.7.0.
 
@@ -53,7 +53,7 @@ Activa también las exportaciones de estructura, CHOCH y Displacement, que Pytho
 Las velas son las de `_disp_bars.csv`.
 
 ```
-python -I Python/analysis/fvg_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"
+python -I Python/validation/fvg_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"
 ```
 
 El oráculo:

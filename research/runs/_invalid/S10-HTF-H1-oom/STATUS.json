@@ -1,0 +1,11 @@
+{
+  "run_id": "S10-HTF-H1",
+  "classification": "INVALID",
+  "superseded": false,
+  "baseline": false,
+  "reason": "Tester sin memoria (372 anomalías) y 2 errores críticos en OnTester: faltan *_meta y final balance. Sus exportaciones incompletas las borró el bug D-013 (hashes en el manifiesto).",
+  "next_action": "repetir tester + validación en serie",
+  "audited_utc": "2026-12-07T23:45:58+00:00",
+  "audit_ref": "research/decisions.md D-012",
+  "moved_from": "research/runs/S10-HTF-H1"
+}

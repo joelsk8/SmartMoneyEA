@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                                  SetupEngine.mqh |
-//|                                               SmartMoneyEA v0.9.0 |
+//|                                               SmartMoneyEA v0.10.0|
 //|                                                                  |
 //|  Motor PURO de setups (definitions.md §10 y §11): vincula Sweeps   |
 //|  (H1/M30/M15) con el CHOCH M1, sigue la vida del setup y emite el  |
@@ -27,6 +27,7 @@ struct SetupCandidate
    long                 bottomPoints;
    bool                 inWarmup;
    int                  status;     // 0 activo, 1 invalidado, 2 gastado
+   int                  logIndex;   // posición en m_candLog (observación)
   };
 
 //--- Lista cronológica de (instante, dirección): CHOCH de un timeframe HTF
@@ -93,6 +94,7 @@ private:
    int               m_cur;              // setup abierto (como mucho uno: el último CHOCH M1)
    SetupCandidate    m_cands[];          // candidatos del setup abierto
    EntrySignal       m_signals[];
+   CandidateLog      m_candLog[];        // v0.10.0: historia de todos los candidatos (solo observación)
    long              m_anomalies;
    long              m_chochsUnlinked;
 
@@ -126,6 +128,11 @@ public:
    bool              AddInvalidation(const InvalidationEvent &ev);
    //--- Devuelve true si este vínculo dispara (se añade una señal)
    bool              AddLink(const EngulfingLink &k, const double signalPrice);
+   //--- v0.10.0, solo observación (funnel de Research): no cambian ninguna decisión ni el instante procesado
+   bool              ObserveDisplacement(const DisplacementEvent &ev);
+   bool              ObserveMitigation(const MitigationEvent &ev);
+   int               CandidateLogCount(void) const { return(ArraySize(m_candLog)); }
+   bool              GetCandidateLog(const int i, CandidateLog &out) const;
 
    int               SweepCount(void)  const { return(ArraySize(m_sweeps)); }
    int               SetupCount(void)  const { return(ArraySize(m_recs)); }
@@ -183,6 +190,7 @@ void CSetupEngine::Reset(void)
    ArrayFree(m_recs);
    ArrayFree(m_cands);
    ArrayFree(m_signals);
+   ArrayFree(m_candLog);
    m_barCount = 0;
    m_firstBarTime = m_lastBarTime = m_lastClose = m_now = 0;
    m_cur = -1;
@@ -522,6 +530,8 @@ bool CSetupEngine::AddFvg(const FvgEvent &ev)
    if(m_cur < 0)
       return(false);
    const SetupRecord r = m_recs[m_cur];
+   if(ev.chochLinked && ev.chochBarTime == r.chochBarTime && ev.chochDirection == r.direction && ev.direction == r.direction)
+      m_recs[m_cur].fvgLinkedSeen++;            // observación
    if(!ev.displacement || !ev.chochLinked || ev.chochBarTime != r.chochBarTime || ev.chochDirection != r.direction ||
       ev.direction != r.direction)
       return(false);
@@ -532,6 +542,22 @@ bool CSetupEngine::AddFvg(const FvgEvent &ev)
    c.bottomPoints = ev.bottomPoints;
    c.inWarmup     = ev.inWarmup;
    c.status       = 0;
+   //--- observación
+   CandidateLog lg;
+   lg.setupId      = r.id;
+   lg.bar3Time     = ev.bar3Time;
+   lg.confirmedAt  = ev.confirmedAt;
+   lg.topPoints    = ev.topPoints;
+   lg.bottomPoints = ev.bottomPoints;
+   lg.inWarmup     = ev.inWarmup;
+   lg.mitigationId = -1;
+   lg.mitigatedAt  = 0;
+   lg.ordinal1At   = 0;
+   lg.status       = CAND_ACTIVE;
+   lg.statusTime   = 0;
+   c.logIndex      = ArraySize(m_candLog);
+   ArrayResize(m_candLog, c.logIndex + 1, 256);
+   m_candLog[c.logIndex] = lg;
    const int n = ArraySize(m_cands);
    ArrayResize(m_cands, n + 1, 16);
    m_cands[n] = c;
@@ -552,6 +578,8 @@ bool CSetupEngine::AddInvalidation(const InvalidationEvent &ev)
         {
          m_cands[i].status = 1;
          m_recs[m_cur].candidatesInvalidated++;
+         m_candLog[m_cands[i].logIndex].status     = CAND_INVALIDATED;
+         m_candLog[m_cands[i].logIndex].statusTime = ev.confirmedAt;
          return(true);
         }
    return(false);
@@ -582,6 +610,9 @@ bool CSetupEngine::AddLink(const EngulfingLink &k, const double signalPrice)
      {
       m_cands[c].status = 2;                  // su ordinal 1 llegó antes del vínculo: ya no puede disparar
       m_recs[m_cur].candidatesSpent++;
+      m_candLog[m_cands[c].logIndex].status     = CAND_SPENT;
+      m_candLog[m_cands[c].logIndex].statusTime = k.engulfingConfirmedAt;
+      m_candLog[m_cands[c].logIndex].ordinal1At = k.engulfingConfirmedAt;
       return(false);
      }
    int ref = r.refSweepSeq - 1;
@@ -621,7 +652,49 @@ bool CSetupEngine::AddLink(const EngulfingLink &k, const double signalPrice)
    const int n = ArraySize(m_signals);
    ArrayResize(m_signals, n + 1, 64);
    m_signals[n] = g;
+   m_candLog[m_cands[c].logIndex].status     = CAND_TRIGGERED;
+   m_candLog[m_cands[c].logIndex].statusTime = g.time;
+   m_candLog[m_cands[c].logIndex].ordinal1At = g.time;
    EndCurrent(SETUP_TRIGGERED, g.time);
+   return(true);
+  }
+
+//+------------------------------------------------------------------+
+//| Observación (v0.10.0): Displacement M1 ligado al CHOCH del setup  |
+//| abierto y mitigación de un candidato activo. No cambian nada de   |
+//| §10–§11: solo cuentan para el funnel de Research.                  |
+//+------------------------------------------------------------------+
+bool CSetupEngine::ObserveDisplacement(const DisplacementEvent &ev)
+  {
+   if(!m_initialized || m_cur < 0 || ev.timeframe != PERIOD_M1 || !ev.linked)
+      return(false);
+   if(ev.chochBarTime != m_recs[m_cur].chochBarTime || ev.chochDirection != m_recs[m_cur].direction ||
+      ev.direction != m_recs[m_cur].direction)
+      return(false);
+   m_recs[m_cur].dispSeen++;
+   return(true);
+  }
+
+bool CSetupEngine::ObserveMitigation(const MitigationEvent &ev)
+  {
+   if(!m_initialized || m_cur < 0 || ev.fvgTimeframe != PERIOD_M1)
+      return(false);
+   for(int i = 0; i < ArraySize(m_cands); i++)
+      if(m_cands[i].bar3Time == ev.fvgBar3Time && m_cands[i].status == 0 && m_candLog[m_cands[i].logIndex].mitigatedAt == 0)
+        {
+         m_candLog[m_cands[i].logIndex].mitigationId = ev.id;
+         m_candLog[m_cands[i].logIndex].mitigatedAt  = ev.confirmedAt;
+         m_recs[m_cur].candidatesMitigated++;
+         return(true);
+        }
+   return(false);
+  }
+
+bool CSetupEngine::GetCandidateLog(const int i, CandidateLog &out) const
+  {
+   if(i < 0 || i >= ArraySize(m_candLog))
+      return(false);
+   out = m_candLog[i];
    return(true);
   }
 
@@ -674,6 +747,43 @@ string SetupEndToString(const ENUM_SETUP_END e)
       case SETUP_TRIGGERED:         return("TRIGGERED");
      }
    return("?");
+  }
+
+string CandidateStatusToString(const ENUM_CANDIDATE_STATUS s)
+  {
+   switch(s)
+     {
+      case CAND_ACTIVE:      return("ACTIVE");
+      case CAND_INVALIDATED: return("INVALIDATED");
+      case CAND_SPENT:       return("SPENT");
+      case CAND_TRIGGERED:   return("TRIGGERED");
+     }
+   return("?");
+  }
+
+//--- Funnel (v0.10.0): etapa máxima de un setup vinculado. 1 vinculado, 2 Displacement visto, 3 FVG candidato,
+//    4 candidato mitigado, 5 disparo. Las etapas 6+ (HTF/calentamiento, ejecución, salida) están en la señal.
+int SetupMaxStage(const SetupRecord &r)
+  {
+   if(r.endReason == SETUP_TRIGGERED)
+      return(5);
+   if(r.candidatesMitigated > 0)
+      return(4);
+   if(r.candidates > 0)
+      return(3);
+   return(r.dispSeen > 0 ? 2 : 1);
+  }
+
+//--- Motivo de no entrada de un setup vinculado que no disparó (vacío si disparó)
+string SetupNoEntryReason(const SetupRecord &r)
+  {
+   if(r.endReason == SETUP_TRIGGERED)
+      return("");
+   if(r.candidates == 0)
+      return(r.dispSeen == 0 ? "NO_DISPLACEMENT" : (r.fvgLinkedSeen > 0 ? "FVG_WITHOUT_DISPLACEMENT" : "NO_FVG"));
+   if(r.candidatesMitigated == 0)
+      return(r.candidatesInvalidated == r.candidates ? "CANDIDATES_INVALIDATED" : "NOT_MITIGATED");
+   return(r.candidatesMitigated > r.candidatesSpent ? "NO_ENGULFING" : "ENGULFING_BEFORE_LINK");
   }
 
 string SweepStatusToString(const ENUM_SETUP_SWEEP_STATUS s)

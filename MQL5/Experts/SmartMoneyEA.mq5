@@ -25,8 +25,8 @@
 //|  diario. No contiene reglas.                                      |
 //+------------------------------------------------------------------+
 #property copyright   "SmartMoneyEA"
-#property version     "0.90"
-#property description "SmartMoneyEA v0.9.0 - Fase 9: estructura + liquidez + Sweep + CHOCH + Displacement + FVG + Mitigation + Engulfing M5 + Entry y riesgo."
+#property version     "0.100"
+#property description "SmartMoneyEA v0.10.0 - Fase 10: estructura + liquidez + Sweep + CHOCH + Displacement + FVG + Mitigation + Engulfing M5 + Entry y riesgo + datos de Research."
 #property description "Abre operaciones solo con InpEnableTrading = true."
 
 #include <SmartMoneyEA\StructureFeed.mqh>
@@ -34,7 +34,7 @@
 #include <SmartMoneyEA\ConfirmationFeed.mqh>
 #include <SmartMoneyEA\EntryFeed.mqh>
 
-#define SMARTMONEYEA_VERSION "0.9.0"
+#define SMARTMONEYEA_VERSION "0.10.0"
 
 //+------------------------------------------------------------------+
 //| Inputs                                                           |
@@ -103,6 +103,7 @@ input bool   InpLogEngulfing       = false;  // Imprimir cada confirmación por 
 input bool   InpExportConfirmation = false;  // Exportar Mitigation y Engulfing a CSV (también exporta FVG y anteriores)
 input bool   InpLogEntry           = false;  // Imprimir cada señal y cada operación en el diario
 input bool   InpExportEntry        = false;  // Exportar setups, señales y operaciones a CSV (también exporta todo lo anterior)
+input string InpExportTag          = "";     // Prefijo de las exportaciones (vacío = v<versión>_<tester|live>); en vivo se añade la fecha de arranque
 
 //+------------------------------------------------------------------+
 //| Timeframes del sistema (orden fijo = orden de actualización)     |
@@ -136,6 +137,7 @@ CFvgFeed         g_fvg[TF_COUNT];            // FVG (§7): uno por timeframe
 CConfirmationFeed g_confirm;                 // Mitigation (§8) + Engulfing M5 (§9): uno para todos los timeframes
 CEntryFeed       g_entry;                    // Entry y riesgo (§10–§14): uno para el símbolo
 bool             g_warmupLogged[TF_COUNT];
+string           g_exportTag = "";
 
 //--- Liquidity (§3): H1, M30 y M15
 #define LIQ_TF_COUNT 3
@@ -172,8 +174,17 @@ int OnInit(void)
 
    const bool exportConfirm = InpExportConfirmation || InpExportEntry;
    const bool exportSweep   = InpExportSweep || InpExportEntry;
-   const string exportTag = StringFormat("v%s_%s", SMARTMONEYEA_VERSION,
-                                         MQLInfoInteger(MQL_TESTER) ? "tester" : "live");
+   string exportTag = (InpExportTag != "") ? InpExportTag
+                      : StringFormat("v%s_%s", SMARTMONEYEA_VERSION, MQLInfoInteger(MQL_TESTER) ? "tester" : "live");
+   if(!MQLInfoInteger(MQL_TESTER))                  // en vivo, cada arranque escribe sus propios archivos
+     {
+      string stamp = TimeToString(TimeCurrent(), TIME_DATE | TIME_MINUTES);
+      StringReplace(stamp, ".", "");
+      StringReplace(stamp, ":", "");
+      StringReplace(stamp, " ", "_");
+      exportTag += "_" + stamp;
+     }
+   g_exportTag = exportTag;
 
    const int strengths[TF_COUNT] =
      {
@@ -242,7 +253,8 @@ int OnInit(void)
    ec.magic           = InpMagic;
    ec.log             = InpLogEntry;
    if(!g_entry.Init(g_symbol, g_digits, ec, InpExportEntry, exportTag, GetPointer(g_confirm)) ||
-      !g_entry.SetSources(GetPointer(g_choch[TF_M1]), GetPointer(g_fvg[TF_M1]), GetPointer(g_choch[TF_H4]), GetPointer(g_choch[TF_H1])))
+      !g_entry.SetSources(GetPointer(g_choch[TF_M1]), GetPointer(g_fvg[TF_M1]), GetPointer(g_choch[TF_H4]), GetPointer(g_choch[TF_H1])) ||
+      !g_entry.SetDisplacementSource(GetPointer(g_disp[TF_M1])))
       return(INIT_PARAMETERS_INCORRECT);
    for(int j = 0; j < LIQ_TF_COUNT; j++)
       if(!g_entry.AddSweepSource(GetPointer(g_sweep[j])))
@@ -257,6 +269,31 @@ int OnInit(void)
                strengths[TF_M15], strengths[TF_M5], strengths[TF_M1],
                InpSwingLookbackBars, InpMaxStoredSwings);
    return(INIT_SUCCEEDED);
+  }
+
+//+------------------------------------------------------------------+
+//| v0.10.0: inputs y calentamientos para los metadatos de Research   |
+//+------------------------------------------------------------------+
+string RunInfo(void)
+  {
+   string s = StringFormat("ea_version,%s\nexport_tag,%s\n", SMARTMONEYEA_VERSION, g_exportTag);
+   s += StringFormat("InpSwingStrengthH4,%d\nInpSwingStrengthH1,%d\nInpSwingStrengthM30,%d\nInpSwingStrengthM15,%d\n"
+                     "InpSwingStrengthM5,%d\nInpSwingStrengthM1,%d\nInpSwingLookbackBars,%d\nInpMaxStoredSwings,%d\n",
+                     InpSwingStrengthH4, InpSwingStrengthH1, InpSwingStrengthM30, InpSwingStrengthM15, InpSwingStrengthM5,
+                     InpSwingStrengthM1, InpSwingLookbackBars, InpMaxStoredSwings);
+   s += StringFormat("InpLiqK_H1,%.17g\nInpLiqK_M30,%.17g\nInpLiqK_M15,%.17g\nInpLiqHorizonH1,%d\nInpLiqHorizonM30,%d\n"
+                     "InpLiqHorizonM15,%d\n", InpLiqK_H1, InpLiqK_M30, InpLiqK_M15, InpLiqHorizonH1, InpLiqHorizonM30, InpLiqHorizonM15);
+   s += StringFormat("InpDispK_H4,%.17g\nInpDispK_H1,%.17g\nInpDispK_M30,%.17g\nInpDispK_M15,%.17g\nInpDispK_M5,%.17g\n"
+                     "InpDispK_M1,%.17g\n", InpDispK_H4, InpDispK_H1, InpDispK_M30, InpDispK_M15, InpDispK_M5, InpDispK_M1);
+   s += StringFormat("InpEnableTrading,%d\nInpHtfMode,%d\nInpSlBufferPoints,%d\nInpMaxSlPoints,%d\nInpTpMode,%d\nInpTpRR,%.17g\n"
+                     "InpLiqMinRR,%.17g\nInpRiskPercent,%.17g\nInpMaxDeviationPoints,%d\nInpSignalMaxDelaySec,%d\nInpMagic,%I64d\n",
+                     InpEnableTrading ? 1 : 0, (int)InpHtfMode, InpSlBufferPoints, InpMaxSlPoints, (int)InpTpMode, InpTpRR, InpLiqMinRR,
+                     InpRiskPercent, InpMaxDeviationPoints, InpSignalMaxDelaySec, InpMagic);
+   for(int i = 0; i < TF_COUNT; i++)
+      s += StringFormat("structure_warmup_%s,%I64d\n", EnumToString(g_timeframes[i]), (long)g_feed[i].Engine().WarmupBarTime());
+   for(int j = 0; j < LIQ_TF_COUNT; j++)
+      s += StringFormat("liquidity_warmup_%s,%I64d\n", EnumToString(g_timeframes[g_liqTf[j]]), (long)g_liq[j].Engine().WarmupEndTime());
+   return(s);
   }
 
 //+------------------------------------------------------------------+
@@ -305,6 +342,7 @@ void OnDeinit(const int reason)
                   ee.BarsProcessed(), ee.EngulfingCount(), ee.LinkCount(), me.Anomalies() + ee.Anomalies(),
                   g_confirm.DataAlerts(), g_confirm.SourceResets());
      }
+   g_entry.SetRunInfo(RunInfo());
    g_entry.Finish();
      {
       CSetupEngine *se = g_entry.Engine();

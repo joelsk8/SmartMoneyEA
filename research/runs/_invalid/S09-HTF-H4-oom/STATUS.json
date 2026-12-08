@@ -1,0 +1,11 @@
+{
+  "run_id": "S09-HTF-H4",
+  "classification": "INVALID",
+  "superseded": false,
+  "baseline": false,
+  "reason": "Tester sin memoria (397 anomalías) y error crítico en OnTester: faltan *_meta y final balance. Sus 54 exportaciones incompletas las borró el bug D-013 (hashes en el manifiesto).",
+  "next_action": "repetir tester + validación en serie",
+  "audited_utc": "2026-12-07T23:45:58+00:00",
+  "audit_ref": "research/decisions.md D-012",
+  "moved_from": "research/runs/S09-HTF-H4"
+}

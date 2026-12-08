@@ -15,7 +15,7 @@ Cómo se implementan las reglas de `definitions.md` §10–§14. Este documento 
 | `Include/SmartMoneyEA/SweepEngine.mqh` | Getter `LastCloseTime()` (aditivo): para la compuerta |
 | `Experts/SmartMoneyEA.mq5` | `CEntryFeed g_entry`, inputs de Entry y riesgo; Liquidity y Sweep se actualizan ahora **antes** de Mitigation/Engulfing en cada tick |
 | `Tests/TestEntryRules.mq5` | Especificación, SL/TP/lote y robustez |
-| `Python/analysis/entry_oracle.py` | Oráculo independiente de §10–§14 sobre las exportaciones |
+| `Python/validation/entry_oracle.py` | Oráculo independiente de §10–§14 sobre las exportaciones |
 
 Las fases §1–§9 no cambian: sus 79 exportaciones de v0.8.0 son idénticas byte a byte en v0.9.0.
 
@@ -58,7 +58,7 @@ Activa también todas las exportaciones anteriores. Prefijo `v<versión>_<tester
 | `_entry_meta.csv` | Configuración, datos del símbolo y contadores por estado; anomalías, alertas de datos y reinicios de fuentes |
 
 ```
-python -I Python/analysis/entry_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"
+python -I Python/validation/entry_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"
 ```
 
 El oráculo:

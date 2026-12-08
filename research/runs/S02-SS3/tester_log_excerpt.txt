@@ -1,0 +1,94 @@
+Windows 11 build 26300, 12 x AMD Ryzen 5 7535HS with Radeon, AVX2, 24 / 31 Gb memory, 67 / 475 Gb disk, UAC, GMT-5
+25358 Mb available, 316 blocks set for ticks generating
+initial deposit 10000.00 USD, leverage 1:200
+XAUUSD: load 27 bytes of history data to synchronize in 0:00:00.001
+XAUUSD: history synchronized from 2020.01.02 to 2026.11.30
+XAUUSD,M1: history cache allocated for 2217131 bars and contains 619759 bars from 2020.01.02 01:00 to 2021.09.30 23:58
+XAUUSD,M1: history begins from 2020.01.02 01:00
+XAUUSD,M1 (PepperstoneBS-MT5-Live01): 1 minutes OHLC ticks generating
+2021.10.01 00:00:00   SmartMoneyEA v0.10.0 iniciado | símbolo=XAUUSD | N[H4,H1,M30,M15,M5,M1]=[3,3,3,3,3,3] | lookback=500 maxSwings=200
+XAUUSD,H4: history cache allocated for 9359 bars and contains 2703 bars from 2020.01.02 00:00 to 2021.09.30 20:00
+XAUUSD,H4: history begins from 2020.01.02 00:00
+XAUUSD,H1: history cache allocated for 36971 bars and contains 10348 bars from 2020.01.02 01:00 to 2021.09.30 23:00
+XAUUSD,H1: history begins from 2020.01.02 01:00
+XAUUSD,M30: history cache allocated for 73940 bars and contains 20694 bars from 2020.01.02 01:00 to 2021.09.30 23:30
+XAUUSD,M30: history begins from 2020.01.02 01:00
+XAUUSD,M15: history cache allocated for 147874 bars and contains 41382 bars from 2020.01.02 01:00 to 2021.09.30 23:45
+XAUUSD,M15: history begins from 2020.01.02 01:00
+XAUUSD,M5: history cache allocated for 443521 bars and contains 124046 bars from 2020.01.02 01:00 to 2021.09.30 23:55
+XAUUSD,M5: history begins from 2020.01.02 01:00
+final balance 11795.50 USD
+2025.12.31 21:54:59   SmartMoneyEA - CHOCH PERIOD_H4: 244 CHOCH | rupturas recibidas: 244 contrarias, 1 iniciales, 289 BOS | anomalías=0, alertas de capacidad=0, desajustes de calentamiento=0, alertas de exportación=0
+2025.12.31 21:54:59   SmartMoneyEA - Displacement PERIOD_H4: k=1.00 | 7085 velas (15 de cebado), 905 displacements, 599 ligados a un CHOCH | anomalías=0, alertas de datos=0
+2025.12.31 21:54:59   SmartMoneyEA - FVG PERIOD_H4: 7085 velas (15 de cebado), 1501 FVG, 622 con Displacement en la vela 2, 445 ligados a un CHOCH | anomalías=0, alertas del cebado=0
+2025.12.31 21:54:59   SmartMoneyEA - CHOCH PERIOD_H1: 838 CHOCH | rupturas recibidas: 838 contrarias, 1 iniciales, 884 BOS | anomalías=0, alertas de capacidad=0, desajustes de calentamiento=0, alertas de exportación=0
+2025.12.31 21:54:59   SmartMoneyEA - Displacement PERIOD_H1: k=1.00 | 25652 velas (15 de cebado), 3399 displacements, 2183 ligados a un CHOCH | anomalías=0, alertas de datos=0
+2025.12.31 21:54:59   SmartMoneyEA - FVG PERIOD_H1: 25652 velas (15 de cebado), 5070 FVG, 2009 con Displacement en la vela 2, 1401 ligados a un CHOCH | anomalías=0, alertas del cebado=0
+2025.12.31 21:54:59   SmartMoneyEA - CHOCH PERIOD_M30: 1813 CHOCH | rupturas recibidas: 1813 contrarias, 1 iniciales, 1733 BOS | anomalías=0, alertas de capacidad=0, desajustes de calentamiento=0, alertas de exportación=0
+2025.12.31 21:54:59   SmartMoneyEA - Displacement PERIOD_M30: k=1.00 | 50769 velas (15 de cebado), 6569 displacements, 4168 ligados a un CHOCH | anomalías=0, alertas de datos=0
+2025.12.31 21:54:59   SmartMoneyEA - FVG PERIOD_M30: 50769 velas (15 de cebado), 10204 FVG, 4079 con Displacement en la vela 2, 2813 ligados a un CHOCH | anomalías=0, alertas del cebado=0
+2025.12.31 21:54:59   SmartMoneyEA - CHOCH PERIOD_M15: 3500 CHOCH | rupturas recibidas: 3500 contrarias, 1 iniciales, 3445 BOS | anomalías=0, alertas de capacidad=0, desajustes de calentamiento=0, alertas de exportación=0
+2025.12.31 21:54:59   SmartMoneyEA - Displacement PERIOD_M15: k=1.00 | 101035 velas (15 de cebado), 12980 displacements, 8200 ligados a un CHOCH | anomalías=0, alertas de datos=0
+2025.12.31 21:54:59   SmartMoneyEA - FVG PERIOD_M15: 101035 velas (15 de cebado), 20703 FVG, 7981 con Displacement en la vela 2, 5500 ligados a un CHOCH | anomalías=0, alertas del cebado=0
+2025.12.31 21:54:59   SmartMoneyEA - CHOCH PERIOD_M5: 10088 CHOCH | rupturas recibidas: 10088 contrarias, 1 iniciales, 10365 BOS | anomalías=0, alertas de capacidad=0, desajustes de calentamiento=0, alertas de exportación=0
+2025.12.31 21:54:59   SmartMoneyEA - Displacement PERIOD_M5: k=1.00 | 301859 velas (15 de cebado), 37825 displacements, 23448 ligados a un CHOCH | anomalías=0, alertas de datos=0
+2025.12.31 21:54:59   SmartMoneyEA - FVG PERIOD_M5: 301859 velas (15 de cebado), 65490 FVG, 24658 con Displacement en la vela 2, 16364 ligados a un CHOCH | anomalías=0, alertas del cebado=0
+2025.12.31 21:54:59   SmartMoneyEA - CHOCH PERIOD_M1: 49563 CHOCH | rupturas recibidas: 49563 contrarias, 1 iniciales, 50713 BOS | anomalías=0, alertas de capacidad=0, desajustes de calentamiento=0, alertas de exportación=0
+2025.12.31 21:54:59   SmartMoneyEA - Displacement PERIOD_M1: k=1.00 | 1505648 velas (15 de cebado), 223085 displacements, 133641 ligados a un CHOCH | anomalías=0, alertas de datos=0
+2025.12.31 21:54:59   SmartMoneyEA - FVG PERIOD_M1: 1505648 velas (15 de cebado), 373969 FVG, 149405 con Displacement en la vela 2, 94683 ligados a un CHOCH | anomalías=0, alertas del cebado=0
+2025.12.31 21:54:59   SmartMoneyEA - Mitigation: desde 2021.06.11 00:00, 1614899 velas M1, 476937 FVG registrados, 475306 mitigaciones, 473421 invalidaciones | Engulfing M5: 323320 velas, 55246 engulfings, 19328997 confirmaciones | anomalías=0, alertas de datos=0, reinicios de fuentes=0
+2025.12.31 21:54:59   SmartMoneyEA - Entry: 15984 Sweeps, 49563 CHOCH M1, 1064 señales | operaciones: 277 abiertas, 277 cerradas (suma 29.00 R) | descartadas: calentamiento/HTF=756, históricas=0, posición abierta=31, tardías=0, SL/TP/lote/margen=0, fallo de orden=0, solo señal=0 | anomalías=0, alertas de datos=0, reinicios de fuentes=0
+2025.12.31 21:54:59   SmartMoneyEA - Sweep PERIOD_H1: 5356 unidades (versiones), 4477 primeros cruces, 2251 sweeps, 221 unidades sin cruzar vigentes, anomalías=0
+2025.12.31 21:54:59   SmartMoneyEA - Sweep PERIOD_M30: 10550 unidades (versiones), 8888 primeros cruces, 4629 sweeps, 294 unidades sin cruzar vigentes, anomalías=0
+2025.12.31 21:54:59   SmartMoneyEA - Sweep PERIOD_M15: 21061 unidades (versiones), 17821 primeros cruces, 9104 sweeps, 395 unidades sin cruzar vigentes, anomalías=0
+XAUUSD,M1: 6015711 ticks, 1505140 bars generated. Environment synchronized in 0:00:00.017. Test passed in 0:10:06.268 (including ticks preprocessing 0:00:00.234).
+XAUUSD,M1: total time from login to stop testing 0:10:06.285 (including 0:00:00.017 for history data synchronization)
+2921 Mb memory used including 169 Mb of history data, 128 Mb of tick data
+XAUUSD: history data begins from 2017.01.13 00:00
+XAUUSD: history data begins from 2017.01.13 00:00
+quality of analyzed history is 98%
+25358 Mb available, 316 blocks set for ticks generating
+initial deposit 10000.00 USD, leverage 1:200
+XAUUSD: load 27 bytes of history data to synchronize in 0:00:00.001
+XAUUSD: history synchronized from 2020.01.02 to 2026.11.30
+XAUUSD,M1: history cache allocated for 2217131 bars and contains 619759 bars from 2020.01.02 01:00 to 2021.09.30 23:58
+XAUUSD,M1: history begins from 2020.01.02 01:00
+XAUUSD,M1 (PepperstoneBS-MT5-Live01): 1 minutes OHLC ticks generating
+2021.10.01 00:00:00   SmartMoneyEA v0.10.0 iniciado | símbolo=XAUUSD | N[H4,H1,M30,M15,M5,M1]=[3,3,3,3,3,3] | lookback=500 maxSwings=200
+XAUUSD,H4: history cache allocated for 9359 bars and contains 2703 bars from 2020.01.02 00:00 to 2021.09.30 20:00
+XAUUSD,H4: history begins from 2020.01.02 00:00
+XAUUSD,H1: history cache allocated for 36971 bars and contains 10348 bars from 2020.01.02 01:00 to 2021.09.30 23:00
+XAUUSD,H1: history begins from 2020.01.02 01:00
+XAUUSD,M30: history cache allocated for 73940 bars and contains 20694 bars from 2020.01.02 01:00 to 2021.09.30 23:30
+XAUUSD,M30: history begins from 2020.01.02 01:00
+XAUUSD,M15: history cache allocated for 147874 bars and contains 41382 bars from 2020.01.02 01:00 to 2021.09.30 23:45
+XAUUSD,M15: history begins from 2020.01.02 01:00
+XAUUSD,M5: history cache allocated for 443521 bars and contains 124046 bars from 2020.01.02 01:00 to 2021.09.30 23:55
+XAUUSD,M5: history begins from 2020.01.02 01:00
+final balance 11795.50 USD
+2025.12.31 21:54:59   SmartMoneyEA - CHOCH PERIOD_H4: 244 CHOCH | rupturas recibidas: 244 contrarias, 1 iniciales, 289 BOS | anomalías=0, alertas de capacidad=0, desajustes de calentamiento=0, alertas de exportación=0
+2025.12.31 21:54:59   SmartMoneyEA - Displacement PERIOD_H4: k=1.00 | 7085 velas (15 de cebado), 905 displacements, 599 ligados a un CHOCH | anomalías=0, alertas de datos=0
+2025.12.31 21:54:59   SmartMoneyEA - FVG PERIOD_H4: 7085 velas (15 de cebado), 1501 FVG, 622 con Displacement en la vela 2, 445 ligados a un CHOCH | anomalías=0, alertas del cebado=0
+2025.12.31 21:54:59   SmartMoneyEA - CHOCH PERIOD_H1: 838 CHOCH | rupturas recibidas: 838 contrarias, 1 iniciales, 884 BOS | anomalías=0, alertas de capacidad=0, desajustes de calentamiento=0, alertas de exportación=0
+2025.12.31 21:54:59   SmartMoneyEA - Displacement PERIOD_H1: k=1.00 | 25652 velas (15 de cebado), 3399 displacements, 2183 ligados a un CHOCH | anomalías=0, alertas de datos=0
+2025.12.31 21:54:59   SmartMoneyEA - FVG PERIOD_H1: 25652 velas (15 de cebado), 5070 FVG, 2009 con Displacement en la vela 2, 1401 ligados a un CHOCH | anomalías=0, alertas del cebado=0
+2025.12.31 21:54:59   SmartMoneyEA - CHOCH PERIOD_M30: 1813 CHOCH | rupturas recibidas: 1813 contrarias, 1 iniciales, 1733 BOS | anomalías=0, alertas de capacidad=0, desajustes de calentamiento=0, alertas de exportación=0
+2025.12.31 21:54:59   SmartMoneyEA - Displacement PERIOD_M30: k=1.00 | 50769 velas (15 de cebado), 6569 displacements, 4168 ligados a un CHOCH | anomalías=0, alertas de datos=0
+2025.12.31 21:54:59   SmartMoneyEA - FVG PERIOD_M30: 50769 velas (15 de cebado), 10204 FVG, 4079 con Displacement en la vela 2, 2813 ligados a un CHOCH | anomalías=0, alertas del cebado=0
+2025.12.31 21:54:59   SmartMoneyEA - CHOCH PERIOD_M15: 3500 CHOCH | rupturas recibidas: 3500 contrarias, 1 iniciales, 3445 BOS | anomalías=0, alertas de capacidad=0, desajustes de calentamiento=0, alertas de exportación=0
+2025.12.31 21:54:59   SmartMoneyEA - Displacement PERIOD_M15: k=1.00 | 101035 velas (15 de cebado), 12980 displacements, 8200 ligados a un CHOCH | anomalías=0, alertas de datos=0
+2025.12.31 21:54:59   SmartMoneyEA - FVG PERIOD_M15: 101035 velas (15 de cebado), 20703 FVG, 7981 con Displacement en la vela 2, 5500 ligados a un CHOCH | anomalías=0, alertas del cebado=0
+2025.12.31 21:54:59   SmartMoneyEA - CHOCH PERIOD_M5: 10088 CHOCH | rupturas recibidas: 10088 contrarias, 1 iniciales, 10365 BOS | anomalías=0, alertas de capacidad=0, desajustes de calentamiento=0, alertas de exportación=0
+2025.12.31 21:54:59   SmartMoneyEA - Displacement PERIOD_M5: k=1.00 | 301859 velas (15 de cebado), 37825 displacements, 23448 ligados a un CHOCH | anomalías=0, alertas de datos=0
+2025.12.31 21:54:59   SmartMoneyEA - FVG PERIOD_M5: 301859 velas (15 de cebado), 65490 FVG, 24658 con Displacement en la vela 2, 16364 ligados a un CHOCH | anomalías=0, alertas del cebado=0
+2025.12.31 21:54:59   SmartMoneyEA - CHOCH PERIOD_M1: 49563 CHOCH | rupturas recibidas: 49563 contrarias, 1 iniciales, 50713 BOS | anomalías=0, alertas de capacidad=0, desajustes de calentamiento=0, alertas de exportación=0
+2025.12.31 21:54:59   SmartMoneyEA - Displacement PERIOD_M1: k=1.00 | 1505648 velas (15 de cebado), 223085 displacements, 133641 ligados a un CHOCH | anomalías=0, alertas de datos=0
+2025.12.31 21:54:59   SmartMoneyEA - FVG PERIOD_M1: 1505648 velas (15 de cebado), 373969 FVG, 149405 con Displacement en la vela 2, 94683 ligados a un CHOCH | anomalías=0, alertas del cebado=0
+2025.12.31 21:54:59   SmartMoneyEA - Mitigation: desde 2021.06.11 00:00, 1614899 velas M1, 476937 FVG registrados, 475306 mitigaciones, 473421 invalidaciones | Engulfing M5: 323320 velas, 55246 engulfings, 19328997 confirmaciones | anomalías=0, alertas de datos=0, reinicios de fuentes=0
+2025.12.31 21:54:59   SmartMoneyEA - Entry: 15984 Sweeps, 49563 CHOCH M1, 1064 señales | operaciones: 277 abiertas, 277 cerradas (suma 29.00 R) | descartadas: calentamiento/HTF=756, históricas=0, posición abierta=31, tardías=0, SL/TP/lote/margen=0, fallo de orden=0, solo señal=0 | anomalías=0, alertas de datos=0, reinicios de fuentes=0
+2025.12.31 21:54:59   SmartMoneyEA - Sweep PERIOD_H1: 5356 unidades (versiones), 4477 primeros cruces, 2251 sweeps, 221 unidades sin cruzar vigentes, anomalías=0
+2025.12.31 21:54:59   SmartMoneyEA - Sweep PERIOD_M30: 10550 unidades (versiones), 8888 primeros cruces, 4629 sweeps, 294 unidades sin cruzar vigentes, anomalías=0
+2025.12.31 21:54:59   SmartMoneyEA - Sweep PERIOD_M15: 21061 unidades (versiones), 17821 primeros cruces, 9104 sweeps, 395 unidades sin cruzar vigentes, anomalías=0
+XAUUSD,M1: 6015711 ticks, 1505140 bars generated. Environment synchronized in 0:00:00.017. Test passed in 0:10:06.268 (including ticks preprocessing 0:00:00.234).
+XAUUSD,M1: total time from login to stop testing 0:10:06.285 (including 0:00:00.017 for history data synchronization)
+2921 Mb memory used including 169 Mb of history data, 128 Mb of tick data

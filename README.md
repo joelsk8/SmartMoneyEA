@@ -58,16 +58,16 @@ quedarían desincronizadas con Git.
   `TestEntryRules especificación: 28 OK, 0 FAIL`, `TestEntryRules riesgo: 21 OK, 0 FAIL` y `TestEntryRules robustez: 7 OK, 0 FAIL`.
 - **EA:** Probador de estrategias → Experto `SmartMoneyEA\SmartMoneyEA.ex5`, símbolo del oro, timeframe **M1**. Para operar, `InpEnableTrading=true`.
 - **Validación de Liquidity con Python:** ejecuta el EA con `InpExportLiquidity=true` y después
-  `python -I Python/analysis/liquidity_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"`.
+  `python -I Python/validation/liquidity_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"`.
 - **Validación de Sweep con Python:** ejecuta el EA con `InpExportSweep=true` (exporta también las velas) y después
-  `python -I Python/analysis/sweep_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"`.
+  `python -I Python/validation/sweep_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"`.
 - **Validación de CHOCH con Python:** ejecuta el EA con `InpExportChoch=true` (exporta velas, eventos de estructura y CHOCH de los 6 timeframes) y después
-  `python -I Python/analysis/choch_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"`.
+  `python -I Python/validation/choch_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"`.
 - **Validación de Displacement con Python:** ejecuta el EA con `InpExportDisplacement=true` y después
-  `python -I Python/analysis/displacement_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"`.
+  `python -I Python/validation/displacement_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"`.
 - **Validación de FVG con Python:** ejecuta el EA con `InpExportFvg=true` y después
-  `python -I Python/analysis/fvg_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"`.
+  `python -I Python/validation/fvg_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"`.
 - **Validación de Mitigation y Engulfing M5 con Python:** ejecuta el EA con `InpExportConfirmation=true` y después
-  `python -I Python/analysis/confirmation_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"`.
+  `python -I Python/validation/confirmation_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"`.
 - **Validación de Entry y riesgo con Python:** ejecuta el EA con `InpExportEntry=true` (y `InpEnableTrading=true` para operar) y después
-  `python -I Python/analysis/entry_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"`.
+  `python -I Python/validation/entry_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"`.

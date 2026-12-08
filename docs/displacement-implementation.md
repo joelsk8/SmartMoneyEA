@@ -12,7 +12,7 @@ Cómo se implementan las reglas de `definitions.md` §6. Este documento **no def
 | `Include/SmartMoneyEA/Types.mqh` | `DisplacementEvent` |
 | `Experts/SmartMoneyEA.mq5` | Un `CDisplacementFeed` por timeframe (H4…M1), inputs `InpDispK_*`, `InpLogDisplacement`, `InpExportDisplacement` |
 | `Tests/TestDisplacementRules.mq5` + `DisplacementTestFramework.mqh` | Casos de especificación, referencia de fuerza bruta, robustez y capacidad |
-| `Python/analysis/displacement_oracle.py` | Oráculo independiente: §1 + §2 + §5 (vía `choch_oracle.py`) y §6 desde OHLC |
+| `Python/validation/displacement_oracle.py` | Oráculo independiente: §1 + §2 + §5 (vía `choch_oracle.py`) y §6 desde OHLC |
 
 Las fases §1–§5 no cambian: sus 42 exportaciones de v0.5.0 son idénticas byte a byte en v0.6.0.
 
@@ -50,7 +50,7 @@ Activa también la exportación del CHOCH (Python necesita `_struct_bars.csv` y 
 `bar_index` cuenta desde la primera vela de `_disp_bars.csv` (cebado incluido).
 
 ```
-python -I Python/analysis/displacement_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"
+python -I Python/validation/displacement_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"
 ```
 
 El oráculo:

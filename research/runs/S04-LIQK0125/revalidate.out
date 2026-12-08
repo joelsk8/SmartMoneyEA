@@ -1,0 +1,13 @@
+liquidity     OK  (9.9 s)
+sweep         OK  (14.1 s)
+choch         OK  (12.8 s)
+displacement  OK  (187.7 s)
+fvg           OK  (32.6 s)
+confirmation  OK  (507.3 s)
+entry         OK  (328.8 s)
+conciliación  OK  {'trades_net': 7452.38, 'balance_change': 7452.38, 'ok': True, 'report_net_profit': 7452.38}
+validation.json: OK -> C:\Users\usuario\Desktop\SmartMoneyEA\research\runs\S04-LIQK0125\validation.json
+ 
+{"run_id": "S04-LIQK0125", "metrics": {"n": 280, "net_r": 59.594733, "expectancy": 0.212838, "median_r": -1.0, "sd_r": 1.482602, "win_rate": 0.410714, "win_rate_wilson95": [0.354677, 0.469168], "profit_factor": 1.35428, "avg_win": 1.980944, "avg_loss": -1.019478, "payoff": 1.943097, "breakeven_win_rate": 0.339778, "t_stat": 2.402173, "expectancy_ci95": [0.039701, 0.387643], "ci_half_width": 0.173971, "profit_factor_ci95": [1.060226, 1.716077], "p_boot_le0": 0.008399, "max_dd_r": 11.851905, "recovery_factor_r": 5.028283, "max_win_streak": 5, "max_loss_streak": 8, "max_dd_pct": 11.06064, "dd_duration_days": 423.01875, "best_r": 2.089534, "worst_r": -1.793953, "top3_share_net": 0.10418, "top5pct_share_net": 0.474293, "duration_mean_h": 12.018413, "duration_median_h": 2.086111, "exposure_pct": 9.028885, "trades_per_month": 5.487913, "crossed_weekend_pct": 5.714286}, "preliminary_verdict": {"category": "PROMETEDOR", "note": "", "n": 280, "ci95": [0.039701, 0.387643], "ci_half_width": 0.173971, "p_null": null, "conditions": {"ci_lower_gt_0": true, "p_null_lt_0.05": false, "positive_with_2x_spread": true, "positive_without_top5pct": true, "no_month_over_40pct": true, "both_halves_positive": true, "t_positive_within_d_ci": null, "sensitivity_keeps_sign": null}}}
+ 
+S04-LIQK0125: validación OK

@@ -11,7 +11,7 @@ Cómo se implementan las reglas de `definitions.md` §3. Este documento **no def
 | `Include/SmartMoneyEA/Types.mqh` | `LiquiditySwing`, `LiquidityPool`, `LiquidityEvent`, `ENUM_LIQUIDITY_EVENT` |
 | `Experts/SmartMoneyEA.mq5` | Un `CLiquidityFeed` para H1, M30 y M15. Inputs, logs y resumen final |
 | `Tests/TestLiquidityRules.mq5` + `LiquidityTestFramework.mqh` | Casos de especificación con velas sintéticas |
-| `Python/analysis/liquidity_oracle.py` | Oráculo independiente: reproduce §1 + §3 desde OHLC y valida la exportación |
+| `Python/validation/liquidity_oracle.py` | Oráculo independiente: reproduce §1 + §3 desde OHLC y valida la exportación |
 
 Las Fases 1 y 2 no cambian: `MarketStructure.mqh`, `StructureEngine.mqh` y `StructureFeed.mqh` siguen intactos.
 
@@ -59,7 +59,7 @@ Las horas se escriben en epoch (segundos), los precios con los dígitos del sím
 Validación:
 
 ```
-python -I Python/analysis/liquidity_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"
+python -I Python/validation/liquidity_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"
 ```
 
 El oráculo vuelve a detectar los swings (§1) desde `_bars.csv`, reproduce la §3 y compara evento a evento. También compara el fin del calentamiento. Para excluir el calentamiento en un análisis: descartar los eventos con `confirmed_at < warmup_end`.

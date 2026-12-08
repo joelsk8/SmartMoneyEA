@@ -1,0 +1,31 @@
+block,item,count
+sweeps,evaluables (sin BEFORE_START),22082
+sweep_status,LINKED,14858
+sweep_status,INVALIDATED,5776
+sweep_status,CONSUMED_DEAD,1448
+stage,1 setup creado (CHOCH vinculado),8325
+stage,2 Displacement M1 ligado,4937
+stage,3 FVG candidato,4392
+stage,4 candidato mitigado,4016
+stage,5 disparo (Engulfing ordinal 1),893
+stage,6 pasa calentamiento y HTF,223
+stage,7 operación abierta,209
+stage,8 salida SL/TP,209
+no_entry_reason,NO_DISPLACEMENT,3388
+no_entry_reason,NO_ENGULFING,3083
+no_entry_reason,NO_FVG,545
+no_entry_reason,NOT_MITIGATED,376
+no_entry_reason,ENGULFING_BEFORE_LINK,40
+setup_end_reason,SUPERSEDED,6481
+setup_end_reason,SWEEP_INVALIDATED,951
+setup_end_reason,TRIGGERED,893
+signal_status,REJECTED_HTF,670
+signal_status,TRIGGERED,223
+htf_rejection,AGAINST_H4+H1,341
+htf_rejection,AGAINST_H1,177
+htf_rejection,AGAINST_H4,152
+exec_status,NOT_TRIGGERED,670
+exec_status,OPENED,209
+exec_status,POSITION_OPEN,14
+trade_exit,SL,124
+trade_exit,TP,85

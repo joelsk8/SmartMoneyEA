@@ -1,0 +1,13 @@
+{
+  "run_id": "S09-HTF-H4",
+  "classification": "VALID",
+  "superseded": false,
+  "baseline": false,
+  "validation": "OK",
+  "tester_health_ok": true,
+  "report": true,
+  "reason": "Revalidada con D-018 (reintento §14.3 K3, setup 7814): validación OK y reporte en reports/S09-HTF-H4.",
+  "next_action": "ninguna",
+  "audited_utc": "2026-12-08T22:13:59+00:00",
+  "audit_ref": "research/decisions.md D-018, D-019, D-020"
+}

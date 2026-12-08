@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                                    EntryFeed.mqh |
-//|                                               SmartMoneyEA v0.9.0 |
+//|                                               SmartMoneyEA v0.10.0|
 //|                                                                  |
 //|  Conecta las fases §1–§9 con Entry (§10–§14) para UN símbolo:     |
 //|  - recoge Sweeps (H1/M30/M15), CHOCH M1, FVG M1 y CHOCH H4/H1;    |
@@ -11,6 +11,9 @@
 //|  - registra y exporta setups, señales y operaciones.               |
 //|  Las reglas están en CSetupEngine (§10, §11) y EntryRisk (§12,    |
 //|  §13); aquí solo hay datos, orden, ejecución y registro (§14).     |
+//|  v0.10.0 (Research, solo observación): funnel por setup,          |
+//|  candidatos, operaciones virtuales en los dos modos de TP, precio  |
+//|  de mercado y ATR en cada señal, velas M1 con spread y metadatos.  |
 //+------------------------------------------------------------------+
 #ifndef SMARTMONEYEA_ENTRYFEED_MQH
 #define SMARTMONEYEA_ENTRYFEED_MQH
@@ -18,6 +21,7 @@
 #include <Trade\Trade.mqh>
 #include "ConfirmationFeed.mqh"
 #include "SweepFeed.mqh"
+#include "DisplacementFeed.mqh"
 #include "SetupEngine.mqh"
 #include "EntryRisk.mqh"
 
@@ -82,12 +86,30 @@ struct TradeRow
    long              nextLiqPoints;
    long              mfePoints;
    long              maePoints;
+   datetime          mfeTime;
+   datetime          maeTime;
    datetime          closeTime;
    double            exitPrice;
    string            exitReason;
    double            profit;
    double            commission;
    double            swap;
+  };
+
+//--- v0.10.0: operación virtual de una señal en un modo de TP (Research)
+struct ShadowRow
+  {
+   int               setupId;
+   datetime          signalTime;
+   ENUM_SIGNAL_STATUS sigStatus;
+   ENUM_EXEC_STATUS  exec;
+   ENUM_TP_MODE      mode;
+   ENUM_EXEC_STATUS  planStatus;        // EXEC_OPENED = plan válido
+   EntryQuote        quote;
+   EntryPlan         plan;
+   ENUM_TIMEFRAMES   tpLiqTf;
+   int               tpLiqUnit;
+   VirtualTrade      v;
   };
 
 class CEntryFeed : public CConfirmationBarListener
@@ -107,12 +129,14 @@ private:
    int               m_swCount;
    CChochEngine     *m_chM1;
    CFvgEngine       *m_fvM1;
+   CDisplacementEngine *m_dpM1;         // v0.10.0: solo observación
    CChochEngine     *m_chHtf[2];        // H4, H1
    long              m_seenSw[ENTRY_SWEEP_TF];
    datetime          m_lastSw[ENTRY_SWEEP_TF];
    long              m_seenCh, m_seenFv, m_seenHtf[2];
    datetime          m_lastCh, m_lastFv, m_lastHtf[2];
-   long              m_seenInv, m_seenLink;
+   long              m_seenInv, m_seenLink, m_seenMit, m_seenDp;
+   datetime          m_lastDp;
    int               m_seenSig;
    long              m_sourceResets;
    long              m_dataAlerts;
@@ -124,6 +148,8 @@ private:
    int               m_pChPos;
    FvgEvent          m_pFv[];
    int               m_pFvPos;
+   DisplacementEvent m_pDp[];
+   int               m_pDpPos;
 
    //--- ejecución y posición
    bool              m_hasPending;
@@ -136,7 +162,14 @@ private:
 
    bool              m_export;
    string            m_prefix;
-   int               m_fhSig, m_fhTrade;
+   int               m_fhSig, m_fhTrade, m_fhShadow;
+
+   //--- v0.10.0: Research
+   ShadowRow         m_shadow[];        // operaciones virtuales abiertas
+   long              m_shadowRows;
+   long              m_shadowClosed[VEXIT_END + 1];
+   string            m_runInfo;
+   double            m_initialBalance;
 
    long              ToPts(const double price) const { return((long)MathRound(price / m_point)); }
    double            Px(const long pts) const { return(NormalizeDouble(pts * m_point, m_digits)); }
@@ -155,6 +188,12 @@ private:
    bool              OppositeChochBetween(const int dir, const datetime from, const datetime to);
    bool              FvgInvalidatedBetween(const datetime bar3, const datetime from, const datetime to);
    void              OpenExport(void);
+   long              AtrPoints(const ENUM_TIMEFRAMES tf) const;
+   void              PlanFor(const SignalRow &row, const ENUM_TP_MODE mode, EntryPlan &plan, ENUM_TIMEFRAMES &liqTf, int &liqUnit) const;
+   void              CreateShadows(const SignalRow &row);
+   void              WriteShadow(const ShadowRow &sh);
+   void              UpdateShadows(void);
+   void              WriteMarket(void);
 
 public:
                      CEntryFeed(void);
@@ -163,6 +202,9 @@ public:
                           const string exportTag, CConfirmationFeed *cf);
    bool              AddSweepSource(CSweepFeed *sweep);
    bool              SetSources(CChochFeed *chochM1, CFvgFeed *fvgM1, CChochFeed *chochH4, CChochFeed *chochH1);
+   //--- v0.10.0: fuentes y datos solo de observación
+   bool              SetDisplacementSource(CDisplacementFeed *dispM1);
+   void              SetRunInfo(const string keyValueLines) { m_runInfo = keyValueLines; }
 
    //--- CConfirmationBarListener
    virtual datetime  CfGateLimit(void);
@@ -184,11 +226,13 @@ public:
 //+------------------------------------------------------------------+
 CEntryFeed::CEntryFeed(void)
    : m_symbol(""), m_digits(0), m_point(0.0), m_initialized(false), m_startTime(0), m_cf(NULL), m_swCount(0),
-     m_chM1(NULL), m_fvM1(NULL), m_seenCh(0), m_seenFv(0), m_lastCh(0), m_lastFv(0), m_seenInv(0), m_seenLink(0),
-     m_seenSig(0), m_sourceResets(0), m_dataAlerts(0), m_pSwPos(0), m_pChPos(0), m_pFvPos(0), m_hasPending(false),
-     m_hasTrade(false), m_trades(0), m_sumR(0.0), m_export(false), m_prefix(""), m_fhSig(INVALID_HANDLE),
-     m_fhTrade(INVALID_HANDLE)
+     m_chM1(NULL), m_fvM1(NULL), m_dpM1(NULL), m_seenCh(0), m_seenFv(0), m_lastCh(0), m_lastFv(0), m_seenInv(0),
+     m_seenLink(0), m_seenMit(0), m_seenDp(0), m_lastDp(0), m_seenSig(0), m_sourceResets(0), m_dataAlerts(0), m_pSwPos(0),
+     m_pChPos(0), m_pFvPos(0), m_pDpPos(0), m_hasPending(false), m_hasTrade(false), m_trades(0), m_sumR(0.0), m_export(false),
+     m_prefix(""), m_fhSig(INVALID_HANDLE), m_fhTrade(INVALID_HANDLE), m_fhShadow(INVALID_HANDLE), m_shadowRows(0),
+     m_runInfo(""), m_initialBalance(0.0)
   {
+   ArrayInitialize(m_shadowClosed, 0);
    for(int i = 0; i < ENTRY_SWEEP_TF; i++)
      {
       m_sw[i] = NULL;
@@ -207,6 +251,8 @@ CEntryFeed::~CEntryFeed(void)
       FileClose(m_fhSig);
    if(m_fhTrade != INVALID_HANDLE)
       FileClose(m_fhTrade);
+   if(m_fhShadow != INVALID_HANDLE)
+      FileClose(m_fhShadow);
   }
 
 bool CEntryFeed::Init(const string symbol, const int digits, const EntryConfig &cfg, const bool exportCsv,
@@ -228,6 +274,7 @@ bool CEntryFeed::Init(const string symbol, const int digits, const EntryConfig &
    m_cf = cf;
    m_cf.SetListener(GetPointer(this));
    m_startTime = TimeCurrent();
+   m_initialBalance = AccountInfoDouble(ACCOUNT_BALANCE);
    m_trade.SetExpertMagicNumber((ulong)cfg.magic);
    m_trade.SetDeviationInPoints((ulong)cfg.deviationPoints);
    m_trade.SetTypeFillingBySymbol(symbol);
@@ -276,6 +323,14 @@ bool CEntryFeed::SetSources(CChochFeed *chochM1, CFvgFeed *fvgM1, CChochFeed *ch
    m_fvM1     = fvgM1.Engine();
    m_chHtf[0] = chochH4.Engine();
    m_chHtf[1] = chochH1.Engine();
+   return(true);
+  }
+
+bool CEntryFeed::SetDisplacementSource(CDisplacementFeed *dispM1)
+  {
+   if(dispM1 == NULL || dispM1.Engine().Timeframe() != PERIOD_M1)
+      return(false);
+   m_dpM1 = dispM1.Engine();
    return(true);
   }
 
@@ -365,6 +420,27 @@ void CEntryFeed::Poll(void)
         }
       m_seenFv = total;
      }
+   if(m_dpM1 != NULL)
+     {
+      const long total = m_dpM1.TotalEvents();
+      if(total < m_seenDp)
+        {
+         m_sourceResets++;
+         m_seenDp = 0;
+        }
+      for(long q = m_seenDp; q < total; q++)
+        {
+         DisplacementEvent ev;
+         if(m_dpM1.GetEvent((int)(total - 1 - q), ev) && ev.confirmedAt >= m_lastDp)
+           {
+            const int n = ArraySize(m_pDp);
+            ArrayResize(m_pDp, n + 1, 256);
+            m_pDp[n] = ev;
+            m_lastDp = ev.confirmedAt;
+           }
+        }
+      m_seenDp = total;
+     }
    for(int h = 0; h < 2; h++)
      {
       if(m_chHtf[h] == NULL)
@@ -431,6 +507,11 @@ void CEntryFeed::IngestUpTo(const datetime t, const bool inclusive)
          best = m_pFv[m_pFvPos].confirmedAt;
          type = 2;
         }
+      if(m_pDpPos < ArraySize(m_pDp) && (type < 0 || m_pDp[m_pDpPos].confirmedAt < best))
+        {
+         best = m_pDp[m_pDpPos].confirmedAt;
+         type = 3;                                // observación: después de Sweeps, CHOCH y FVG del mismo instante
+        }
       if(type < 0 || (inclusive ? best > t : best >= t))
          break;
       bool ok = true;
@@ -438,8 +519,10 @@ void CEntryFeed::IngestUpTo(const datetime t, const bool inclusive)
          ok = m_eng.AddSweep(m_pSw[m_pSwPos++]);
       else if(type == 1)
          ok = m_eng.AddChoch(m_pCh[m_pChPos++]);
-      else
+      else if(type == 2)
          m_eng.AddFvg(m_pFv[m_pFvPos++]);
+      else
+         m_eng.ObserveDisplacement(m_pDp[m_pDpPos++]);
       if(!ok)
          m_dataAlerts++;
      }
@@ -460,6 +543,11 @@ void CEntryFeed::IngestUpTo(const datetime t, const bool inclusive)
       ArrayRemove(m_pFv, 0, m_pFvPos);
       m_pFvPos = 0;
      }
+   if(m_pDpPos > 1024)
+     {
+      ArrayRemove(m_pDp, 0, m_pDpPos);
+      m_pDpPos = 0;
+     }
   }
 
 void CEntryFeed::OnCfM1Bar(const MqlRates &bar, const datetime closeTime)
@@ -471,6 +559,14 @@ void CEntryFeed::OnCfM1Bar(const MqlRates &bar, const datetime closeTime)
       m_dataAlerts++;
    IngestUpTo(closeTime, true);
    CMitigationEngine *mit = m_cf.Mitigation();
+   //--- observación: mitigaciones de este cierre, antes que las invalidaciones del mismo cierre
+   const int nm = mit.MitigationCount();
+   for(; m_seenMit < nm; m_seenMit++)
+     {
+      MitigationEvent me;
+      if(mit.GetMitigation((int)m_seenMit, me))
+         m_eng.ObserveMitigation(me);
+     }
    const int ni = mit.InvalidationCount();
    for(; m_seenInv < ni; m_seenInv++)
      {
@@ -559,8 +655,128 @@ void CEntryFeed::HandleNewSignals(void)
          row.nextLiqTf     = lv[k].timeframe;
          row.nextLiqUnit   = lv[k].unitId;
         }
+      //--- v0.10.0: precio de mercado y plan también para las señales que no operan (solo registro y Research)
+      MqlTick tick;
+      if(row.sig.time >= m_startTime && SymbolInfoTick(m_symbol, tick) && tick.bid > 0.0 && tick.ask > 0.0)
+        {
+         row.quoted = true;
+         row.quote.bidPoints        = ToPts(tick.bid);
+         row.quote.askPoints        = ToPts(tick.ask);
+         row.quote.stopsLevelPoints = SymbolInfoInteger(m_symbol, SYMBOL_TRADE_STOPS_LEVEL);
+         PlanFor(row, m_cfg.tpMode, row.plan, row.tpLiqTf, row.tpLiqUnit);
+        }
       Execute(row);
+      if(row.quoted)
+         CreateShadows(row);
      }
+  }
+
+void CEntryFeed::PlanFor(const SignalRow &row, const ENUM_TP_MODE mode, EntryPlan &plan, ENUM_TIMEFRAMES &liqTf, int &liqUnit) const
+  {
+   EntryParams p;
+   p.direction     = row.sig.direction;
+   p.extremePoints = row.sig.extremePoints;
+   p.bufferPoints  = m_cfg.bufferPoints;
+   p.maxSlPoints   = m_cfg.maxSlPoints;
+   p.tpMode        = mode;
+   p.rr            = m_cfg.rr;
+   p.liqMinRR      = m_cfg.liqMinRR;
+   LiqLevel lv[];
+   LevelsAsOf(row.sig.direction, row.sig.time, lv);
+   PlanEntry(p, row.quote, lv, plan);
+   liqTf   = PERIOD_CURRENT;
+   liqUnit = 0;
+   if(plan.liqIndex >= 0)
+     {
+      liqTf   = lv[plan.liqIndex].timeframe;
+      liqUnit = lv[plan.liqIndex].unitId;
+     }
+  }
+
+//--- ATR(14) del timeframe en su última vela cerrada (media simple de las 14 TR), en puntos. Dato de contexto.
+long CEntryFeed::AtrPoints(const ENUM_TIMEFRAMES tf) const
+  {
+   MqlRates r[];
+   if(CopyRates(m_symbol, tf, 1, 15, r) != 15)
+      return(0);
+   double sum = 0.0;
+   for(int i = 1; i < 15; i++)
+      sum += MathMax(r[i].high, r[i - 1].close) - MathMin(r[i].low, r[i - 1].close);
+   return((long)MathRound(sum / 14.0 / m_point));
+  }
+
+//+------------------------------------------------------------------+
+//| Operaciones virtuales (v0.10.0, Research): cada señal con precio   |
+//| se sigue en los dos modos de TP de la §12, sin órdenes             |
+//+------------------------------------------------------------------+
+void CEntryFeed::CreateShadows(const SignalRow &row)
+  {
+   for(int m = 0; m < 2; m++)
+     {
+      ShadowRow sh;
+      ZeroMemory(sh);
+      sh.setupId    = row.sig.setupId;
+      sh.signalTime = row.sig.time;
+      sh.sigStatus  = row.sig.status;
+      sh.exec       = row.exec;
+      sh.mode       = (m == 0) ? TP_FIXED_RR : TP_NEXT_LIQUIDITY;
+      sh.quote      = row.quote;
+      PlanFor(row, sh.mode, sh.plan, sh.tpLiqTf, sh.tpLiqUnit);
+      sh.planStatus = sh.plan.status;
+      m_shadowRows++;
+      if(sh.planStatus != EXEC_OPENED)
+        {
+         WriteShadow(sh);
+         continue;
+        }
+      VirtualOpen(sh.v, sh.plan, row.sig.direction, TimeCurrent());
+      const int n = ArraySize(m_shadow);
+      ArrayResize(m_shadow, n + 1, 16);
+      m_shadow[n] = sh;
+     }
+  }
+
+void CEntryFeed::UpdateShadows(void)
+  {
+   if(ArraySize(m_shadow) == 0)
+      return;
+   MqlTick tick;
+   if(!SymbolInfoTick(m_symbol, tick) || tick.bid <= 0.0 || tick.ask <= 0.0)
+      return;
+   const long bid = ToPts(tick.bid), ask = ToPts(tick.ask);
+   const datetime t = TimeCurrent();
+   for(int i = ArraySize(m_shadow) - 1; i >= 0; i--)
+      if(VirtualUpdate(m_shadow[i].v, bid, ask, t))
+        {
+         m_shadowClosed[m_shadow[i].v.exitReason]++;
+         WriteShadow(m_shadow[i]);
+         ArrayRemove(m_shadow, i, 1);
+        }
+  }
+
+void CEntryFeed::WriteShadow(const ShadowRow &sh)
+  {
+   if(m_fhShadow == INVALID_HANDLE)
+      return;
+   string out = StringFormat("%d,%I64d,%s,%s,%s,%s,%I64d,%I64d,%I64d,%I64d,%I64d,%I64d,%I64d,%I64d,%s,%d,", sh.setupId,
+                             (long)sh.signalTime, SignalStatusToString(sh.sigStatus), ExecStatusToString(sh.exec),
+                             sh.mode == TP_FIXED_RR ? "FIXED_RR" : "NEXT_LIQUIDITY", ExecStatusToString(sh.planStatus),
+                             sh.quote.bidPoints, sh.quote.askPoints, sh.plan.spreadPoints, sh.plan.entryPoints, sh.plan.slPoints,
+                             sh.plan.tpPoints, sh.plan.slDistPoints, sh.plan.tpDistPoints,
+                             sh.plan.liqIndex >= 0 ? EnumToString(sh.tpLiqTf) : "", sh.tpLiqUnit);
+   if(sh.planStatus == EXEC_OPENED)
+     {
+      const VirtualTrade v = sh.v;
+      out += StringFormat("%I64d,%I64d,%I64d,%s,%.4f,%I64d,%I64d,%.4f,%.4f,%I64d,%I64d,%I64d\n", (long)v.openTime, (long)v.exitTime,
+                          v.exitPoints, VirtualExitToString(v.exitReason), VirtualR(v), v.mfePoints, v.maePoints,
+                          v.slDistPoints > 0 ? (double)v.mfePoints / v.slDistPoints : 0.0,
+                          v.slDistPoints > 0 ? (double)v.maePoints / v.slDistPoints : 0.0, (long)(v.mfeTime - v.openTime),
+                          (long)(v.maeTime - v.openTime), (long)(v.exitTime - v.openTime));
+     }
+   else
+      out += ",,,NONE,,,,,,,,\n";
+   FileWriteString(m_fhShadow, out);
+   FileFlush(m_fhShadow);
   }
 
 void CEntryFeed::Execute(SignalRow &row)
@@ -692,6 +908,8 @@ void CEntryFeed::TryOpen(SignalRow &row)
    m_tr.spreadPoints   = row.plan.spreadPoints;
    m_tr.fvgBar3Time    = row.sig.fvgBar3Time;
    m_tr.nextLiqPoints  = row.nextLiqPoints;
+   m_tr.mfeTime        = m_tr.openTime;
+   m_tr.maeTime        = m_tr.openTime;
    m_hasTrade = (ticket != 0);
    if(ticket == 0)
       m_dataAlerts++;
@@ -700,6 +918,9 @@ void CEntryFeed::TryOpen(SignalRow &row)
 void CEntryFeed::Finalize(SignalRow &row)
   {
    m_execCount[row.exec]++;
+   for(int i = 0; i < ArraySize(m_shadow); i++)          // operaciones virtuales creadas con la orden aún pendiente
+      if(m_shadow[i].setupId == row.sig.setupId)
+         m_shadow[i].exec = row.exec;
    if(m_cfg.log)
       PrintFormat("[ENTRY] setup %d %s %s -> %s %s | Sweep %s#%d extremo=%s | entrada=%s SL=%s TP=%s lote=%.2f",
                   row.sig.setupId, row.sig.direction > 0 ? "BUY" : "SELL", TimeToString(row.sig.time),
@@ -723,14 +944,19 @@ void CEntryFeed::Finalize(SignalRow &row)
    FileWriteString(m_fhSig, StringFormat("%I64d,%s,%d,", row.nextLiqPoints, row.nextLiqPoints > 0 ? EnumToString(row.nextLiqTf) : "",
                                          row.nextLiqUnit));
    if(row.quoted)
-      FileWriteString(m_fhSig, StringFormat("%I64d,%I64d,%I64d,%I64d,%I64d,%I64d,%I64d,%I64d,%I64d,%s,%d,%.2f,%.2f,%.6f,%.2f,%d,%I64u\n",
+      FileWriteString(m_fhSig, StringFormat("%I64d,%I64d,%I64d,%I64d,%I64d,%I64d,%I64d,%I64d,%I64d,%s,%d,%.2f,%.2f,%.6f,%.2f,%d,%I64u,",
                                             row.quote.bidPoints, row.quote.askPoints, row.plan.spreadPoints,
                                             row.quote.stopsLevelPoints, row.plan.entryPoints, row.plan.slPoints, row.plan.tpPoints,
                                             row.plan.slDistPoints, row.plan.tpDistPoints,
                                             row.plan.liqIndex >= 0 ? EnumToString(row.tpLiqTf) : "", row.tpLiqUnit, row.balance,
                                             row.riskMoney, row.lossPerLot, row.lots, row.capped ? 1 : 0, row.ticket));
    else
-      FileWriteString(m_fhSig, ",,,,,,,,,,,,,,,,\n");
+      FileWriteString(m_fhSig, ",,,,,,,,,,,,,,,,,");
+   //--- v0.10.0: contexto (ATR de la última vela cerrada en el momento de procesar la señal)
+   if(row.quoted)
+      FileWriteString(m_fhSig, StringFormat("%I64d,%I64d,%I64d\n", (long)row.processedAt, AtrPoints(PERIOD_H1), AtrPoints(PERIOD_M15)));
+   else
+      FileWriteString(m_fhSig, ",,\n");
    FileFlush(m_fhSig);
   }
 
@@ -741,6 +967,7 @@ void CEntryFeed::Manage(void)
   {
    if(!m_initialized)
       return;
+   UpdateShadows();
    if(m_hasPending)
      {
       if(TimeCurrent() - m_pending.sig.time > m_cfg.maxDelaySeconds)
@@ -767,8 +994,16 @@ void CEntryFeed::Manage(void)
       if(SymbolInfoTick(m_symbol, tick))
         {
          const long fav = (m_tr.direction > 0) ? ToPts(tick.bid) - ToPts(m_tr.entryPrice) : ToPts(m_tr.entryPrice) - ToPts(tick.ask);
-         m_tr.mfePoints = MathMax(m_tr.mfePoints, fav);
-         m_tr.maePoints = MathMax(m_tr.maePoints, -fav);
+         if(fav > m_tr.mfePoints)
+           {
+            m_tr.mfePoints = fav;
+            m_tr.mfeTime   = TimeCurrent();
+           }
+         if(-fav > m_tr.maePoints)
+           {
+            m_tr.maePoints = -fav;
+            m_tr.maeTime   = TimeCurrent();
+           }
         }
       return;
      }
@@ -807,8 +1042,16 @@ void CEntryFeed::CloseTrade(void)
    else
      {
       const long fav = m_tr.direction * (ToPts(m_tr.exitPrice) - ToPts(m_tr.entryPrice));
-      m_tr.mfePoints = MathMax(m_tr.mfePoints, fav);
-      m_tr.maePoints = MathMax(m_tr.maePoints, -fav);
+      if(fav > m_tr.mfePoints)
+        {
+         m_tr.mfePoints = fav;
+         m_tr.mfeTime   = m_tr.closeTime;
+        }
+      if(-fav > m_tr.maePoints)
+        {
+         m_tr.maePoints = -fav;
+         m_tr.maeTime   = m_tr.closeTime;
+        }
      }
    WriteTrade(m_tr);
   }
@@ -867,7 +1110,7 @@ void CEntryFeed::WriteTrade(const TradeRow &t)
    const long nextR100 = (t.nextLiqPoints > 0 && t.slDistPoints > 0)
                          ? (long)MathRound(100.0 * t.direction * (t.nextLiqPoints - ToPts(t.entryPrice)) / t.slDistPoints) : 0;
    FileWriteString(m_fhTrade, StringFormat("%d,%I64u,%d,%s,%I64d,%I64d,%I64d,%s,%s,%s,%I64d,%.2f,%.2f,%.2f,%.6f,%I64d,%I64d,%s,%s,"
-                                           "%.2f,%.2f,%.2f,%.4f,%.4f,%.4f,%.4f,%I64d,%d,%d,%d,%.2f\n",
+                                           "%.2f,%.2f,%.2f,%.4f,%.4f,%.4f,%.4f,%I64d,%d,%d,%d,%.2f,%I64d,%I64d,%I64d,%I64d\n",
                                            t.setupId, t.ticket, t.direction, t.status, (long)t.signalTime, (long)t.openTime,
                                            t.entryReqPoints, DoubleToString(t.entryPrice, m_digits),
                                            DoubleToString(t.slPrice, m_digits), DoubleToString(t.tpPrice, m_digits),
@@ -879,7 +1122,9 @@ void CEntryFeed::WriteTrade(const TradeRow &t)
                                            (long)(t.closeTime - t.openTime), weekend ? 1 : 0,
                                            OppositeChochBetween(t.direction, t.openTime, t.closeTime) ? 1 : 0,
                                            FvgInvalidatedBetween(t.fvgBar3Time, t.openTime, t.closeTime) ? 1 : 0,
-                                           nextR100 / 100.0));
+                                           nextR100 / 100.0, t.mfePoints, t.maePoints,
+                                           (long)(t.mfeTime > 0 ? t.mfeTime - t.openTime : 0),
+                                           (long)(t.maeTime > 0 ? t.maeTime - t.openTime : 0)));
    FileFlush(m_fhTrade);
   }
 
@@ -893,7 +1138,8 @@ void CEntryFeed::OpenExport(void)
    const int flags = FILE_WRITE | FILE_TXT | FILE_ANSI | FILE_COMMON;
    m_fhSig   = FileOpen(m_prefix + "_signals.csv", flags);
    m_fhTrade = FileOpen(m_prefix + "_trades.csv", flags);
-   if(m_fhSig == INVALID_HANDLE || m_fhTrade == INVALID_HANDLE)
+   m_fhShadow = FileOpen(m_prefix + "_shadow.csv", flags);
+   if(m_fhSig == INVALID_HANDLE || m_fhTrade == INVALID_HANDLE || m_fhShadow == INVALID_HANDLE)
      {
       PrintFormat("CEntryFeed - no se pudo abrir la exportación %s (err %d)", m_prefix, GetLastError());
       m_export = false;
@@ -904,11 +1150,16 @@ void CEntryFeed::OpenExport(void)
                    "choch_confirmed_at,sweep_count,ref_sweep_seq,sweep_timeframe,sweep_unit_id,sweep_bar_time,sweep_confirmed_at,"
                    "extreme_points,htf_h4,htf_h1,in_warmup,next_liq_points,next_liq_timeframe,next_liq_unit_id,bid_points,"
                    "ask_points,spread_points,stops_level_points,entry_points,sl_points,tp_points,sl_dist_points,tp_dist_points,"
-                   "tp_liq_timeframe,tp_liq_unit_id,balance,risk_money,loss_per_lot,lots,lot_capped,ticket\n");
+                   "tp_liq_timeframe,tp_liq_unit_id,balance,risk_money,loss_per_lot,lots,lot_capped,ticket,quote_time,atr_h1_points,"
+                   "atr_m15_points\n");
    FileWriteString(m_fhTrade, "setup_id,ticket,direction,status,signal_time,open_time,entry_req_points,entry_price,sl_price,tp_price,"
                    "sl_dist_points,lots,balance,risk_money,loss_per_lot,spread_points,close_time,exit_price,exit_reason,profit,"
                    "commission,swap,r_price,r_money,mfe_r,mae_r,duration_seconds,crossed_weekend,opposite_choch_m1,"
-                   "fvg_invalidated,next_liq_r\n");
+                   "fvg_invalidated,next_liq_r,mfe_points,mae_points,time_to_mfe_seconds,time_to_mae_seconds\n");
+   FileWriteString(m_fhShadow, "setup_id,signal_time,signal_status,exec_status,tp_mode,plan_status,bid_points,ask_points,spread_points,"
+                   "entry_points,sl_points,tp_points,sl_dist_points,tp_dist_points,tp_liq_timeframe,tp_liq_unit_id,open_time,"
+                   "exit_time,exit_points,exit_reason,r,mfe_points,mae_points,mfe_r,mae_r,time_to_mfe_seconds,time_to_mae_seconds,"
+                   "duration_seconds\n");
   }
 
 void CEntryFeed::Finish(void)
@@ -939,13 +1190,28 @@ void CEntryFeed::Finish(void)
       else
          CloseTrade();
      }
+   //--- operaciones virtuales abiertas al terminar: censuradas al precio actual
+     {
+      MqlTick tick;
+      const bool ok = SymbolInfoTick(m_symbol, tick);
+      for(int i = 0; i < ArraySize(m_shadow); i++)
+        {
+         VirtualClose(m_shadow[i].v, ok ? ToPts(tick.bid) : m_shadow[i].v.entryPoints, ok ? ToPts(tick.ask) : m_shadow[i].v.entryPoints,
+                      TimeCurrent());
+         m_shadowClosed[VEXIT_END]++;
+         WriteShadow(m_shadow[i]);
+        }
+      ArrayFree(m_shadow);
+     }
    if(!m_export)
       return;
    if(m_fhSig != INVALID_HANDLE)
       FileClose(m_fhSig);
    if(m_fhTrade != INVALID_HANDLE)
       FileClose(m_fhTrade);
-   m_fhSig = m_fhTrade = INVALID_HANDLE;
+   if(m_fhShadow != INVALID_HANDLE)
+      FileClose(m_fhShadow);
+   m_fhSig = m_fhTrade = m_fhShadow = INVALID_HANDLE;
    const int flags = FILE_WRITE | FILE_TXT | FILE_ANSI | FILE_COMMON;
 
    int h = FileOpen(m_prefix + "_entry_sweeps.csv", flags);
@@ -976,7 +1242,7 @@ void CEntryFeed::Finish(void)
      {
       FileWriteString(h, "id,direction,choch_bar_time,choch_confirmed_at,choch_level,choch_in_warmup,htf_h4_at_choch,htf_h1_at_choch,"
                       "linked_at,sweep_count,ref_sweep_seq,ref_timeframe,ref_extreme_points,candidates,candidates_invalidated,"
-                      "candidates_spent,end_reason,end_time\n");
+                      "candidates_spent,end_reason,end_time,disp_seen,fvg_linked_seen,candidates_mitigated,max_stage,no_entry_reason\n");
       for(int i = 0; i < m_eng.SetupCount(); i++)
         {
          SetupRecord r;
@@ -985,16 +1251,35 @@ void CEntryFeed::Finish(void)
             continue;                                   // solo los CHOCH vinculados a un Sweep son setups
          linked++;
          ends[r.endReason]++;
-         FileWriteString(h, StringFormat("%d,%d,%I64d,%I64d,%s,%d,%d,%d,%I64d,%d,%d,%s,%I64d,%d,%d,%d,%s,%I64d\n", r.id,
+         FileWriteString(h, StringFormat("%d,%d,%I64d,%I64d,%s,%d,%d,%d,%I64d,%d,%d,%s,%I64d,%d,%d,%d,%s,%I64d,%d,%d,%d,%d,%s\n", r.id,
                                          r.direction, (long)r.chochBarTime, (long)r.chochConfirmedAt,
                                          DoubleToString(r.chochLevel, m_digits), r.chochInWarmup ? 1 : 0, r.htfH4AtChoch,
                                          r.htfH1AtChoch, (long)r.linkedAt, r.sweepCount, r.refSweepSeq,
                                          EnumToString(r.refTimeframe), r.refExtremePoints, r.candidates,
                                          r.candidatesInvalidated, r.candidatesSpent, SetupEndToString(r.endReason),
-                                         (long)r.endTime));
+                                         (long)r.endTime, r.dispSeen, r.fvgLinkedSeen, r.candidatesMitigated, SetupMaxStage(r),
+                                         SetupNoEntryReason(r)));
         }
       FileClose(h);
      }
+   //--- v0.10.0: candidatos (todos los setups; los vinculados están en _setups.csv)
+   h = FileOpen(m_prefix + "_setup_candidates.csv", flags);
+   if(h != INVALID_HANDLE)
+     {
+      FileWriteString(h, "setup_id,fvg_bar3_time,fvg_confirmed_at,top_points,bottom_points,in_warmup,mitigation_id,mitigated_at,"
+                      "ordinal1_at,status,status_time\n");
+      for(int i = 0; i < m_eng.CandidateLogCount(); i++)
+        {
+         CandidateLog c;
+         m_eng.GetCandidateLog(i, c);
+         FileWriteString(h, StringFormat("%d,%I64d,%I64d,%I64d,%I64d,%d,%I64d,%I64d,%I64d,%s,%I64d\n", c.setupId, (long)c.bar3Time,
+                                         (long)c.confirmedAt, c.topPoints, c.bottomPoints, c.inWarmup ? 1 : 0, c.mitigationId,
+                                         (long)c.mitigatedAt, (long)c.ordinal1At, CandidateStatusToString(c.status),
+                                         (long)c.statusTime));
+        }
+      FileClose(h);
+     }
+   WriteMarket();
    h = FileOpen(m_prefix + "_entry_meta.csv", flags);
    if(h == INVALID_HANDLE)
       return;
@@ -1023,6 +1308,51 @@ void CEntryFeed::Finish(void)
       FileWriteString(h, StringFormat("exec_%s,%I64d\n", ExecStatusToString((ENUM_EXEC_STATUS)s), m_execCount[s]));
    FileWriteString(h, StringFormat("trades_closed,%d\nsum_r,%.4f\nanomalies,%I64d\ndata_alerts,%I64d\nsource_resets,%I64d\n",
                                    m_trades, m_sumR, m_eng.Anomalies(), m_dataAlerts, m_sourceResets));
+   //--- v0.10.0: Research
+   FileWriteString(h, StringFormat("end_time,%I64d\nm1_warmup_end,%I64d\nh4_warmup_end,%I64d\nh1_warmup_end,%I64d\n"
+                                   "candidates_logged,%d\nshadow_rows,%I64d\nshadow_sl,%I64d\nshadow_tp,%I64d\nshadow_end,%I64d\n",
+                                   (long)TimeCurrent(), m_chM1 != NULL ? (long)m_chM1.WarmupEndTime() : 0,
+                                   m_chHtf[0] != NULL ? (long)m_chHtf[0].WarmupEndTime() : 0,
+                                   m_chHtf[1] != NULL ? (long)m_chHtf[1].WarmupEndTime() : 0, m_eng.CandidateLogCount(),
+                                   m_shadowRows, m_shadowClosed[VEXIT_SL], m_shadowClosed[VEXIT_TP], m_shadowClosed[VEXIT_END]));
+   FileWriteString(h, StringFormat("tester,%d\naccount_server,%s\naccount_company,%s\naccount_currency,%s\naccount_leverage,%I64d\n"
+                                   "account_trade_mode,%I64d\ninitial_balance,%.2f\nfinal_balance,%.2f\n",
+                                   (int)MQLInfoInteger(MQL_TESTER), AccountInfoString(ACCOUNT_SERVER),
+                                   AccountInfoString(ACCOUNT_COMPANY), AccountInfoString(ACCOUNT_CURRENCY),
+                                   AccountInfoInteger(ACCOUNT_LEVERAGE), AccountInfoInteger(ACCOUNT_TRADE_MODE), m_initialBalance,
+                                   AccountInfoDouble(ACCOUNT_BALANCE)));
+   FileWriteString(h, StringFormat("swap_long,%.17g\nswap_short,%.17g\nswap_mode,%I64d\nswap_rollover3days,%I64d\ncalc_mode,%I64d\n"
+                                   "stops_level,%I64d\nfreeze_level,%I64d\nspread_float,%I64d\nspread_current,%I64d\n"
+                                   "margin_initial,%.17g\nfilling_mode,%I64d\n",
+                                   SymbolInfoDouble(m_symbol, SYMBOL_SWAP_LONG), SymbolInfoDouble(m_symbol, SYMBOL_SWAP_SHORT),
+                                   SymbolInfoInteger(m_symbol, SYMBOL_SWAP_MODE), SymbolInfoInteger(m_symbol, SYMBOL_SWAP_ROLLOVER3DAYS),
+                                   SymbolInfoInteger(m_symbol, SYMBOL_TRADE_CALC_MODE), SymbolInfoInteger(m_symbol, SYMBOL_TRADE_STOPS_LEVEL),
+                                   SymbolInfoInteger(m_symbol, SYMBOL_TRADE_FREEZE_LEVEL), SymbolInfoInteger(m_symbol, SYMBOL_SPREAD_FLOAT),
+                                   SymbolInfoInteger(m_symbol, SYMBOL_SPREAD), SymbolInfoDouble(m_symbol, SYMBOL_MARGIN_INITIAL),
+                                   SymbolInfoInteger(m_symbol, SYMBOL_FILLING_MODE)));
+   FileWriteString(h, m_runInfo);
+   FileClose(h);
+  }
+
+//--- v0.10.0: velas M1 con spread y volumen desde el arranque (calidad de datos, costes y modelo nulo de Research)
+void CEntryFeed::WriteMarket(void)
+  {
+   const int h = FileOpen(m_prefix + "_m1_market.csv", FILE_WRITE | FILE_TXT | FILE_ANSI | FILE_COMMON);
+   if(h == INVALID_HANDLE)
+      return;
+   FileWriteString(h, "time,open,high,low,close,spread,tick_volume\n");
+   const datetime end = TimeCurrent();
+   for(datetime from = m_startTime - m_startTime % 60; from < end; from += 30 * 86400)
+     {
+      const datetime to = (datetime)MathMin((long)end - 1, (long)from + 30 * 86400 - 1);
+      MqlRates r[];
+      const int n = CopyRates(m_symbol, PERIOD_M1, from, to, r);
+      for(int i = 0; i < n; i++)
+         if(r[i].time >= from && r[i].time <= to && r[i].time + 60 <= end)
+            FileWriteString(h, StringFormat("%I64d,%s,%s,%s,%s,%d,%I64d\n", (long)r[i].time, DoubleToString(r[i].open, m_digits),
+                                            DoubleToString(r[i].high, m_digits), DoubleToString(r[i].low, m_digits),
+                                            DoubleToString(r[i].close, m_digits), r[i].spread, r[i].tick_volume));
+     }
    FileClose(h);
   }
 

@@ -1,0 +1,13 @@
+liquidity     OK  (reutilizado de B-D: entradas idénticas)
+sweep         OK  (reutilizado de B-D: entradas idénticas)
+choch         OK  (reutilizado de B-D: entradas idénticas)
+displacement  OK  (reutilizado de B-D: entradas idénticas)
+fvg           OK  (reutilizado de B-D: entradas idénticas)
+confirmation  OK  (reutilizado de B-D: entradas idénticas)
+entry         OK  (352.2 s)
+conciliación  OK  {'trades_net': 8750.9, 'balance_change': 8750.9, 'ok': True, 'report_net_profit': 8750.9}
+validation.json: OK -> C:\Users\usuario\Desktop\SmartMoneyEA\research\runs\S13-TPRR25\validation.json
+ 
+{"run_id": "S13-TPRR25", "metrics": {"n": 278, "net_r": 68.82557, "expectancy": 0.247574, "median_r": -1.0, "sd_r": 1.682624, "win_rate": 0.363309, "win_rate_wilson95": [0.308992, 0.421353], "profit_factor": 1.381913, "avg_win": 2.465727, "avg_loss": -1.018152, "payoff": 2.421768, "breakeven_win_rate": 0.292247, "t_stat": 2.453241, "expectancy_ci95": [0.053773, 0.443429], "ci_half_width": 0.194828, "profit_factor_ci95": [1.07624, 1.753626], "p_boot_le0": 0.005899, "max_dd_r": 15.667055, "recovery_factor_r": 4.393012, "max_win_streak": 5, "max_loss_streak": 8, "max_dd_pct": 14.541944, "dd_duration_days": 336.134722, "best_r": 2.635779, "worst_r": -1.793953, "top3_share_net": 0.112997, "top5pct_share_net": 0.5143, "duration_mean_h": 14.386651, "duration_median_h": 2.675, "exposure_pct": 10.730833, "trades_per_month": 5.448713, "crossed_weekend_pct": 6.834532}, "preliminary_verdict": {"category": "PROMETEDOR", "note": "", "n": 278, "ci95": [0.053773, 0.443429], "ci_half_width": 0.194828, "p_null": null, "conditions": {"ci_lower_gt_0": true, "p_null_lt_0.05": false, "positive_with_2x_spread": true, "positive_without_top5pct": true, "no_month_over_40pct": true, "both_halves_positive": true, "t_positive_within_d_ci": null, "sensitivity_keeps_sign": null}}}
+ 
+S13-TPRR25: validación OK

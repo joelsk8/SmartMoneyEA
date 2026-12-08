@@ -12,7 +12,7 @@ Cómo se implementan las reglas de `definitions.md` §5. Este documento **no def
 | `Include/SmartMoneyEA/Types.mqh` | `ChochEvent` |
 | `Experts/SmartMoneyEA.mq5` | Un `CChochFeed` para cada `CStructureFeed` (H4, H1, M30, M15, M5, M1). Inputs de depuración, logs y resumen final |
 | `Tests/TestChochRules.mq5` + `ChochTestFramework.mqh` | Casos de especificación por la cadena real §2 → §5, invariantes, robustez y capacidad |
-| `Python/analysis/choch_oracle.py` | Oráculo independiente: reproduce §1 + §2 + §5 desde OHLC y valida la exportación |
+| `Python/validation/choch_oracle.py` | Oráculo independiente: reproduce §1 + §2 + §5 desde OHLC y valida la exportación |
 
 `MarketStructure.mqh` y `StructureEngine.mqh` no cambian. La exportación de Liquidity y Sweep de v0.5.0 es idéntica byte a byte a la de v0.4.0, y el número de eventos de estructura (4 622) no cambia.
 
@@ -54,7 +54,7 @@ Archivos en `%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA\`, prefijo 
 Validación:
 
 ```
-python -I Python/analysis/choch_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"
+python -I Python/validation/choch_oracle.py "%APPDATA%\MetaQuotes\Terminal\Common\Files\SmartMoneyEA"
 ```
 
 El oráculo vuelve a detectar los swings (§1) desde `_struct_bars.csv` y reproduce la §2 desde la primera vela entregada. Compara uno a uno:

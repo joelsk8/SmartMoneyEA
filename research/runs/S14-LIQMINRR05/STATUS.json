@@ -1,0 +1,13 @@
+{
+  "run_id": "S14-LIQMINRR05",
+  "classification": "VALID",
+  "superseded": false,
+  "baseline": false,
+  "validation": "OK",
+  "tester_health_ok": true,
+  "report": true,
+  "reason": "Validación OK y reporte en reports/S14-LIQMINRR05",
+  "next_action": "ninguna",
+  "audited_utc": "2026-12-08T06:39:32+00:00",
+  "audit_ref": "research/decisions.md D-012, D-017"
+}
