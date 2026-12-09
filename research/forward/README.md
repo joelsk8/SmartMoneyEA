@@ -1,7 +1,7 @@
 # Forward test en SIGNAL_ONLY (D-19)
 
 Único test realmente fuera de muestra para cualquier hipótesis nacida tras mirar D o noviembre de 2026.
-Empieza no antes del lunes **2026-12-14** (`PROTOCOL.md`) y queda **separado estadísticamente** del histórico (D, T y noviembre): nunca se mezcla
+Puede empezar **en cualquier momento**: el primer arranque válido fija el inicio real por su prefijo (`PROTOCOL.md` §2) y queda **separado estadísticamente** del histórico (D, T y noviembre): nunca se mezcla
 con ellos.
 
 ## Puesta en marcha (cuenta demo de Pepperstone, sin operaciones reales)

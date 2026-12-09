@@ -1,6 +1,6 @@
-# Protocolo pre-registrado del forward SIGNAL_ONLY (D-19, D-026)
+# Protocolo pre-registrado del forward SIGNAL_ONLY (D-19, D-026, D-027)
 
-Escrito el 2026-12-09, **antes** del primer arranque, con D cerrado (`08c350d`), T sellado y FINAL = ROBUSTO (`f51878d`) y
+Escrito el 2026-12-09, **antes** del primer arranque (inicio corregido en D-027, también antes del primer arranque), con D cerrado (`08c350d`), T sellado y FINAL = ROBUSTO (`f51878d`) y
 B-NOV registrado como diagnóstico (`4a4cb79`). Nada de lo que sigue cambia una regla de `docs/definitions.md` §1–§14.
 
 ## 1. Objeto
@@ -8,9 +8,16 @@ Comprobar fuera de muestra, en tiempo real, que la expectancy de la estrategia c
 Es el único test válido para cualquier hipótesis de `hypotheses.md`. No se optimiza nada.
 
 ## 2. Inicio y duración
-- **Inicio:** primer arranque **no antes del lunes 2026-12-14, 01:00 (hora del servidor)**, en una cuenta demo de Pepperstone
-  Standard con **10 000 USD y 1:200** (como el baseline: margen y lote mínimo no deben filtrar señales distintas a D).
-  La fecha efectiva es la del prefijo del primer arranque (`FWD_<AAAAMMDD_HHMM>`).
+- **Inicio: en cualquier momento.** La estrategia busca oportunidades de forma continua y no tiene ninguna regla de día u
+  hora de comienzo, así que el forward no impone una fecha mínima. El **inicio real del forward es el primer arranque
+  válido** (§7), identificado por su prefijo `FWD_<AAAAMMDD_HHMM>`: hora del servidor del último tick conocido al cargar
+  el EA. Si se carga con el mercado cerrado, el prefijo lleva la hora del último tick y los datos empiezan con el tick
+  siguiente; el prefijo sigue siendo único.
+- **Identificación inequívoca:** el primer arranque válido es el de prefijo más antiguo entre los arranques que pasan la §7.
+  Su prefijo, el instante de su primera señal registrada y el SHA-256 de sus archivos (`collect.json`) se anotan en
+  `research/decisions.md` en la primera revisión semanal. Un arranque que no pasa la §7 no cuenta y no fija el inicio.
+- **Cuenta:** demo de Pepperstone Standard con **10 000 USD y 1:200** (como el baseline: margen y lote mínimo no deben
+  filtrar señales distintas a D).
 - Sin fecha de fin: se evalúa en los puntos de la §6.
 
 ## 3. Separación respecto a D, T y B-NOV
@@ -55,7 +62,7 @@ Es el único test válido para cualquier hipótesis de `hypotheses.md`. No se op
 - Primer mes: revisión operativa semanal (archivos completos, cierres limpios, `trading=0`, cero posiciones con magic
   20261205). Sin métricas.
 - Reportes mensuales `python -m research.forward analyze`: descriptivos mientras n < 35.
-- Evaluación formal: el primer cierre de mes con n ≥ 35 (estimado ~julio de 2027 a ~5 operaciones/mes).
+- Evaluación formal: el primer cierre de mes con n ≥ 35 (estimado unos 7 meses después del inicio, a ~5 operaciones/mes).
 
 ## 7. Validez de los datos
 - Solo cuentan los arranques **cerrados limpiamente** (con `_entry_meta.csv`) y con **validación capa 1 OK**
