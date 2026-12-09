@@ -1,0 +1,51 @@
+{
+  "run_id": "B-T",
+  "label": "B-T — holdout limpio, sellado, una sola vez tras cerrar D",
+  "prefix": "B-T_XAUUSD",
+  "ea_version": "0.10.0",
+  "model": 1,
+  "period": {
+    "from": "2026.01.01",
+    "to_tester": "2026.11.01",
+    "end_exclusive": "2026-11-01"
+  },
+  "evaluable_start_server": "2026-01-02 01:00",
+  "period_end_exclusive_server": "2026-11-01 00:00",
+  "censored_trades": 0,
+  "months_excluded_coverage": [],
+  "validation": "OK",
+  "commission": {
+    "n": 49,
+    "commission_total": 0.0,
+    "commission_nonzero_trades": 0,
+    "commission_per_lot_roundturn_median": 0.0,
+    "swap_total": -7.4,
+    "swap_nonzero_trades": 11,
+    "swap_long_points": "-77.040000000000006",
+    "swap_short_points": "27.699999999999999",
+    "account_server": "PepperstoneBS-MT5-Live01",
+    "account_company": "Pepperstone Markets Limited",
+    "leverage": "200"
+  },
+  "generated_utc": "2026-12-09T00:54:07+00:00",
+  "sealed": true,
+  "metrics": {
+    "n": 49,
+    "net_r": 4.905769,
+    "expectancy": 0.100118,
+    "expectancy_ci95": [
+      -0.269675,
+      0.527383
+    ],
+    "ci_half_width": 0.398529,
+    "win_rate": 0.367347,
+    "win_rate_wilson95": [
+      0.246652,
+      0.507329
+    ],
+    "profit_factor": 1.158193,
+    "max_dd_r": 7.00768,
+    "max_dd_pct": 5.497281,
+    "p_boot_le0": 0.333867
+  }
+}

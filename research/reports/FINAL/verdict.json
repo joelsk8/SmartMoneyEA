@@ -1,0 +1,52 @@
+{
+  "generated_utc": "2026-12-09T00:54:34+00:00",
+  "verdict": {
+    "category": "ROBUSTO",
+    "note": "",
+    "n": 281,
+    "ci95": [
+      0.036325,
+      0.38253
+    ],
+    "ci_half_width": 0.173103,
+    "p_null": 0.008991,
+    "conditions": {
+      "ci_lower_gt_0": true,
+      "p_null_lt_0.05": true,
+      "positive_with_2x_spread": true,
+      "positive_without_top5pct": true,
+      "no_month_over_40pct": true,
+      "both_halves_positive": true,
+      "t_positive_within_d_ci": true,
+      "sensitivity_keeps_sign": true
+    }
+  },
+  "t_metrics": {
+    "n": 49,
+    "net_r": 4.905769,
+    "expectancy": 0.100118,
+    "expectancy_ci95": [
+      -0.269675,
+      0.527383
+    ],
+    "ci_half_width": 0.398529,
+    "win_rate": 0.367347,
+    "win_rate_wilson95": [
+      0.246652,
+      0.507329
+    ],
+    "profit_factor": 1.158193,
+    "max_dd_r": 7.00768,
+    "max_dd_pct": 5.497281,
+    "p_boot_le0": 0.333867
+  },
+  "t_check": {
+    "t_expectancy": 0.100118,
+    "d_ci95": [
+      0.036325,
+      0.38253
+    ],
+    "ok": true
+  },
+  "d_closed_sha256": "5f23a72c1748b6737c2edfd6a2e402d806939dc26f917121cbff138f363909be"
+}

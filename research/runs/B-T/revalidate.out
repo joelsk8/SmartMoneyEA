@@ -1,0 +1,13 @@
+liquidity     OK  (1.1 s)
+sweep         OK  (2.3 s)
+choch         OK  (2.5 s)
+displacement  OK  (11.0 s)
+fvg           OK  (6.1 s)
+confirmation  OK  (26.2 s)
+entry         OK  (12.5 s)
+conciliación  OK  {'trades_net': 569.4, 'balance_change': 569.4, 'ok': True, 'report_net_profit': 569.4}
+validation.json: OK -> C:\Users\usuario\Desktop\SmartMoneyEA\research\runs\B-T\validation.json
+ 
+{"run_id": "B-T", "metrics": {"n": 49, "net_r": 4.905769, "expectancy": 0.100118, "expectancy_ci95": [-0.269675, 0.527383], "ci_half_width": 0.398529, "win_rate": 0.367347, "win_rate_wilson95": [0.246652, 0.507329], "profit_factor": 1.158193, "max_dd_r": 7.00768, "max_dd_pct": 5.497281, "p_boot_le0": 0.333867}}
+ 
+B-T: validación OK

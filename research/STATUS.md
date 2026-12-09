@@ -1,6 +1,6 @@
 # Estado de Research & Validation (v0.10.0) — 2026-12-08 (actualizado tras D-018–D-020)
 
-Fuente de verdad por ejecución: `runs/run_status.csv` (y `STATUS.json` en cada carpeta). Decisiones D-012…D-023.
+Fuente de verdad por ejecución: `runs/run_status.csv` (y `STATUS.json` en cada carpeta). Decisiones D-012…D-024.
 Nada está commiteado (HEAD = `7f52232`, v0.9.0).
 
 ## D: CERRADO formalmente (2026-12-08T22:34:44+00:00)
@@ -19,6 +19,16 @@ Nada está commiteado (HEAD = `7f52232`, v0.9.0).
 sin el 5 % mejor, ningún mes > 40 %, ambas mitades positivas, la sensibilidad mantiene el signo). La condición de T
 (positivo y dentro del IC de D) se evalúa una sola vez en `reports/FINAL/`; solo con ella podría pasar a ROBUSTO.
 
+## T (holdout 2026-01-01 → 2026-10-31): ejecutado una sola vez y sellado
+Abierto el 2026-12-09T00:52:23Z desde el commit `08c350d` (`holdout_log.md`), con `run_batch.py --runs B-T`: modelo 1,
+1:200, baseline congelado. Tester sano, validación capa 1 OK (7 oráculos y conciliación), cobertura completa (ningún mes
+excluido, 0 operaciones censuradas). Reporte sellado (solo métricas pre-registradas) en `reports/B-T/`:
+n=49, E=+0,100 R, IC95 [−0,270; 0,527], PF 1,16, p_boot(E≤0)=0,33. T solo no es significativo (n pequeño); la condición
+pre-registrada (T positivo y dentro del IC de D [0,036; 0,383]) se cumple.
+
+## Veredicto FINAL (D-15): **ROBUSTO**
+`reports/FINAL/verdict.json`: se cumplen las 8 condiciones. Tras T no se cambia nada (pre-registro §8).
+
 ## Siguiente paso
-T (holdout 2026-01-01 → 2026-10-31) queda **habilitado** por el candado, pero no se ha ejecutado: se lanza una sola vez y
-solo con la orden expresa del usuario. Después, noviembre de 2026 como diagnóstico contaminado y el forward.
+Noviembre de 2026 (`B-NOV`, diagnóstico contaminado, fuera del veredicto) y después el forward `SIGNAL_ONLY` en demo
+(`research/forward/`). Ninguno se ejecuta sin orden expresa del usuario.
