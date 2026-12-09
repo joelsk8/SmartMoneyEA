@@ -23,9 +23,21 @@ Es el único test válido para cualquier hipótesis de `hypotheses.md`. No se op
   todos los inputs de `research/configs/baseline.json` salvo `InpEnableTrading=false` (sin órdenes) e `InpExportTag=FWD`.
 - **Prohibido modificar parámetros, reglas, código del EA o el preset durante el forward.** Un arranque con cualquier
   parámetro distinto del baseline queda excluido automáticamente (`research/forward.py`, comprobación de `_entry_meta.csv`).
-- Referencia congelada de D (R a precio de las 281 operaciones de B-D, bootstrap 10 000, semilla 20261207):
-  **E = 0,2278 R, IC 95 % [0,0569; 0,3986]**. `forward.py` la recalcula desde `reports/B-D/trades.csv` y se niega a
-  comparar si no coincide. T (sellado, R neta): E = 0,100 R, solo como referencia descriptiva.
+- **Dos referencias de B-D, mismas 281 operaciones** (`reports/B-D/trades.csv`, ordenadas por cierre, bootstrap 10 000,
+  semilla 20261207). La diferencia entre ambas son solo los costes: comisión 0 (cuenta Standard) y swap −660,75 USD,
+  ≈ −0,0192 R por operación (−5,4 R en total). Sin otros filtros ni redondeos.
+
+  | Uso | Columna | E (R/op) | IC 95 % |
+  |---|---|---|---|
+  | **Comparación del forward** (esta fase) | `r_price` | **+0,227758** | **[+0,056940; +0,398577]** |
+  | Veredicto oficial de D/T (no se modifica) | `r_net` | +0,208522 | [+0,036325; +0,382530] |
+
+  - D y T usan `r_net` para el veredicto oficial porque incorpora los costes (`summary.json` de B-D, `D_CLOSE/d_closed.json`,
+    condición de T en `FINAL/verdict.json`). Esa referencia y el veredicto FINAL **no cambian** con el forward.
+  - El forward usa `r_price` porque las operaciones virtuales de SIGNAL_ONLY no incorporan costes (ni swap ni comisión
+    ni deslizamiento); se compara con la misma medida de D. `forward.py` recalcula la referencia `r_price` desde
+    `reports/B-D/trades.csv` y se niega a comparar si no coincide.
+  - T (sellado, R neta): E = +0,100 R, solo como referencia descriptiva.
 
 ## 5. Métrica y regla de comparación
 - **Métrica:** expectancy en **R a precio** de las operaciones virtuales **TP 2R** (`FIXED_RR`) de las señales `SIGNAL_ONLY`,
