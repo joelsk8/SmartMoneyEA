@@ -1,0 +1,13 @@
+liquidity     OK  (0.3 s)
+sweep         OK  (1.2 s)
+choch         OK  (0.4 s)
+displacement  OK  (1.6 s)
+fvg           OK  (0.7 s)
+confirmation  OK  (3.1 s)
+entry         OK  (1.0 s)
+conciliación  OK  {'trades_net': -9.1, 'balance_change': -9.1, 'ok': True, 'report_net_profit': -9.1}
+validation.json: OK -> C:\Users\usuario\Desktop\SmartMoneyEA\research\runs\B-NOV\validation.json
+ 
+{"run_id": "B-NOV", "metrics": {"n": 3, "net_r": 0.0, "expectancy": 0.0, "median_r": -1.0, "sd_r": 1.732051, "win_rate": 0.333333, "win_rate_wilson95": [0.061492, 0.79234], "profit_factor": 1.0, "avg_win": 2.0, "avg_loss": -1.0, "payoff": 2.0, "breakeven_win_rate": 0.333333, "t_stat": 0.0, "expectancy_ci95": [-1.0, 2.0], "ci_half_width": 1.5, "profit_factor_ci95": [0.0, 4.0], "p_boot_le0": 0.70343, "max_dd_r": 2.0, "recovery_factor_r": 0.0, "max_win_streak": 1, "max_loss_streak": 2, "max_dd_pct": 1.919, "dd_duration_days": 10.806944, "best_r": 2.0, "worst_r": -1.0, "top3_share_net": null, "top5pct_share_net": null, "duration_mean_h": 1.0, "duration_median_h": 0.877778, "exposure_pct": 0.431655, "trades_per_month": 3.153237, "crossed_weekend_pct": 0.0}, "preliminary_verdict": {"category": "INSUFICIENTE", "note": "", "n": 3, "ci95": [-1.0, 2.0], "ci_half_width": 1.5, "p_null": 0.731269, "conditions": {"ci_lower_gt_0": false, "p_null_lt_0.05": false, "positive_with_2x_spread": false, "positive_without_top5pct": false, "no_month_over_40pct": false, "both_halves_positive": false, "t_positive_within_d_ci": null, "sensitivity_keeps_sign": null}}}
+ 
+B-NOV: validación OK

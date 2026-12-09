@@ -1,0 +1,396 @@
+{
+  "run_id": "B-NOV",
+  "label": "B-NOV — noviembre de 2026: período contaminado, solo diagnóstico",
+  "prefix": "B-NOV_XAUUSD",
+  "ea_version": "0.10.0",
+  "model": 1,
+  "period": {
+    "from": "2026.11.01",
+    "to_tester": "2026.12.01",
+    "end_exclusive": "2026-12-01"
+  },
+  "evaluable_start_server": "2026-11-02 01:00",
+  "period_end_exclusive_server": "2026-12-01 00:00",
+  "censored_trades": 0,
+  "months_excluded_coverage": [],
+  "validation": "OK",
+  "commission": {
+    "n": 3,
+    "commission_total": 0.0,
+    "commission_nonzero_trades": 0,
+    "commission_per_lot_roundturn_median": 0.0,
+    "swap_total": 0.0,
+    "swap_nonzero_trades": 0,
+    "swap_long_points": "-77.040000000000006",
+    "swap_short_points": "27.699999999999999",
+    "account_server": "PepperstoneBS-MT5-Live01",
+    "account_company": "Pepperstone Markets Limited",
+    "leverage": "200"
+  },
+  "generated_utc": "2026-12-09T01:17:09+00:00",
+  "sealed": false,
+  "metrics": {
+    "n": 3,
+    "net_r": 0.0,
+    "expectancy": 0.0,
+    "median_r": -1.0,
+    "sd_r": 1.732051,
+    "win_rate": 0.333333,
+    "win_rate_wilson95": [
+      0.061492,
+      0.79234
+    ],
+    "profit_factor": 1.0,
+    "avg_win": 2.0,
+    "avg_loss": -1.0,
+    "payoff": 2.0,
+    "breakeven_win_rate": 0.333333,
+    "t_stat": 0.0,
+    "expectancy_ci95": [
+      -1.0,
+      2.0
+    ],
+    "ci_half_width": 1.5,
+    "profit_factor_ci95": [
+      0.0,
+      4.0
+    ],
+    "p_boot_le0": 0.70343,
+    "max_dd_r": 2.0,
+    "recovery_factor_r": 0.0,
+    "max_win_streak": 1,
+    "max_loss_streak": 2,
+    "max_dd_pct": 1.919,
+    "dd_duration_days": 10.806944,
+    "best_r": 2.0,
+    "worst_r": -1.0,
+    "top3_share_net": null,
+    "top5pct_share_net": null,
+    "duration_mean_h": 1.0,
+    "duration_median_h": 0.877778,
+    "exposure_pct": 0.431655,
+    "trades_per_month": 3.153237,
+    "crossed_weekend_pct": 0.0
+  },
+  "funnel": {
+    "sweeps_total": 347,
+    "sweeps_evaluable": 347,
+    "sweep_status": {
+      "LINKED": 246,
+      "INVALIDATED": 78,
+      "CONSUMED_DEAD": 23
+    },
+    "setups": 152,
+    "stage_reached": {
+      "1 setup creado (CHOCH vinculado)": 152,
+      "2 Displacement M1 ligado": 110,
+      "3 FVG candidato": 87,
+      "4 candidato mitigado": 79,
+      "5 disparo (Engulfing ordinal 1)": 15,
+      "6 pasa calentamiento y HTF": 3,
+      "7 operación abierta": 3,
+      "8 salida SL/TP": 3
+    },
+    "no_entry_reason": {
+      "NO_ENGULFING": 64,
+      "NO_DISPLACEMENT": 42,
+      "NO_FVG": 23,
+      "NOT_MITIGATED": 8
+    },
+    "setup_end_reason": {
+      "SUPERSEDED": 117,
+      "SWEEP_INVALIDATED": 20,
+      "TRIGGERED": 15
+    },
+    "signal_status": {
+      "REJECTED_HTF": 12,
+      "TRIGGERED": 3
+    },
+    "htf_rejection_detail": {
+      "AGAINST_H4+H1": 9,
+      "AGAINST_H1": 3
+    },
+    "exec_status": {
+      "NOT_TRIGGERED": 12,
+      "OPENED": 3
+    },
+    "trade_exit": {
+      "SL": 2,
+      "TP": 1
+    },
+    "chochs_m1_run": 1285,
+    "chochs_m1_unlinked_run": 1132
+  },
+  "exits": {
+    "n": 3,
+    "pct": {
+      "SL": 66.666667,
+      "TP": 33.333333
+    },
+    "sl_reached_mfe_pct": {
+      "0.5": 50.0,
+      "1.0": 0.0,
+      "1.5": 0.0
+    },
+    "tp_mae_max_r": 0.5098,
+    "tp_mae_median_r": 0.5098,
+    "mfe_r_median": 0.8246,
+    "mae_r_median": 1.0,
+    "time_to_mfe_median_h": 0.877778
+  },
+  "tp_paired": {
+    "triggered": {
+      "signals": 3,
+      "censored_excluded": 0,
+      "liq_plan_status": {
+        "OPENED": 2,
+        "LIQ_TOO_CLOSE": 1
+      },
+      "fixed_plan_status": {
+        "OPENED": 3
+      },
+      "per_signal": {
+        "n": 3,
+        "mean_r_2r": 0.0,
+        "mean_r_liq": 0.3822,
+        "mean_diff_liq_minus_2r": 0.3822,
+        "diff_ci95": [
+          0.0,
+          1.0
+        ],
+        "p_boot_diff_le0": 0.037796,
+        "liq_better_ci_above_0": false
+      },
+      "intersection": {
+        "n": 2,
+        "mean_r_2r": 0.5,
+        "mean_r_liq": 0.5733,
+        "mean_diff_liq_minus_2r": 0.0733,
+        "diff_ci95": [
+          0.0,
+          0.1466
+        ],
+        "p_boot_diff_le0": 0.244276,
+        "liq_better_ci_above_0": false
+      }
+    },
+    "all_quoted": {
+      "signals": 15,
+      "censored_excluded": 0,
+      "liq_plan_status": {
+        "LIQ_TOO_CLOSE": 11,
+        "OPENED": 4
+      },
+      "fixed_plan_status": {
+        "OPENED": 15
+      },
+      "per_signal": {
+        "n": 15,
+        "mean_r_2r": 0.0,
+        "mean_r_liq": 0.181013,
+        "mean_diff_liq_minus_2r": 0.181013,
+        "diff_ci95": [
+          -0.42876,
+          0.714347
+        ],
+        "p_boot_diff_le0": 0.282072,
+        "liq_better_ci_above_0": false
+      },
+      "intersection": {
+        "n": 4,
+        "mean_r_2r": 0.5,
+        "mean_r_liq": 0.6788,
+        "mean_diff_liq_minus_2r": 0.1788,
+        "diff_ci95": [
+          0.0,
+          0.42645
+        ],
+        "p_boot_diff_le0": 0.077092,
+        "liq_better_ci_above_0": false
+      }
+    }
+  },
+  "costs": {
+    "median_signal_spread_points": 9.0,
+    "base_expectancy": 0.0,
+    "scenarios": {
+      "0.5x": {
+        "extra_points_roundturn": 9.0,
+        "expectancy": -0.011444,
+        "net_r": -0.034332,
+        "win_rate": 0.333333
+      },
+      "1.0x": {
+        "extra_points_roundturn": 18.0,
+        "expectancy": -0.022888,
+        "net_r": -0.068664,
+        "win_rate": 0.333333
+      },
+      "2.0x": {
+        "extra_points_roundturn": 36.0,
+        "expectancy": -0.045776,
+        "net_r": -0.137327,
+        "win_rate": 0.333333
+      }
+    },
+    "breakeven_extra_points_roundturn": 0.0,
+    "breakeven_extra_r_per_trade": 0.0
+  },
+  "robustness": {
+    "permutation": {
+      "dd_r_observed": 2.0,
+      "dd_r_p50": 2.0,
+      "dd_r_p95": 2.0,
+      "dd_observed_percentile": 1.0,
+      "loss_streak_observed": 2,
+      "loss_streak_p95": 2.0
+    },
+    "trim": {
+      "k": 2,
+      "n": 3
+    },
+    "month_concentration": {
+      "max_month_share": null,
+      "month": null
+    },
+    "halves": {
+      "split_server_ts": 1794832200,
+      "first": {
+        "n": 2,
+        "expectancy": -1.0,
+        "net_r": -2.0
+      },
+      "second": {
+        "n": 1,
+        "expectancy": 2.0,
+        "net_r": 2.0
+      }
+    },
+    "without_gap_trades": {
+      "n": 3,
+      "net_r": 0.0,
+      "expectancy": 0.0,
+      "median_r": -1.0,
+      "sd_r": 1.732051,
+      "win_rate": 0.333333,
+      "win_rate_wilson95": [
+        0.061492,
+        0.79234
+      ],
+      "profit_factor": 1.0,
+      "avg_win": 2.0,
+      "avg_loss": -1.0,
+      "payoff": 2.0,
+      "breakeven_win_rate": 0.333333,
+      "t_stat": 0.0,
+      "max_dd_r": 2.0,
+      "recovery_factor_r": 0.0,
+      "max_win_streak": 1,
+      "max_loss_streak": 2,
+      "best_r": 2.0,
+      "worst_r": -1.0,
+      "top3_share_net": null,
+      "top5pct_share_net": null
+    }
+  },
+  "null_model": {
+    "available": true,
+    "n_trades": 3,
+    "n_null": 1000,
+    "real_mean_r_price": 0.0,
+    "null_mean_r": 0.042,
+    "null_p95_mean_r": 1.0,
+    "p_null": 0.731269,
+    "censored_null_entries": 0,
+    "by_direction": {
+      "BUY": {
+        "n": 1,
+        "real_mean_r": -1.0,
+        "null_mean_r": -0.223,
+        "p_null": 1.0
+      },
+      "SELL": {
+        "n": 2,
+        "real_mean_r": 0.5,
+        "null_mean_r": 0.1745,
+        "p_null": 0.635365
+      }
+    }
+  },
+  "quality": {
+    "server_offset": {
+      "verified": true,
+      "resume_hour_server_us_summer": null,
+      "resume_hour_server_us_winter": [
+        1,
+        1.0
+      ],
+      "assumed": "servidor = UTC+3 con horario de verano de EE. UU., UTC+2 sin él (cierre de NY)"
+    },
+    "coverage": {
+      "ref_bars_per_day": 1378.0,
+      "days": 21,
+      "days_below_95": 2,
+      "days_missing": 0,
+      "month_coverage": {
+        "2026-11": 0.9898
+      },
+      "months_excluded": [],
+      "gaps_count": 0,
+      "gaps_minutes_total": 0
+    },
+    "spread": {
+      "median": 10.0,
+      "p90": 11.0,
+      "by_month_median": {
+        "2026-11": 10.0
+      },
+      "by_hour_utc_median": {
+        "0": 11.0,
+        "1": 11.0,
+        "2": 11.0,
+        "3": 11.0,
+        "4": 11.0,
+        "5": 11.0,
+        "6": 11.0,
+        "7": 10.0,
+        "8": 9.0,
+        "9": 9.0,
+        "10": 9.0,
+        "11": 9.0,
+        "12": 10.0,
+        "13": 10.0,
+        "14": 10.0,
+        "15": 10.0,
+        "16": 10.0,
+        "17": 8.0,
+        "18": 8.0,
+        "19": 8.0,
+        "20": 8.0,
+        "21": 17.0,
+        "23": 11.0
+      }
+    }
+  },
+  "preliminary_verdict": {
+    "category": "INSUFICIENTE",
+    "note": "",
+    "n": 3,
+    "ci95": [
+      -1.0,
+      2.0
+    ],
+    "ci_half_width": 1.5,
+    "p_null": 0.731269,
+    "conditions": {
+      "ci_lower_gt_0": false,
+      "p_null_lt_0.05": false,
+      "positive_with_2x_spread": false,
+      "positive_without_top5pct": false,
+      "no_month_over_40pct": false,
+      "both_halves_positive": false,
+      "t_positive_within_d_ci": null,
+      "sensitivity_keeps_sign": null
+    }
+  }
+}

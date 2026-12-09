@@ -1,0 +1,52 @@
+group,value,n
+dir_name,BUY,1
+dir_name,SELL,2
+month,2026-11,3
+weekday,0,2
+weekday,4,1
+hour_utc,8,1
+hour_utc,11,1
+hour_utc,14,1
+session,LDN_NY,1
+session,LONDON,2
+sweep_tf,M15,2
+sweep_tf,M30,1
+liq_type,SWING,3
+sweep_count,1,3
+sweep_depth_points_t,T1 [38..38],1
+sweep_depth_points_t,T2 [463..463],1
+sweep_depth_points_t,T3 [472..472],1
+sweep_depth_atr_t,T1 [0.0199..0.0199],1
+sweep_depth_atr_t,T2 [0.139..0.139],1
+sweep_depth_atr_t,T3 [0.264..0.264],1
+sl_dist_points_t,T1 [590..590],1
+sl_dist_points_t,T2 [914..914],1
+sl_dist_points_t,T3 [975..975],1
+sl_dist_atr_t,T1 [0.27..0.27],1
+sl_dist_atr_t,T2 [0.309..0.309],1
+sl_dist_atr_t,T3 [0.556..0.556],1
+next_liq_r_t,T1 [0.98..0.98],1
+next_liq_r_t,T2 [2.16..2.16],1
+next_liq_r_t,T3 [3.04..3.04],1
+choch_to_entry_min_t,T1 [3..3],1
+choch_to_entry_min_t,T2 [4..4],1
+choch_to_entry_min_t,T3 [27..27],1
+disp_body_atr_t,T1 [1.02..1.02],1
+disp_body_atr_t,T2 [1.29..1.29],1
+disp_body_atr_t,T3 [1.51..1.51],1
+fvg_size_atr_t,T1 [0.333..0.333],1
+fvg_size_atr_t,T2 [0.635..0.635],1
+fvg_size_atr_t,T3 [0.648..0.648],1
+fvg_first,FIRST,3
+mit_penetration_t,T1 [72.9..72.9],1
+mit_penetration_t,T2 [79.2..79.2],1
+mit_penetration_t,T3 [89.1..89.1],1
+engulf_touches_zone,1,3
+htf_at_choch,-1/-1,2
+htf_at_choch,1/1,1
+htf_at_signal,-1/-1,2
+htf_at_signal,1/1,1
+vol_tercile,nan,3
+spread_t,T1 [8..8],1
+spread_t,T2 [9..9],1
+spread_t,T3 [10..10],1

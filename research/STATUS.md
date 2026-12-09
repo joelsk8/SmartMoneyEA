@@ -1,6 +1,6 @@
 # Estado de Research & Validation (v0.10.0) — 2026-12-08 (actualizado tras D-018–D-020)
 
-Fuente de verdad por ejecución: `runs/run_status.csv` (y `STATUS.json` en cada carpeta). Decisiones D-012…D-024.
+Fuente de verdad por ejecución: `runs/run_status.csv` (y `STATUS.json` en cada carpeta). Decisiones D-012…D-025.
 Nada está commiteado (HEAD = `7f52232`, v0.9.0).
 
 ## D: CERRADO formalmente (2026-12-08T22:34:44+00:00)
@@ -29,6 +29,12 @@ pre-registrada (T positivo y dentro del IC de D [0,036; 0,383]) se cumple.
 ## Veredicto FINAL (D-15): **ROBUSTO**
 `reports/FINAL/verdict.json`: se cumplen las 8 condiciones. Tras T no se cambia nada (pre-registro §8).
 
+## Noviembre de 2026 (`B-NOV`): DIAGNÓSTICO CONTAMINADO, no holdout
+Período ya visto en desarrollo (verificación de v0.10.0): no interviene en el veredicto ni en ninguna decisión. Ejecutado
+el 2026-12-09 desde `f51878d` con el baseline congelado (modelo 1, 1:200); tester sano, validación OK. n=3 (BUY −1 R,
+SELL −1 R, SELL +2 R): E=0,000 R, net 0,0 R. Con 3 operaciones no es informativo. `reports/FINAL/`, `D_CLOSE/` y
+`B-T/` no cambian (hashes verificados antes y después).
+
 ## Siguiente paso
-Noviembre de 2026 (`B-NOV`, diagnóstico contaminado, fuera del veredicto) y después el forward `SIGNAL_ONLY` en demo
+El forward `SIGNAL_ONLY` en demo
 (`research/forward/`). Ninguno se ejecuta sin orden expresa del usuario.

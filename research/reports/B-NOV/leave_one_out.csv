@@ -1,0 +1,8 @@
+dimension,removed,n_removed,n_rest,expectancy_rest,net_r_rest
+month,2026-11,3,0,,
+session,LDN_NY,1,2,0.5,1.0
+session,LONDON,2,1,-1.0,-1.0
+dir_name,BUY,1,2,0.5,1.0
+dir_name,SELL,2,1,-1.0,-1.0
+sweep_tf,M15,2,1,2.0,2.0
+sweep_tf,M30,1,2,-1.0,-2.0
