@@ -5,3 +5,5 @@ __pycache__/
 research/runs/**/exports/
 research/runs/**/exports_common_leftover/
 research/runs/**/compile.log
+# Forward SIGNAL_ONLY: exportaciones crudas fuera de git (hashes en collect.json)
+research/forward/runs/**/exports/

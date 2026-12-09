@@ -1,6 +1,6 @@
 # Estado de Research & Validation (v0.10.0) — 2026-12-08 (actualizado tras D-018–D-020)
 
-Fuente de verdad por ejecución: `runs/run_status.csv` (y `STATUS.json` en cada carpeta). Decisiones D-012…D-025.
+Fuente de verdad por ejecución: `runs/run_status.csv` (y `STATUS.json` en cada carpeta). Decisiones D-012…D-026.
 Nada está commiteado (HEAD = `7f52232`, v0.9.0).
 
 ## D: CERRADO formalmente (2026-12-08T22:34:44+00:00)
@@ -36,5 +36,6 @@ SELL −1 R, SELL +2 R): E=0,000 R, net 0,0 R. Con 3 operaciones no es informati
 `B-T/` no cambian (hashes verificados antes y después).
 
 ## Siguiente paso
-El forward `SIGNAL_ONLY` en demo
-(`research/forward/`). Ninguno se ejecuta sin orden expresa del usuario.
+Forward `SIGNAL_ONLY` en demo preparado y pre-registrado (`research/forward/PROTOCOL.md`, D-026), **no iniciado**:
+análisis `python -m research.forward`, recolector y reglas de comparación listos. Falta la cuenta demo (Standard,
+10 000 USD, 1:200) y un terminal siempre encendido. No se inicia sin orden expresa del usuario.
