@@ -47,7 +47,7 @@ Es el único test válido para cualquier hipótesis de `hypotheses.md`. No se op
 - **Mínimo para evaluar: 35 operaciones cerradas** (con menos, el semiancho del IC supera 0,5 R). Antes: `INSUFICIENTE`.
 - **Regla (n ≥ 35):**
   - **CONTRADICE:** límite superior del IC del forward < 0.
-  - **CONFIRMA:** expectancy del forward > 0 **y** dentro del IC de D [0,0569; 0,3986].
+  - **CONFIRMA:** expectancy del forward > 0 **y** dentro del IC de D en `r_price` [+0,056940; +0,398577].
   - **NO CONCLUYENTE:** cualquier otro caso.
 - Una sola evaluación formal por punto de la §6; ninguna decisión de la estrategia se toma con datos parciales.
 
