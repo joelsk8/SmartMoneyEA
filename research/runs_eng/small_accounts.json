@@ -1,0 +1,115 @@
+{
+  "window": "2025.01.01-2025.04.01 (ingeniería, OHLC M1, 1:200, servidor Pepperstone-Demo)",
+  "runs": [
+    {
+      "id": "SA-50",
+      "deposit": 50.0,
+      "validation": "OK",
+      "final_balance": [
+        "final balance 50.00 USD"
+      ],
+      "exec": {
+        "LOT_BELOW_MIN": 22
+      },
+      "risk_real_pct_opened_max": null,
+      "risk_real_pct_opened_min": null
+    },
+    {
+      "id": "SA-100",
+      "deposit": 100.0,
+      "validation": "OK",
+      "final_balance": [
+        "final balance 100.00 USD"
+      ],
+      "exec": {
+        "LOT_BELOW_MIN": 22
+      },
+      "risk_real_pct_opened_max": null,
+      "risk_real_pct_opened_min": null
+    },
+    {
+      "id": "SA-200",
+      "deposit": 200.0,
+      "validation": "OK",
+      "final_balance": [
+        "final balance 196.63 USD"
+      ],
+      "exec": {
+        "LOT_BELOW_MIN": 20,
+        "OPENED": 2
+      },
+      "risk_real_pct_opened_max": 0.72,
+      "risk_real_pct_opened_min": 0.5965
+    },
+    {
+      "id": "SA-500",
+      "deposit": 500.0,
+      "validation": "OK",
+      "final_balance": [
+        "final balance 492.53 USD"
+      ],
+      "exec": {
+        "LOT_BELOW_MIN": 11,
+        "OPENED": 11
+      },
+      "risk_real_pct_opened_max": 0.9876,
+      "risk_real_pct_opened_min": 0.6227
+    },
+    {
+      "id": "SA-1000",
+      "deposit": 1000.0,
+      "validation": "OK",
+      "final_balance": [
+        "final balance 1008.26 USD"
+      ],
+      "exec": {
+        "LOT_BELOW_MIN": 6,
+        "OPENED": 16
+      },
+      "risk_real_pct_opened_max": 0.9739,
+      "risk_real_pct_opened_min": 0.5258
+    },
+    {
+      "id": "SA-10000",
+      "deposit": 10000.0,
+      "validation": "OK",
+      "final_balance": [
+        "final balance 10664.69 USD"
+      ],
+      "exec": {
+        "OPENED": 22
+      },
+      "risk_real_pct_opened_max": 0.9989,
+      "risk_real_pct_opened_min": 0.8708
+    },
+    {
+      "id": "FX-50-T10",
+      "deposit": 50.0,
+      "validation": "OK",
+      "final_balance": [
+        "final balance 59.21 USD"
+      ],
+      "exec": {
+        "OPENED": 12,
+        "RISK_ABOVE_MAX": 10
+      },
+      "risk_real_pct_opened_max": 9.6908,
+      "risk_real_pct_opened_min": 1.8266
+    },
+    {
+      "id": "FX-100-T2",
+      "deposit": 100.0,
+      "validation": "OK",
+      "final_balance": [
+        "final balance 96.63 USD"
+      ],
+      "exec": {
+        "OPENED": 2,
+        "RISK_ABOVE_MAX": 20
+      },
+      "risk_real_pct_opened_max": 1.44,
+      "risk_real_pct_opened_min": 1.2064
+    }
+  ],
+  "FX-INVALID": "InpFixedLot=0.015 (no múltiplo del paso 0,01): el EA no arranca (INIT_PARAMETERS_INCORRECT), sin exportaciones"
+}

@@ -1,8 +1,9 @@
 """Forward SIGNAL_ONLY (demo): recolección de arranques y análisis frente a D/T (research/forward/PROTOCOL.md).
 
 Subcomandos (desde Python/):
-  python -m research.forward collect [--common DIR] [--dest DIR]
-        Copia los archivos FWD_<AAAAMMDD_HHMM>_XAUUSD_*.csv de Common\\Files\\SmartMoneyEA a
+  python -m research.forward collect [--common DIR] [--dest DIR] [--ex5 FILE]
+        Comprueba antes que el .ex5 del terminal del forward (C:\\MT5_FWD, D-028) es el binario v0.10.0 congelado
+        (SHA-256 d32f5c10…); si no, se niega. Copia los archivos FWD_<AAAAMMDD_HHMM>_XAUUSD_*.csv de Common\\Files\\SmartMoneyEA a
         research/forward/runs/<arranque>/exports/ y escribe collect.json (SHA-256 y si el arranque está cerrado).
         Nunca borra ni modifica los originales; un archivo ya recolectado con otro contenido es un error.
   python -m research.forward analyze [--runs DIR] [--out DIR] [--research DIR] [--allow-unvalidated]
@@ -37,6 +38,10 @@ ROOT = Path(__file__).resolve().parents[2]
 RESEARCH = ROOT / "research"
 FWD = RESEARCH / "forward"
 COMMON = Path(os.environ.get("APPDATA", "")) / "MetaQuotes" / "Terminal" / "Common" / "Files" / "SmartMoneyEA"
+# D-028: terminal portable exclusivo del forward y binario v0.10.0 congelado (fuentes 08c350d, mismo binario que B-NOV)
+FWD_TERMINAL_EX5 = Path(r"C:\MT5_FWD\MQL5\Experts\SmartMoneyEA.ex5")
+FROZEN_EX5_SHA256 = "d32f5c1029712fea65686494462d2186daea1a8d851a727609938d3d411c2c1c"
+FROZEN_EA_VERSION = "0.10.0"
 PREFIX_RE = re.compile(r"^(FWD_\d{8}_\d{4})_([A-Z0-9.]+)_(.+)\.csv$")
 MIN_N = 35                                   # PROTOCOL.md §5: mínimo para la evaluación estadística
 # Referencia congelada (PROTOCOL.md §4): B-D, R a precio de sus 281 operaciones, bootstrap 10 000, semilla 20261207
@@ -61,8 +66,13 @@ def now() -> str:
 
 
 # ---------------------------------------------------------------------- recolección
-def collect(common: Path = COMMON, dest: Path = FWD / "runs") -> dict:
-    """Copia cada arranque FWD a dest/<arranque>/exports/. Devuelve {arranque: {"files": n, "closed": bool}}."""
+def collect(common: Path = COMMON, dest: Path = FWD / "runs", ex5: Path = FWD_TERMINAL_EX5,
+            frozen: str = FROZEN_EX5_SHA256) -> dict:
+    """Copia cada arranque FWD a dest/<arranque>/exports/. Devuelve {arranque: {"files": n, "closed": bool}}.
+    Antes verifica que el binario del terminal del forward es el congelado (D-028)."""
+    ex5_hash = sha256(ex5) if ex5.exists() else None
+    if ex5_hash != frozen:
+        raise SystemExit(f"{ex5}: SHA-256 {ex5_hash or 'no existe'} != binario congelado {frozen} (D-028): no se recolecta")
     groups: dict[str, list[Path]] = {}
     for p in sorted(common.glob("FWD_*.csv")) if common.exists() else []:
         m = PREFIX_RE.match(p.name)
@@ -84,7 +94,8 @@ def collect(common: Path = COMMON, dest: Path = FWD / "runs") -> dict:
             shutil.copy2(src, dst)
             hashes[src.name] = h
         closed = any(n.endswith("_entry_meta.csv") for n in hashes)   # las metas se escriben al detener el EA
-        info = {"segment": seg, "collected_utc": now(), "source": str(common), "closed": closed, "sha256": hashes}
+        info = {"segment": seg, "collected_utc": now(), "source": str(common), "closed": closed,
+                "ex5": str(ex5), "ex5_sha256": ex5_hash, "sha256": hashes}
         (dest / seg / "collect.json").write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")
         out[seg] = {"files": len(hashes), "closed": closed}
     return out
@@ -104,6 +115,8 @@ def segment_problems(seg_dir: Path, baseline_inputs: dict, allow_unvalidated: bo
     if len(metas) != 1:
         return ["sin _entry_meta.csv (arranque no cerrado limpiamente)" if not metas else "más de un _entry_meta.csv"]
     m = read_meta(metas[0])
+    if m.get("ea_version") != FROZEN_EA_VERSION:
+        probs.append(f"ea_version={m.get('ea_version')} (debe ser {FROZEN_EA_VERSION}: binario congelado, D-028)")
     if m.get("trading") != "0":
         probs.append(f"trading={m.get('trading')} (debe ser 0: SIGNAL_ONLY)")
     if m.get("tester") != "0":
@@ -243,6 +256,7 @@ def main(argv):
     c = sub.add_parser("collect")
     c.add_argument("--common", type=Path, default=COMMON)
     c.add_argument("--dest", type=Path, default=FWD / "runs")
+    c.add_argument("--ex5", type=Path, default=FWD_TERMINAL_EX5, help=".ex5 del terminal del forward (D-028)")
     a = sub.add_parser("analyze")
     a.add_argument("--runs", type=Path, default=FWD / "runs")
     a.add_argument("--out", type=Path, default=RESEARCH / "reports" / "FWD")
@@ -250,7 +264,7 @@ def main(argv):
     a.add_argument("--allow-unvalidated", action="store_true", help="solo descriptivo: incluye arranques sin validación OK")
     x = ap.parse_args(argv)
     if x.cmd == "collect":
-        r = collect(x.common, x.dest)
+        r = collect(x.common, x.dest, x.ex5)
     else:
         r = analyze(x.runs, x.out, x.research, x.allow_unvalidated)
         r = {k: r[k] for k in ("segments", "excluded", "metrics", "classification")}

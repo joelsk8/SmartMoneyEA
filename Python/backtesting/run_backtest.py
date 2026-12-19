@@ -71,6 +71,9 @@ HEALTH_PATTERNS = {"sin memoria": "anomalía del EA: sin memoria", "critical run
                    "virtualalloc failed": "VirtualAlloc falló en el agente", "ontester critical error": "error crítico en OnTester",
                    "out of memory": "sin memoria"}
 REQUIRED_EXPORTS = ("entry_meta", "cf_meta", "trades", "signals")
+# v0.11.0: inputs nuevos que no están en baseline.json (pre-registrado, no se toca). Se fijan a su valor por
+# defecto en el .ini porque el tester reutiliza el último valor de los inputs que no se listan.
+EA_V011_DEFAULT_INPUTS = {"InpLotMode": 0, "InpFixedLot": 0.01, "InpMaxRiskPercent": 2.0, "InpShowPanel": False}
 
 
 def tester_health(out: Path, log_text: str | None = None, export_names=None) -> list[str]:
@@ -147,6 +150,8 @@ def run_one(run_id: str, keep_heavy: bool = False, revalidate: bool = False, val
     if "0 errors" not in comp:
         raise SystemExit(f"compilación: {comp}")
     inputs = dict(cfg["inputs"])
+    for k, v in EA_V011_DEFAULT_INPUTS.items():
+        inputs.setdefault(k, v)
     inputs.update(resolve_overrides(run))
     inputs["InpExportTag"] = run_id
     tester = dict(cfg["tester"])

@@ -2,6 +2,39 @@
 
 Formato: [SemVer](https://semver.org/). Cada cambio de lógica que altere resultados de backtest incrementa la versión.
 
+## [0.11.0] — 2026-12-19 — Cuentas pequeñas y panel (D1–D13)
+### Definido (aprobado por el usuario; `definitions.md` §13.3 y §14.6)
+- **Ninguna regla de §1–§12 ni la §13.1 cambia**; con los valores por defecto el comportamiento es idéntico al de v0.10.0.
+- §13.3: `InpLotMode` (`LOT_RISK_PERCENT` por defecto, `LOT_FIXED` explícito), `InpFixedLot` (0,01) y tope duro
+  `InpMaxRiskPercent` (2 % por defecto, techo 10 %); nunca se aumenta el riesgo automáticamente; riesgo real registrado.
+- §14.6: panel de solo lectura con un único control (pausar / reanudar entradas nuevas), persistente; nunca activa el trading.
+- D-028: el forward SIGNAL_ONLY corre en un terminal portable exclusivo con el binario v0.10.0 congelado.
+
+### Implementado
+- `RiskSizing.mqh` (puro): `SizePosition`, `ValidFixedLot`, `ValidMaxRiskPercent`, `MaxExecutableSlPoints`.
+- `EntryRisk.mqh`: estados `RISK_ABOVE_MAX` (15) y `PAUSED` (16) al final del enum (los códigos anteriores no cambian).
+- `EntryFeed.mqh`: el dimensionado pasa por `SizePosition` (en riesgo % llama a la misma `LotsForRisk`); pausa después
+  de `InpEnableTrading`; `GetStatus()` de solo lectura; `_signals.csv` añade al final `lot_mode,risk_real_money,risk_real_pct`;
+  `_entry_meta.csv` añade `lot_mode`, `fixed_lot`, `max_risk_percent` y los contadores de los estados nuevos.
+- `Panel.mqh` (`CSmartPanel`): rectángulo, etiquetas y botón con prefijo `SMEA_PNL_`; `OnTimer` 1 s y `OnChartEvent` en el EA.
+  No se crea en el tester no visual.
+- EA: inputs `InpLotMode`, `InpFixedLot`, `InpMaxRiskPercent`, `InpShowPanel`; validación del lote fijo y del tope en
+  `OnInit` (`INIT_PARAMETERS_INCORRECT`); variable global `SMEA_PAUSED_<magic>_<símbolo>`; `RunInfo` con los inputs nuevos.
+- Oráculo de Entry: modo de lote fijo, `RISK_ABOVE_MAX`, `PAUSED` y comprobación del riesgo real (compatible con
+  exportaciones de v0.10.0).
+- `run_backtest.py`: fija los inputs nuevos a su valor por defecto en el `.ini` (el tester reutiliza los no listados);
+  `baseline.json` y `runs.json` (pre-registrados) no cambian.
+- `run_engineering.py`: ejecuciones de ingeniería (equivalencia y cuentas pequeñas) en `research/runs_eng/`, fuera de Research.
+- `forward.py`: `collect` verifica el SHA-256 del binario del terminal del forward (D-028) y `analyze` excluye arranques
+  con `ea_version` ≠ 0.10.0.
+
+### Tests
+- Regresión MQL5: 10 suites, 641 comprobaciones OK (`research/regression_v0.11.0.json`), incluida la nueva
+  `TestRiskSizing` (117: tabla de 50 a 10 000 USD, lote fijo y tope, validaciones, equivalencia con `LotsForRisk` en
+  1 188 combinaciones y lógica del panel).
+- `Python/research/tests`: 54 tests (+3 del forward: binario congelado y `ea_version`).
+- Equivalencia y cuentas pequeñas: ver D-029 en `research/decisions.md`.
+
 ## [0.10.0] — 2026-12-08 — Fase 10: Research & Validation (sin commit; D abierto)
 ### Definido
 - Diseño D-01…D-19 aprobado por el usuario (2026-12-05); pre-registro en `research/PREREGISTRATION.md` (huella en

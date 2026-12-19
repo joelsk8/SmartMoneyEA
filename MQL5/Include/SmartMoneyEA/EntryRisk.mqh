@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                                    EntryRisk.mqh |
-//|                                               SmartMoneyEA v0.10.0|
+//|                                               SmartMoneyEA v0.11.0|
 //|                                                                  |
 //|  Cálculo PURO de SL, TP y lote (definitions.md §12 y §13). Todo   |
 //|  en puntos enteros; sin acceso al mercado ni a la cuenta.          |
@@ -29,6 +29,8 @@ enum ENUM_EXEC_STATUS
    EXEC_LOT_BELOW_MIN,
    EXEC_NO_MARGIN,
    EXEC_ORDER_FAILED,
+   EXEC_RISK_ABOVE_MAX,      // v0.11.0 (§13.3): lote fijo con riesgo real por encima de InpMaxRiskPercent
+   EXEC_PAUSED,              // v0.11.0 (§14.6): plan válido con el trading en pausa desde el panel
    EXEC_PENDING              // interno: reintento de orden en curso
   };
 
@@ -326,6 +328,8 @@ string ExecStatusToString(const ENUM_EXEC_STATUS s)
       case EXEC_LOT_BELOW_MIN:   return("LOT_BELOW_MIN");
       case EXEC_NO_MARGIN:       return("NO_MARGIN");
       case EXEC_ORDER_FAILED:    return("ORDER_FAILED");
+      case EXEC_RISK_ABOVE_MAX:  return("RISK_ABOVE_MAX");
+      case EXEC_PAUSED:          return("PAUSED");
       case EXEC_PENDING:         return("PENDING");
      }
    return("?");

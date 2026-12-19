@@ -461,6 +461,10 @@ class Oracle:
         risk_pct, step = float(m["risk_percent"]), float(m["volume_step"])
         vmin, vmax = float(m["volume_min"]), float(m["volume_max"])
         tick_size, tick_value = float(m["tick_size"]), float(m["tick_value"])
+        # v0.11.0 (§13.3): modo de lote. Las exportaciones anteriores no tienen estas claves (= riesgo %).
+        lot_mode = int(m.get("lot_mode", 0))
+        fixed_lot, max_risk = float(m.get("fixed_lot", 0) or 0), float(m.get("max_risk_percent", 0) or 0)
+        budget_pct = max_risk if lot_mode == 1 else risk_pct
         trades = {int(t["setup_id"]): t for t in self.ea_trades}
         intervals = sorted((int(t["open_time"]), int(t["close_time"]), int(t["setup_id"])) for t in self.ea_trades)
         for a, b in zip(intervals, intervals[1:]):
@@ -499,26 +503,47 @@ class Oracle:
                     self.err(f"señal {sid}: {k} EA={s[k]} oráculo={v}")
             # §13.1 lote
             bal, risk, lpl, lots = float(s["balance"]), float(s["risk_money"]), float(s["loss_per_lot"]), float(s["lots"])
-            if abs(risk - round(bal * risk_pct / 100.0, 2)) > 0.011:
-                self.err(f"señal {sid}: riesgo {risk} != {bal} x {risk_pct}%")
+            if abs(risk - round(bal * budget_pct / 100.0, 2)) > 0.011:
+                self.err(f"señal {sid}: riesgo {risk} != {bal} x {budget_pct}%")
             if abs(lpl - dist * self.point / tick_size * tick_value) > 1e-6 * max(1.0, lpl):
                 self.err(f"señal {sid}: pérdida por lote {lpl} != {dist * self.point / tick_size * tick_value}")
-            exp = math.floor(bal * risk_pct / 100.0 / lpl / step + 1e-9) * step if lpl > 0 else 0.0
-            capped = 0
-            if exp < vmin - 1e-12:
-                exp = 0.0
-            elif exp > vmax + 1e-12:
-                exp, capped = math.floor(vmax / step + 1e-9) * step, 1
             self.lot_checks += 1
-            if exp == 0.0:
-                if ex != "LOT_BELOW_MIN":
-                    self.err(f"señal {sid}: lote bajo el mínimo y estado {ex}")
-                continue
-            if abs(lots - exp) > 1e-9 or int(s["lot_capped"]) != capped:
-                self.err(f"señal {sid}: lote EA={lots} oráculo={exp}")
+            if "lot_mode" in s:                                    # v0.11.0: riesgo real registrado
+                want_mode = "FIXED" if lot_mode == 1 else "RISK_PERCENT"
+                if s["lot_mode"] != want_mode:
+                    self.err(f"señal {sid}: lot_mode {s['lot_mode']}, esperado {want_mode}")
+                if lpl > 0 and s["risk_real_money"] != "":
+                    real = round(lots * lpl, 2)
+                    if abs(float(s["risk_real_money"]) - real) > 0.0051 or \
+                            abs(float(s["risk_real_pct"]) - (lots * lpl / bal * 100.0 if bal > 0 else 0.0)) > 1e-4:
+                        self.err(f"señal {sid}: riesgo real {s['risk_real_money']} / {s['risk_real_pct']} % != {real}")
+            if lot_mode == 1:
+                # §13.3: lote fijo; sin entrada si el riesgo real supera el tope (exactamente en el tope sí opera)
+                if abs(lots - fixed_lot) > 1e-9 or int(s["lot_capped"]) != 0:
+                    self.err(f"señal {sid}: lote fijo EA={lots} esperado {fixed_lot}")
+                above = lpl <= 0 or bal <= 0 or fixed_lot * lpl > bal * max_risk / 100.0 + 1e-9
+                if above:
+                    if ex != "RISK_ABOVE_MAX":
+                        self.err(f"señal {sid}: riesgo real por encima del tope y estado {ex}")
+                    continue
+                if ex == "RISK_ABOVE_MAX":
+                    self.err(f"señal {sid}: RISK_ABOVE_MAX con riesgo real dentro del tope")
+            else:
+                exp = math.floor(bal * risk_pct / 100.0 / lpl / step + 1e-9) * step if lpl > 0 else 0.0
+                capped = 0
+                if exp < vmin - 1e-12:
+                    exp = 0.0
+                elif exp > vmax + 1e-12:
+                    exp, capped = math.floor(vmax / step + 1e-9) * step, 1
+                if exp == 0.0:
+                    if ex != "LOT_BELOW_MIN":
+                        self.err(f"señal {sid}: lote bajo el mínimo y estado {ex}")
+                    continue
+                if abs(lots - exp) > 1e-9 or int(s["lot_capped"]) != capped:
+                    self.err(f"señal {sid}: lote EA={lots} oráculo={exp}")
             if lots * lpl > risk + 1e-6:
                 self.err(f"señal {sid}: el riesgo real supera el permitido")
-            if ex not in ("OPENED", "SIGNAL_ONLY", "NO_MARGIN", "ORDER_FAILED"):
+            if ex not in ("OPENED", "SIGNAL_ONLY", "NO_MARGIN", "ORDER_FAILED", "PAUSED"):
                 self.err(f"señal {sid}: plan válido con estado {ex}")
             if ex == "OPENED":
                 tr = trades.get(sid)

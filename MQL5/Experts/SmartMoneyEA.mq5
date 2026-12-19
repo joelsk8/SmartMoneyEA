@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                                 SmartMoneyEA.mq5 |
-//|                                               SmartMoneyEA v0.9.0 |
+//|                                              SmartMoneyEA v0.11.0 |
 //|                                                                  |
 //|  FASE 9 - Entry & Management + Risk Management (§10–§14): vincula |
 //|  Sweep -> CHOCH M1, sigue cada setup y, con el Engulfing M5 de     |
@@ -25,16 +25,17 @@
 //|  diario. No contiene reglas.                                      |
 //+------------------------------------------------------------------+
 #property copyright   "SmartMoneyEA"
-#property version     "0.100"
-#property description "SmartMoneyEA v0.10.0 - Fase 10: estructura + liquidez + Sweep + CHOCH + Displacement + FVG + Mitigation + Engulfing M5 + Entry y riesgo + datos de Research."
+#property version     "0.110"
+#property description "SmartMoneyEA v0.11.0 - estructura + liquidez + Sweep + CHOCH + Displacement + FVG + Mitigation + Engulfing M5 + Entry y riesgo + Research + cuentas pequeñas y panel."
 #property description "Abre operaciones solo con InpEnableTrading = true."
 
 #include <SmartMoneyEA\StructureFeed.mqh>
 #include <SmartMoneyEA\SweepFeed.mqh>
 #include <SmartMoneyEA\ConfirmationFeed.mqh>
 #include <SmartMoneyEA\EntryFeed.mqh>
+#include <SmartMoneyEA\Panel.mqh>
 
-#define SMARTMONEYEA_VERSION "0.10.0"
+#define SMARTMONEYEA_VERSION "0.11.0"
 
 //+------------------------------------------------------------------+
 //| Inputs                                                           |
@@ -84,6 +85,12 @@ input double        InpRiskPercent       = 1.0;            // Riesgo por operaci
 input int           InpMaxDeviationPoints = 50;            // Desviación máxima de la orden a mercado (puntos)
 input int           InpSignalMaxDelaySec = 60;             // Retraso máximo entre la señal y la orden (segundos)
 input long          InpMagic             = 20261205;       // Magic number
+input ENUM_LOT_MODE InpLotMode           = LOT_RISK_PERCENT; // Modo de lote (§13.3; riesgo % = comportamiento de v0.10.0)
+input double        InpFixedLot          = 0.01;           // Lote fijo (solo LOT_FIXED; múltiplo del paso, entre mín y máx)
+input double        InpMaxRiskPercent    = 2.0;            // Tope del riesgo real con lote fijo (% del balance, 0 < x <= 10)
+
+input group "Panel (§14.6)"
+input bool   InpShowPanel    = true;         // Mostrar el panel (nunca en el tester no visual)
 
 input group "Depuración"
 input bool   InpLogSwings    = false;        // Imprimir cada swing nuevo en el diario
@@ -148,6 +155,10 @@ bool             g_liqWarmupLogged[LIQ_TF_COUNT];
 //--- Sweep (§4): uno por cada feed de Liquidity, en su mismo timeframe (S2)
 CSweepFeed       g_sweep[LIQ_TF_COUNT];
 
+//--- v0.11.0: panel y pausa (§14.6)
+CSmartPanel      g_panel;
+string           g_pauseVar = "";
+
 //+------------------------------------------------------------------+
 int OnInit(void)
   {
@@ -170,6 +181,24 @@ int OnInit(void)
      {
       PrintFormat("SmartMoneyEA - InpMaxStoredSwings=%d: debe ser >= 4", InpMaxStoredSwings);
       return(INIT_PARAMETERS_INCORRECT);
+     }
+
+   //--- §13.3: el modo de lote fijo se valida aquí; un valor inválido no se corrige en silencio
+   if(InpLotMode == LOT_FIXED)
+     {
+      if(!ValidMaxRiskPercent(InpMaxRiskPercent))
+        {
+         PrintFormat("SmartMoneyEA - InpMaxRiskPercent=%.2f: debe estar en (0, %.0f]", InpMaxRiskPercent, RISK_MAX_RISK_CEILING);
+         return(INIT_PARAMETERS_INCORRECT);
+        }
+      const double vStep = SymbolInfoDouble(g_symbol, SYMBOL_VOLUME_STEP), vMin = SymbolInfoDouble(g_symbol, SYMBOL_VOLUME_MIN),
+                   vMax = SymbolInfoDouble(g_symbol, SYMBOL_VOLUME_MAX);
+      if(!ValidFixedLot(InpFixedLot, vStep, vMin, vMax))
+        {
+         PrintFormat("SmartMoneyEA - InpFixedLot=%.4f no es un volumen válido de %s (mín %.2f, paso %.2f, máx %.2f)",
+                     InpFixedLot, g_symbol, vMin, vStep, vMax);
+         return(INIT_PARAMETERS_INCORRECT);
+        }
      }
 
    const bool exportConfirm = InpExportConfirmation || InpExportEntry;
@@ -252,6 +281,9 @@ int OnInit(void)
    ec.maxDelaySeconds = InpSignalMaxDelaySec;
    ec.magic           = InpMagic;
    ec.log             = InpLogEntry;
+   ec.lotMode         = InpLotMode;
+   ec.fixedLot        = InpFixedLot;
+   ec.maxRiskPercent  = InpMaxRiskPercent;
    if(!g_entry.Init(g_symbol, g_digits, ec, InpExportEntry, exportTag, GetPointer(g_confirm)) ||
       !g_entry.SetSources(GetPointer(g_choch[TF_M1]), GetPointer(g_fvg[TF_M1]), GetPointer(g_choch[TF_H4]), GetPointer(g_choch[TF_H1])) ||
       !g_entry.SetDisplacementSource(GetPointer(g_disp[TF_M1])))
@@ -262,6 +294,30 @@ int OnInit(void)
    PrintFormat("SmartMoneyEA - Entry: trading=%s, HTF=%s, SL buffer=%d, SL máx=%d, TP=%s (%.2f R / liquidez mín %.2f R), riesgo=%.2f%%",
                InpEnableTrading ? "sí" : "no", EnumToString(InpHtfMode), InpSlBufferPoints, InpMaxSlPoints, EnumToString(InpTpMode),
                InpTpRR, InpLiqMinRR, InpRiskPercent);
+   if(InpLotMode == LOT_FIXED)
+      PrintFormat("SmartMoneyEA - Lote: FIJO %.2f con tope de riesgo real %.2f%% del balance (sin entrada si lo supera)",
+                  InpFixedLot, InpMaxRiskPercent);
+   else
+      PrintFormat("SmartMoneyEA - Lote: riesgo %.2f%% del balance (hacia abajo al paso; sin entrada bajo el lote mínimo)", InpRiskPercent);
+
+   //--- §14.6: pausa persistente por magic y símbolo (fuera del tester). Un reinicio nunca reanuda solo.
+   g_pauseVar = StringFormat("SMEA_PAUSED_%I64d_%s", InpMagic, g_symbol);
+   if(!MQLInfoInteger(MQL_TESTER) && GlobalVariableCheck(g_pauseVar) && GlobalVariableGet(g_pauseVar) != 0.0)
+     {
+      g_entry.SetPaused(true);
+      PrintFormat("SmartMoneyEA - AVISO: pausa activa recuperada (%s): no se abrirán operaciones nuevas hasta reanudar desde el panel%s",
+                  g_pauseVar, InpEnableTrading ? "" : " (sin efecto: InpEnableTrading = false)");
+     }
+   if(InpShowPanel && (!MQLInfoInteger(MQL_TESTER) || MQLInfoInteger(MQL_VISUAL_MODE)))
+     {
+      if(g_panel.Create(ChartID(), StringFormat("SmartMoneyEA v%s  %s", SMARTMONEYEA_VERSION, g_symbol)))
+        {
+         EventSetTimer(1);
+         UpdatePanel();
+        }
+      else
+         Print("SmartMoneyEA - no se pudo crear el panel (el EA sigue sin él)");
+     }
 
    PrintFormat("SmartMoneyEA v%s iniciado | símbolo=%s | N[H4,H1,M30,M15,M5,M1]=[%d,%d,%d,%d,%d,%d] | lookback=%d maxSwings=%d",
                SMARTMONEYEA_VERSION, g_symbol,
@@ -289,6 +345,8 @@ string RunInfo(void)
                      "InpLiqMinRR,%.17g\nInpRiskPercent,%.17g\nInpMaxDeviationPoints,%d\nInpSignalMaxDelaySec,%d\nInpMagic,%I64d\n",
                      InpEnableTrading ? 1 : 0, (int)InpHtfMode, InpSlBufferPoints, InpMaxSlPoints, (int)InpTpMode, InpTpRR, InpLiqMinRR,
                      InpRiskPercent, InpMaxDeviationPoints, InpSignalMaxDelaySec, InpMagic);
+   s += StringFormat("InpLotMode,%d\nInpFixedLot,%.17g\nInpMaxRiskPercent,%.17g\nInpShowPanel,%d\n", (int)InpLotMode, InpFixedLot,
+                     InpMaxRiskPercent, InpShowPanel ? 1 : 0);
    for(int i = 0; i < TF_COUNT; i++)
       s += StringFormat("structure_warmup_%s,%I64d\n", EnumToString(g_timeframes[i]), (long)g_feed[i].Engine().WarmupBarTime());
    for(int j = 0; j < LIQ_TF_COUNT; j++)
@@ -299,6 +357,11 @@ string RunInfo(void)
 //+------------------------------------------------------------------+
 void OnDeinit(const int reason)
   {
+   if(g_panel.Created())
+     {
+      EventKillTimer();
+      g_panel.Destroy();
+     }
    for(int i = 0; i < TF_COUNT; i++)
      {
       CStructureEngine *engine = g_feed[i].Engine();
@@ -374,6 +437,46 @@ void OnDeinit(const int reason)
                   sw.OpenUnitCount(), sw.Anomalies());
       g_sweep[j].Finish();
      }
+  }
+
+//+------------------------------------------------------------------+
+//| v0.11.0 (§14.6): panel. Fuera de OnTick: no altera el flujo de     |
+//| señales. Solo lee g_entry.GetStatus() y solo puede pausar/reanudar.|
+//+------------------------------------------------------------------+
+void UpdatePanel(void)
+  {
+   if(!g_panel.Created())
+      return;
+   EntryStatus st;
+   g_entry.GetStatus(st);
+   g_panel.Update(st);
+  }
+
+void OnTimer(void)
+  {
+   UpdatePanel();
+  }
+
+void OnChartEvent(const int id, const long &lparam, const double &dparam, const string &sparam)
+  {
+   if(id != CHARTEVENT_OBJECT_CLICK || !g_panel.Created() || !g_panel.IsButton(sparam))
+      return;
+   const ENUM_PANEL_ACTION a = g_panel.Click(g_entry.Trading(), g_entry.Paused(), GetTickCount());
+   if(a == PANEL_PAUSE || a == PANEL_RESUME)
+     {
+      const bool paused = (a == PANEL_PAUSE);
+      g_entry.SetPaused(paused);
+      if(!MQLInfoInteger(MQL_TESTER))
+        {
+         if(paused)
+            GlobalVariableSet(g_pauseVar, 1.0);
+         else
+            GlobalVariableDel(g_pauseVar);
+        }
+      PrintFormat("SmartMoneyEA - %s desde el panel", paused ? "PAUSA: no se abren operaciones nuevas (la posición abierta sigue con su SL/TP)"
+                                                              : "REANUDADO: se vuelven a abrir operaciones nuevas");
+     }
+   UpdatePanel();
   }
 
 //+------------------------------------------------------------------+

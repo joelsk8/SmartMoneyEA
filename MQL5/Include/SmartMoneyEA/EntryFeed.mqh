@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                                    EntryFeed.mqh |
-//|                                               SmartMoneyEA v0.10.0|
+//|                                               SmartMoneyEA v0.11.0|
 //|                                                                  |
 //|  Conecta las fases §1–§9 con Entry (§10–§14) para UN símbolo:     |
 //|  - recoge Sweeps (H1/M30/M15), CHOCH M1, FVG M1 y CHOCH H4/H1;    |
@@ -24,6 +24,7 @@
 #include "DisplacementFeed.mqh"
 #include "SetupEngine.mqh"
 #include "EntryRisk.mqh"
+#include "RiskSizing.mqh"
 
 #define ENTRY_SWEEP_TF 3
 
@@ -41,6 +42,10 @@ struct EntryConfig
    int               maxDelaySeconds;
    long              magic;
    bool              log;
+   //--- v0.11.0 (§13.3): modo de lote; LOT_RISK_PERCENT = comportamiento de v0.10.0
+   ENUM_LOT_MODE     lotMode;
+   double            fixedLot;
+   double            maxRiskPercent;
   };
 
 struct SignalRow
@@ -62,6 +67,50 @@ struct SignalRow
    double            lots;
    bool              capped;
    ulong             ticket;
+   //--- v0.11.0: riesgo real y margen (registro y panel)
+   double            riskRealMoney;
+   double            riskRealPct;
+   double            minLotRiskMoney;
+   double            marginRequired;
+   double            marginFree;
+  };
+
+//--- v0.11.0: estado de solo lectura para el panel (§14.6). No contiene reglas.
+struct EntryStatus
+  {
+   bool              trading;            // InpEnableTrading
+   bool              paused;
+   ENUM_LOT_MODE     lotMode;
+   double            riskPercent;
+   double            fixedLot;
+   double            maxRiskPercent;
+   double            balance;
+   double            equity;
+   string            currency;
+   double            volMin, volStep, volMax;
+   double            budget;             // riesgo permitido con el balance actual
+   double            sizingLot;          // lote con el que se mide el SL máximo (mínimo o fijo)
+   long              maxSlPoints;        // SL máximo ejecutable con ese lote (0 = no calculable)
+   bool              hasSignal;          // última señal disparada y procesada desde el arranque
+   int               setupId;
+   int               direction;
+   datetime          signalTime;
+   ENUM_EXEC_STATUS  exec;
+   bool              quoted;
+   double            entry, sl, tp;
+   double            tpR;
+   double            lots;
+   double            riskMoney;
+   double            riskRealMoney;
+   double            riskRealPct;
+   double            minLotRiskMoney;
+   double            marginRequired;
+   double            marginFree;
+   bool              hasTrade;
+   ulong             ticket;
+   int               tradeDirection;
+   double            tradeMfeR;
+   int               digits;
   };
 
 struct TradeRow
@@ -171,6 +220,11 @@ private:
    string            m_runInfo;
    double            m_initialBalance;
 
+   //--- v0.11.0: pausa (§14.6) y última señal para el panel
+   bool              m_paused;
+   bool              m_hasLast;
+   SignalRow         m_last;
+
    long              ToPts(const double price) const { return((long)MathRound(price / m_point)); }
    double            Px(const long pts) const { return(NormalizeDouble(pts * m_point, m_digits)); }
    int               SweepRank(const ENUM_TIMEFRAMES tf) const { return(tf == PERIOD_H1 ? 1 : (tf == PERIOD_M30 ? 2 : 3)); }
@@ -206,6 +260,12 @@ public:
    bool              SetDisplacementSource(CDisplacementFeed *dispM1);
    void              SetRunInfo(const string keyValueLines) { m_runInfo = keyValueLines; }
 
+   //--- v0.11.0 (§14.6): la pausa solo restringe; sin InpEnableTrading no hace nada
+   void              SetPaused(const bool paused) { m_paused = paused && m_cfg.trading; }
+   bool              Paused(void) const { return(m_paused); }
+   bool              Trading(void) const { return(m_cfg.trading); }
+   void              GetStatus(EntryStatus &st);
+
    //--- CConfirmationBarListener
    virtual datetime  CfGateLimit(void);
    virtual void      OnCfM1Bar(const MqlRates &bar, const datetime closeTime);
@@ -230,7 +290,7 @@ CEntryFeed::CEntryFeed(void)
      m_seenLink(0), m_seenMit(0), m_seenDp(0), m_lastDp(0), m_seenSig(0), m_sourceResets(0), m_dataAlerts(0), m_pSwPos(0),
      m_pChPos(0), m_pFvPos(0), m_pDpPos(0), m_hasPending(false), m_hasTrade(false), m_trades(0), m_sumR(0.0), m_export(false),
      m_prefix(""), m_fhSig(INVALID_HANDLE), m_fhTrade(INVALID_HANDLE), m_fhShadow(INVALID_HANDLE), m_shadowRows(0),
-     m_runInfo(""), m_initialBalance(0.0)
+     m_runInfo(""), m_initialBalance(0.0), m_paused(false), m_hasLast(false)
   {
    ArrayInitialize(m_shadowClosed, 0);
    for(int i = 0; i < ENTRY_SWEEP_TF; i++)
@@ -260,7 +320,11 @@ bool CEntryFeed::Init(const string symbol, const int digits, const EntryConfig &
   {
    m_initialized = false;
    if(cf == NULL || cfg.rr <= 0.0 || cfg.liqMinRR < 0.0 || cfg.riskPercent <= 0.0 || cfg.bufferPoints < 0 ||
-      cfg.maxSlPoints < 0 || cfg.deviationPoints < 0 || cfg.maxDelaySeconds < 0)
+      cfg.maxSlPoints < 0 || cfg.deviationPoints < 0 || cfg.maxDelaySeconds < 0 ||
+      (cfg.lotMode == LOT_FIXED && (!ValidMaxRiskPercent(cfg.maxRiskPercent) ||
+                                    !ValidFixedLot(cfg.fixedLot, SymbolInfoDouble(symbol, SYMBOL_VOLUME_STEP),
+                                                   SymbolInfoDouble(symbol, SYMBOL_VOLUME_MIN),
+                                                   SymbolInfoDouble(symbol, SYMBOL_VOLUME_MAX)))))
      {
       Print("CEntryFeed::Init - parámetros inválidos");
       return(false);
@@ -838,7 +902,6 @@ void CEntryFeed::TryOpen(SignalRow &row)
    const ENUM_ORDER_TYPE type = (row.sig.direction > 0) ? ORDER_TYPE_BUY : ORDER_TYPE_SELL;
    const double entry = Px(row.plan.entryPoints), sl = Px(row.plan.slPoints), tp = Px(row.plan.tpPoints);
    row.balance   = AccountInfoDouble(ACCOUNT_BALANCE);
-   row.riskMoney = row.balance * m_cfg.riskPercent / 100.0;
    double profit = 0.0;
    if(OrderCalcProfit(type, m_symbol, 1.0, entry, sl, profit) && profit < 0.0)
       row.lossPerLot = -profit;
@@ -848,16 +911,36 @@ void CEntryFeed::TryOpen(SignalRow &row)
       const double tickValue = SymbolInfoDouble(m_symbol, SYMBOL_TRADE_TICK_VALUE);
       row.lossPerLot = (tickSize > 0.0) ? row.plan.slDistPoints * m_point / tickSize * tickValue : 0.0;
      }
-   row.lots = LotsForRisk(row.riskMoney, row.lossPerLot, SymbolInfoDouble(m_symbol, SYMBOL_VOLUME_STEP),
-                          SymbolInfoDouble(m_symbol, SYMBOL_VOLUME_MIN), SymbolInfoDouble(m_symbol, SYMBOL_VOLUME_MAX),
-                          row.capped);
-   if(row.lots <= 0.0)
+   //--- §13.1 / §13.3 (RiskSizing): en LOT_RISK_PERCENT, el mismo cálculo que v0.10.0
+   SizingInput si;
+   si.mode           = m_cfg.lotMode;
+   si.balance        = row.balance;
+   si.riskPercent    = m_cfg.riskPercent;
+   si.fixedLot       = m_cfg.fixedLot;
+   si.maxRiskPercent = m_cfg.maxRiskPercent;
+   si.lossPerLot     = row.lossPerLot;
+   si.step           = SymbolInfoDouble(m_symbol, SYMBOL_VOLUME_STEP);
+   si.minLot         = SymbolInfoDouble(m_symbol, SYMBOL_VOLUME_MIN);
+   si.maxLot         = SymbolInfoDouble(m_symbol, SYMBOL_VOLUME_MAX);
+   SizingResult sr;
+   const bool sized = SizePosition(si, sr);
+   row.riskMoney       = sr.riskMoney;
+   row.lots            = sr.lots;
+   row.capped          = sr.capped;
+   row.riskRealMoney   = sr.riskRealMoney;
+   row.riskRealPct     = sr.riskRealPct;
+   row.minLotRiskMoney = sr.minLotRiskMoney;
+   if(!sized)
      {
-      row.exec = EXEC_LOT_BELOW_MIN;
+      row.exec = sr.status;
       return;
      }
    double margin = 0.0;
-   if(OrderCalcMargin(type, m_symbol, row.lots, entry, margin) && margin > AccountInfoDouble(ACCOUNT_MARGIN_FREE))
+   const bool marginOk = OrderCalcMargin(type, m_symbol, row.lots, entry, margin);
+   row.marginFree = AccountInfoDouble(ACCOUNT_MARGIN_FREE);
+   if(marginOk)
+      row.marginRequired = margin;
+   if(marginOk && margin > row.marginFree)
      {
       row.exec = EXEC_NO_MARGIN;
       return;
@@ -865,6 +948,11 @@ void CEntryFeed::TryOpen(SignalRow &row)
    if(!m_cfg.trading)
      {
       row.exec = EXEC_SIGNAL_ONLY;
+      return;
+     }
+   if(m_paused)                                            // §14.6: después de !trading (sin efecto en SIGNAL_ONLY)
+     {
+      row.exec = EXEC_PAUSED;
       return;
      }
    const string comment = StringFormat("SMEA#%d", row.sig.setupId);
@@ -918,6 +1006,11 @@ void CEntryFeed::TryOpen(SignalRow &row)
 void CEntryFeed::Finalize(SignalRow &row)
   {
    m_execCount[row.exec]++;
+   if(row.exec != EXEC_NOT_TRIGGERED && row.exec != EXEC_HISTORICAL)
+     {
+      m_last    = row;
+      m_hasLast = true;
+     }
    for(int i = 0; i < ArraySize(m_shadow); i++)          // operaciones virtuales creadas con la orden aún pendiente
       if(m_shadow[i].setupId == row.sig.setupId)
          m_shadow[i].exec = row.exec;
@@ -929,6 +1022,9 @@ void CEntryFeed::Finalize(SignalRow &row)
                   row.quoted ? DoubleToString(Px(row.plan.entryPoints), m_digits) : "-",
                   row.quoted ? DoubleToString(Px(row.plan.slPoints), m_digits) : "-",
                   row.quoted ? DoubleToString(Px(row.plan.tpPoints), m_digits) : "-", row.lots);
+   if(m_cfg.log && row.lossPerLot > 0.0)
+      PrintFormat("[ENTRY] setup %d riesgo: modo=%s permitido=%.2f real=%.2f (%.2f%%) con lote mínimo=%.2f", row.sig.setupId,
+                  LotModeToString(m_cfg.lotMode), row.riskMoney, row.riskRealMoney, row.riskRealPct, row.minLotRiskMoney);
    if(m_fhSig == INVALID_HANDLE)
       return;
    const EntrySignal g = row.sig;
@@ -954,9 +1050,14 @@ void CEntryFeed::Finalize(SignalRow &row)
       FileWriteString(m_fhSig, ",,,,,,,,,,,,,,,,,");
    //--- v0.10.0: contexto (ATR de la última vela cerrada en el momento de procesar la señal)
    if(row.quoted)
-      FileWriteString(m_fhSig, StringFormat("%I64d,%I64d,%I64d\n", (long)row.processedAt, AtrPoints(PERIOD_H1), AtrPoints(PERIOD_M15)));
+      FileWriteString(m_fhSig, StringFormat("%I64d,%I64d,%I64d,", (long)row.processedAt, AtrPoints(PERIOD_H1), AtrPoints(PERIOD_M15)));
    else
-      FileWriteString(m_fhSig, ",,\n");
+      FileWriteString(m_fhSig, ",,,");
+   //--- v0.11.0: modo de lote y riesgo real (columnas añadidas al final)
+   if(row.quoted && row.lossPerLot > 0.0)
+      FileWriteString(m_fhSig, StringFormat("%s,%.2f,%.4f\n", LotModeToString(m_cfg.lotMode), row.riskRealMoney, row.riskRealPct));
+   else
+      FileWriteString(m_fhSig, StringFormat("%s,,\n", LotModeToString(m_cfg.lotMode)));
    FileFlush(m_fhSig);
   }
 
@@ -1008,6 +1109,74 @@ void CEntryFeed::Manage(void)
       return;
      }
    CloseTrade();
+  }
+
+//+------------------------------------------------------------------+
+//| v0.11.0 (§14.6): estado de solo lectura para el panel. Lee cuenta  |
+//| y símbolo; no toca motores, velas, órdenes ni la posición.         |
+//+------------------------------------------------------------------+
+void CEntryFeed::GetStatus(EntryStatus &st)
+  {
+   ZeroMemory(st);
+   st.trading        = m_cfg.trading;
+   st.paused         = m_paused;
+   st.lotMode        = m_cfg.lotMode;
+   st.riskPercent    = m_cfg.riskPercent;
+   st.fixedLot       = m_cfg.fixedLot;
+   st.maxRiskPercent = m_cfg.maxRiskPercent;
+   st.digits         = m_digits;
+   st.balance        = AccountInfoDouble(ACCOUNT_BALANCE);
+   st.equity         = AccountInfoDouble(ACCOUNT_EQUITY);
+   st.currency       = AccountInfoString(ACCOUNT_CURRENCY);
+   st.volMin         = SymbolInfoDouble(m_symbol, SYMBOL_VOLUME_MIN);
+   st.volStep        = SymbolInfoDouble(m_symbol, SYMBOL_VOLUME_STEP);
+   st.volMax         = SymbolInfoDouble(m_symbol, SYMBOL_VOLUME_MAX);
+   const bool fixed  = (m_cfg.lotMode == LOT_FIXED);
+   st.budget         = st.balance * (fixed ? m_cfg.maxRiskPercent : m_cfg.riskPercent) / 100.0;
+   st.sizingLot      = fixed ? m_cfg.fixedLot : st.volMin;
+   //--- pérdida de 1 lote por punto (misma fuente que la §13.1: OrderCalcProfit y, si no, tick_value)
+   double perPoint = 0.0;
+   MqlTick tick;
+   if(SymbolInfoTick(m_symbol, tick) && tick.ask > 0.0)
+     {
+      double profit = 0.0;
+      if(OrderCalcProfit(ORDER_TYPE_BUY, m_symbol, 1.0, tick.ask, tick.ask - 1000.0 * m_point, profit) && profit < 0.0)
+         perPoint = -profit / 1000.0;
+     }
+   if(perPoint <= 0.0)
+     {
+      const double tickSize = SymbolInfoDouble(m_symbol, SYMBOL_TRADE_TICK_SIZE);
+      if(tickSize > 0.0)
+         perPoint = m_point / tickSize * SymbolInfoDouble(m_symbol, SYMBOL_TRADE_TICK_VALUE);
+     }
+   st.maxSlPoints = MaxExecutableSlPoints(st.budget, perPoint, st.sizingLot);
+   if(m_hasLast)
+     {
+      st.hasSignal       = true;
+      st.setupId         = m_last.sig.setupId;
+      st.direction       = m_last.sig.direction;
+      st.signalTime      = m_last.sig.time;
+      st.exec            = m_last.exec;
+      st.quoted          = m_last.quoted;
+      st.entry           = Px(m_last.plan.entryPoints);
+      st.sl              = Px(m_last.plan.slPoints);
+      st.tp              = Px(m_last.plan.tpPoints);
+      st.tpR             = m_last.plan.slDistPoints > 0 ? (double)m_last.plan.tpDistPoints / m_last.plan.slDistPoints : 0.0;
+      st.lots            = m_last.lots;
+      st.riskMoney       = m_last.riskMoney;
+      st.riskRealMoney   = m_last.riskRealMoney;
+      st.riskRealPct     = m_last.riskRealPct;
+      st.minLotRiskMoney = m_last.minLotRiskMoney;
+      st.marginRequired  = m_last.marginRequired;
+      st.marginFree      = m_last.marginFree;
+     }
+   st.hasTrade = m_hasTrade;
+   if(m_hasTrade)
+     {
+      st.ticket         = m_tr.ticket;
+      st.tradeDirection = m_tr.direction;
+      st.tradeMfeR      = m_tr.slDistPoints > 0 ? (double)m_tr.mfePoints / m_tr.slDistPoints : 0.0;
+     }
   }
 
 void CEntryFeed::CloseTrade(void)
@@ -1151,7 +1320,7 @@ void CEntryFeed::OpenExport(void)
                    "extreme_points,htf_h4,htf_h1,in_warmup,next_liq_points,next_liq_timeframe,next_liq_unit_id,bid_points,"
                    "ask_points,spread_points,stops_level_points,entry_points,sl_points,tp_points,sl_dist_points,tp_dist_points,"
                    "tp_liq_timeframe,tp_liq_unit_id,balance,risk_money,loss_per_lot,lots,lot_capped,ticket,quote_time,atr_h1_points,"
-                   "atr_m15_points\n");
+                   "atr_m15_points,lot_mode,risk_real_money,risk_real_pct\n");
    FileWriteString(m_fhTrade, "setup_id,ticket,direction,status,signal_time,open_time,entry_req_points,entry_price,sl_price,tp_price,"
                    "sl_dist_points,lots,balance,risk_money,loss_per_lot,spread_points,close_time,exit_price,exit_reason,profit,"
                    "commission,swap,r_price,r_money,mfe_r,mae_r,duration_seconds,crossed_weekend,opposite_choch_m1,"
@@ -1287,7 +1456,8 @@ void CEntryFeed::Finish(void)
    FileWriteString(h, StringFormat("symbol,%s\ndigits,%d\npoint,%.17g\ntick_size,%.17g\ntick_value,%.17g\ncontract_size,%.17g\n"
                                    "volume_min,%.17g\nvolume_step,%.17g\nvolume_max,%.17g\nstart_time,%I64d\nfirst_m1_bar,%I64d\n"
                                    "trading,%d\nhtf_mode,%d\nsl_buffer_points,%I64d\nmax_sl_points,%I64d\ntp_mode,%d\ntp_rr,%.17g\n"
-                                   "liq_min_rr,%.17g\nrisk_percent,%.17g\nmax_delay_seconds,%d\nmagic,%I64d\n",
+                                   "liq_min_rr,%.17g\nrisk_percent,%.17g\nmax_delay_seconds,%d\nmagic,%I64d\n"
+                                   "lot_mode,%d\nfixed_lot,%.17g\nmax_risk_percent,%.17g\n",
                                    m_symbol, m_digits, m_point, SymbolInfoDouble(m_symbol, SYMBOL_TRADE_TICK_SIZE),
                                    SymbolInfoDouble(m_symbol, SYMBOL_TRADE_TICK_VALUE),
                                    SymbolInfoDouble(m_symbol, SYMBOL_TRADE_CONTRACT_SIZE),
@@ -1295,7 +1465,7 @@ void CEntryFeed::Finish(void)
                                    SymbolInfoDouble(m_symbol, SYMBOL_VOLUME_MAX), (long)m_startTime, (long)m_eng.FirstBarTime(),
                                    m_cfg.trading ? 1 : 0, (int)m_cfg.htfMode, m_cfg.bufferPoints, m_cfg.maxSlPoints,
                                    (int)m_cfg.tpMode, m_cfg.rr, m_cfg.liqMinRR, m_cfg.riskPercent, m_cfg.maxDelaySeconds,
-                                   m_cfg.magic));
+                                   m_cfg.magic, (int)m_cfg.lotMode, m_cfg.fixedLot, m_cfg.maxRiskPercent));
    FileWriteString(h, StringFormat("m1_bars,%I64d\nsweeps,%d\nsweeps_alive,%I64d\nsweeps_linked,%I64d\nsweeps_consumed_dead,%I64d\n"
                                    "sweeps_invalidated,%I64d\nsweeps_before_start,%I64d\nchochs_m1,%d\nchochs_unlinked,%I64d\n"
                                    "setups,%I64d\nsetups_open,%I64d\nsetups_superseded,%I64d\nsetups_sweep_invalidated,%I64d\n"

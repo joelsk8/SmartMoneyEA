@@ -1,4 +1,4 @@
-# Protocolo pre-registrado del forward SIGNAL_ONLY (D-19, D-026, D-027)
+# Protocolo pre-registrado del forward SIGNAL_ONLY (D-19, D-026, D-027, D-028)
 
 Escrito el 2026-12-09, **antes** del primer arranque (inicio corregido en D-027, también antes del primer arranque), con D cerrado (`08c350d`), T sellado y FINAL = ROBUSTO (`f51878d`) y
 B-NOV registrado como diagnóstico (`4a4cb79`). Nada de lo que sigue cambia una regla de `docs/definitions.md` §1–§14.
@@ -28,6 +28,12 @@ Es el único test válido para cualquier hipótesis de `hypotheses.md`. No se op
 ## 4. Baseline congelado
 - EA v0.10.0 tal como está en `08c350d` (fuentes MQL5 idénticas a B-D) y `research/forward/SmartMoneyEA_SIGNAL_ONLY.set`:
   todos los inputs de `research/configs/baseline.json` salvo `InpEnableTrading=false` (sin órdenes) e `InpExportTag=FWD`.
+- **Binario fijado (D-028, antes del primer arranque):** el forward corre solo en el terminal portable exclusivo
+  `C:\MT5_FWD` (sin MetaEditor, sin enlaces al repositorio; nunca se compila ahí) con la copia de solo lectura
+  `MQL5\Experts\SmartMoneyEA.ex5`, SHA-256 `d32f5c1029712fea65686494462d2186daea1a8d851a727609938d3d411c2c1c`
+  (compilado de las fuentes de `08c350d`; mismo binario que B-NOV). `forward.py collect` se niega a recolectar si el
+  hash no coincide, y `analyze` excluye todo arranque con `ea_version` ≠ 0.10.0. Las versiones posteriores del EA
+  (v0.11.0+) no se usan en el forward.
 - **Prohibido modificar parámetros, reglas, código del EA o el preset durante el forward.** Un arranque con cualquier
   parámetro distinto del baseline queda excluido automáticamente (`research/forward.py`, comprobación de `_entry_meta.csv`).
 - **Dos referencias de B-D, mismas 281 operaciones** (`reports/B-D/trades.csv`, ordenadas por cierre, bootstrap 10 000,

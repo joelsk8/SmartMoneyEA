@@ -1,4 +1,4 @@
-"""Regresión completa de las 9 suites MQL5 (MQL5/Tests): compila y ejecuta cada script en el terminal.
+"""Regresión completa de las 10 suites MQL5 (MQL5/Tests): compila y ejecuta cada script en el terminal.
 
 Uso:  python run_suites.py [--out regression.json]
 Cada suite imprime líneas "<Suite> <bloque>: N OK, M FAIL". La regresión pasa si compila sin errores
@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mt5  # noqa: E402
 
 SUITES = ["TestMarketStructure", "TestStructureRules", "TestLiquidityRules", "TestSweepRules", "TestChochRules",
-          "TestDisplacementRules", "TestFvgRules", "TestConfirmationRules", "TestEntryRules"]
+          "TestDisplacementRules", "TestFvgRules", "TestConfirmationRules", "TestEntryRules", "TestRiskSizing"]
 
 
 def run_suite(name: str, tmp: Path) -> dict:

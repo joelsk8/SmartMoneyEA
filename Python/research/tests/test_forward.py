@@ -18,7 +18,7 @@ SH_COLS = ["setup_id", "signal_time", "signal_status", "exec_status", "tp_mode",
 
 
 def meta_rows(**over):
-    m = {"trading": "0", "tester": "0", "account_trade_mode": "0", "htf_mode": "0", "sl_buffer_points": "0",
+    m = {"ea_version": "0.10.0", "trading": "0", "tester": "0", "account_trade_mode": "0", "htf_mode": "0", "sl_buffer_points": "0",
          "max_sl_points": "0", "tp_mode": "0", "tp_rr": "2", "liq_min_rr": "1", "risk_percent": "1",
          "max_delay_seconds": "60", "magic": "20261205", "InpSwingStrengthH4": "2", "InpLiqK_H1": "0.10000000000000001",
          "InpEnableTrading": "0"}
@@ -135,12 +135,36 @@ class AnalyzeAndCollect(unittest.TestCase):
         (common / "FWD_20261214_0101_XAUUSD_shadow.csv").write_text("a", encoding="utf-8")
         (common / "FWD_20261214_0101_XAUUSD_entry_meta.csv").write_text("b", encoding="utf-8")
         (common / "B-D_XAUUSD_shadow.csv").write_text("x", encoding="utf-8")     # no es forward: se ignora
-        r = fw.collect(common, self.d / "runs")
+        ex5 = self.d / "SmartMoneyEA.ex5"
+        ex5.write_bytes(b"binario congelado")
+        frozen = fw.sha256(ex5)
+        r = fw.collect(common, self.d / "runs", ex5, frozen)
         self.assertEqual(r, {"FWD_20261214_0101": {"files": 2, "closed": True}})
         self.assertTrue((common / "FWD_20261214_0101_XAUUSD_shadow.csv").exists())   # nunca borra los originales
         (common / "FWD_20261214_0101_XAUUSD_shadow.csv").write_text("cambiado", encoding="utf-8")
+        info = json.loads((self.d / "runs" / "FWD_20261214_0101" / "collect.json").read_text(encoding="utf-8"))
+        self.assertEqual(info["ex5_sha256"], frozen)
         with self.assertRaises(SystemExit):                       # arranque cerrado no puede cambiar
-            fw.collect(common, self.d / "runs")
+            fw.collect(common, self.d / "runs", ex5, frozen)
+
+    def test_collect_refuses_other_binary(self):
+        """D-028: un .ex5 distinto del congelado (p. ej. v0.11.0) o ausente impide recolectar."""
+        common = self.d / "common2"
+        common.mkdir()
+        (common / "FWD_20261214_0101_XAUUSD_shadow.csv").write_text("a", encoding="utf-8")
+        ex5 = self.d / "otro.ex5"
+        ex5.write_bytes(b"v0.11.0")
+        with self.assertRaises(SystemExit):
+            fw.collect(common, self.d / "runs2", ex5)
+        with self.assertRaises(SystemExit):
+            fw.collect(common, self.d / "runs2", self.d / "no_existe.ex5")
+        self.assertFalse((self.d / "runs2").exists())
+        self.assertEqual(fw.FROZEN_EX5_SHA256, "d32f5c1029712fea65686494462d2186daea1a8d851a727609938d3d411c2c1c")
+
+    def test_other_ea_version_excluded(self):
+        seg = make_segment(self.d / "runs3", "FWD_20261214_0101", [], meta=meta_rows(ea_version="0.11.0"))
+        probs = fw.segment_problems(seg, BASE)
+        self.assertTrue(any("ea_version" in p for p in probs))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,376 @@
+{
+  "reference": "C:\\Users\\usuario\\Desktop\\SmartMoneyEA\\research\\runs\\B-D\\exports",
+  "reference_prefix": "B-D",
+  "new": "C:\\Users\\usuario\\Desktop\\SmartMoneyEA\\research\\runs_eng\\EQ-D\\exports",
+  "new_prefix": "EQ-D",
+  "files": {
+    "_XAUUSD_cf_m1_bars.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_cf_m5_bars.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_cf_meta.csv": [
+      "m1_bars: 1614899 -> 1614756",
+      "m5_bars: 323320 -> 323296",
+      "fvgs_registered: 476941 -> 477478",
+      "mitigations: 475310 -> 475837",
+      "invalidations: 473425 -> 473952",
+      "engulfings: 55246 -> 55265",
+      "links: 19330069 -> 19374453"
+    ],
+    "_XAUUSD_engulf_links.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_engulfings.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_entry_meta.csv": [
+      "m1_bars: 1614899 -> 1614756",
+      "sweeps: 22221 -> 22197",
+      "sweeps_linked: 14802 -> 14788",
+      "sweeps_invalidated: 5783 -> 5773",
+      "chochs_m1: 66158 -> 66162",
+      "chochs_unlinked: 57831 -> 57845",
+      "setups: 8326 -> 8316",
+      "setups_superseded: 6195 -> 6172",
+      "setups_sweep_invalidated: 941 -> 946",
+      "setups_triggered: 1190 -> 1198",
+      "signals: 1190 -> 1198",
+      "exec_OPENED: 281 -> 286",
+      "exec_NOT_TRIGGERED: 883 -> 886",
+      "trades_closed: 281 -> 286",
+      "sum_r: 64.0000 -> 68.0000",
+      "candidates_logged: 98802 -> 98910",
+      "shadow_rows: 2380 -> 2396",
+      "shadow_sl: 1118 -> 1129",
+      "shadow_tp: 576 -> 579",
+      "account_server: PepperstoneBS-MT5-Live01 -> Pepperstone-Demo",
+      "account_company: Pepperstone Markets Limited -> Pepperstone Group Limited",
+      "final_balance: 17197.21 -> 17886.52",
+      "swap_long: -74.409999999999997 -> -75.319999999999993",
+      "swap_short: 24.98 -> 25.920000000000002"
+    ],
+    "_XAUUSD_entry_sweeps.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_H1_bars.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_H1_choch_meta.csv": [
+      "bars: 25638 -> 25637"
+    ],
+    "_XAUUSD_H1_chochs.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_H1_disp_bars.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_H1_disp_meta.csv": [
+      "bars: 25653 -> 25652",
+      "displacements: 3399 -> 3395",
+      "linked: 2280 -> 2278"
+    ],
+    "_XAUUSD_H1_displacements.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_H1_events.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_H1_fvg_meta.csv": [
+      "bars: 25653 -> 25652",
+      "fvgs: 5071 -> 5070",
+      "with_displacement: 2009 -> 2006",
+      "choch_linked: 1492 -> 1490"
+    ],
+    "_XAUUSD_H1_fvgs.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_H1_meta.csv": [
+      "bars: 25652 -> 25651",
+      "events: 7574 -> 7573"
+    ],
+    "_XAUUSD_H1_struct_bars.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_H1_structure_events.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_H1_sweep_meta.csv": [
+      "bars: 25652 -> 25651",
+      "units: 7574 -> 7573",
+      "crossings: 6190 -> 6188",
+      "sweeps: 3155 -> 3151"
+    ],
+    "_XAUUSD_H1_sweep_units.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_H1_sweeps.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_H4_choch_meta.csv": [
+      "bos: 350 -> 349",
+      "replace: 197 -> 198"
+    ],
+    "_XAUUSD_H4_chochs.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_H4_disp_bars.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_H4_disp_meta.csv": [
+      "linked: 635 -> 634"
+    ],
+    "_XAUUSD_H4_displacements.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_H4_fvg_meta.csv": [
+      "choch_linked: 473 -> 472"
+    ],
+    "_XAUUSD_H4_fvgs.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_H4_struct_bars.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_H4_structure_events.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_invalidations.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M15_bars.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M15_choch_meta.csv": [
+      "bars: 101021 -> 101015",
+      "structure_events: 11834 -> 11838",
+      "bos: 4641 -> 4646",
+      "replace: 2686 -> 2685"
+    ],
+    "_XAUUSD_M15_chochs.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M15_disp_bars.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M15_disp_meta.csv": [
+      "bars: 101036 -> 101030",
+      "displacements: 12981 -> 12977",
+      "linked: 8556 -> 8555"
+    ],
+    "_XAUUSD_M15_displacements.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M15_events.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M15_fvg_meta.csv": [
+      "bars: 101036 -> 101030",
+      "fvgs: 20704 -> 20719",
+      "choch_linked: 5779 -> 5777"
+    ],
+    "_XAUUSD_M15_fvgs.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M15_meta.csv": [
+      "bars: 101034 -> 101028",
+      "events: 29800 -> 29795"
+    ],
+    "_XAUUSD_M15_struct_bars.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M15_structure_events.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M15_sweep_meta.csv": [
+      "bars: 101034 -> 101028",
+      "units: 29800 -> 29795",
+      "crossings: 24629 -> 24633",
+      "sweeps: 12592 -> 12577"
+    ],
+    "_XAUUSD_M15_sweep_units.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M15_sweeps.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M1_choch_meta.csv": [
+      "bars: 1505635 -> 1505492",
+      "structure_events: 174814 -> 174780",
+      "contrary: 66158 -> 66162",
+      "bos: 68742 -> 68725",
+      "replace: 39913 -> 39892",
+      "chochs: 66158 -> 66162"
+    ],
+    "_XAUUSD_M1_chochs.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M1_disp_bars.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M1_disp_meta.csv": [
+      "bars: 1505650 -> 1505507",
+      "displacements: 223085 -> 223327",
+      "linked: 139892 -> 140049",
+      "chochs_seen: 66158 -> 66162"
+    ],
+    "_XAUUSD_M1_displacements.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M1_fvg_meta.csv": [
+      "bars: 1505650 -> 1505507",
+      "fvgs: 373969 -> 374431",
+      "with_displacement: 149405 -> 149633",
+      "choch_linked: 100338 -> 100450"
+    ],
+    "_XAUUSD_M1_fvgs.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_m1_market.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M1_struct_bars.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M1_structure_events.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M30_bars.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M30_choch_meta.csv": [
+      "bars: 50765 -> 50763",
+      "structure_events: 6207 -> 6208",
+      "contrary: 2379 -> 2377",
+      "bos: 2338 -> 2341",
+      "chochs: 2379 -> 2377"
+    ],
+    "_XAUUSD_M30_chochs.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M30_disp_bars.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M30_disp_meta.csv": [
+      "bars: 50780 -> 50778",
+      "linked: 4399 -> 4395",
+      "chochs_seen: 2379 -> 2377"
+    ],
+    "_XAUUSD_M30_displacements.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M30_events.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M30_fvg_meta.csv": [
+      "bars: 50780 -> 50778",
+      "fvgs: 10206 -> 10210",
+      "with_displacement: 4080 -> 4079",
+      "choch_linked: 3003 -> 2999"
+    ],
+    "_XAUUSD_M30_fvgs.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M30_meta.csv": [
+      "bars: 50775 -> 50773",
+      "events: 15093 -> 15091"
+    ],
+    "_XAUUSD_M30_struct_bars.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M30_structure_events.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M30_sweep_meta.csv": [
+      "bars: 50775 -> 50773",
+      "units: 15093 -> 15091",
+      "sweeps: 6474 -> 6469"
+    ],
+    "_XAUUSD_M30_sweep_units.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M30_sweeps.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M5_choch_meta.csv": [
+      "bars: 301845 -> 301821",
+      "structure_events: 34981 -> 34976",
+      "contrary: 13340 -> 13336",
+      "bos: 13929 -> 13933",
+      "replace: 7711 -> 7706",
+      "chochs: 13340 -> 13336"
+    ],
+    "_XAUUSD_M5_chochs.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M5_disp_bars.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M5_disp_meta.csv": [
+      "bars: 301860 -> 301836",
+      "displacements: 37825 -> 37857",
+      "linked: 24499 -> 24516",
+      "chochs_seen: 13340 -> 13336"
+    ],
+    "_XAUUSD_M5_displacements.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M5_fvg_meta.csv": [
+      "bars: 301860 -> 301836",
+      "fvgs: 65490 -> 65547",
+      "with_displacement: 24658 -> 24679",
+      "choch_linked: 17292 -> 17302"
+    ],
+    "_XAUUSD_M5_fvgs.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M5_struct_bars.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_M5_structure_events.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_mitigations.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_setup_candidates.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_setups.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_shadow.csv": [
+      "contenido distinto"
+    ],
+    "_XAUUSD_signals.csv": [
+      "fila 15 distinta",
+      "fila 17 distinta",
+      "fila 24 distinta",
+      "fila 28 distinta",
+      "fila 59 distinta",
+      "fila 63 distinta",
+      "fila 67 distinta",
+      "fila 68 distinta",
+      "fila 70 distinta",
+      "fila 71 distinta",
+      "fila 72 distinta",
+      "fila 75 distinta",
+      "fila 76 distinta",
+      "fila 77 distinta",
+      "fila 82 distinta",
+      "fila 88 distinta",
+      "fila 90 distinta",
+      "fila 94 distinta",
+      "fila 104 distinta",
+      "fila 113 distinta",
+      "fila 114 distinta",
+      "número de filas distinto (sobran 1076 en la referencia, 1084 en la nueva)"
+    ],
+    "_XAUUSD_trades.csv": [
+      "contenido distinto"
+    ]
+  },
+  "status": "DIFFERENT",
+  "created_utc": "2026-12-19T06:32:43+00:00"
+}

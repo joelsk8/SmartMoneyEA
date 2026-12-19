@@ -721,6 +721,31 @@ Las velas son Bid. Una compra abre en Ask y cierra en Bid; una venta abre en Bid
 - Sin salidas forzadas.
 - Se registran la hora, el spread y el balance de cada señal.
 
+### 13.3 Modo de lote y riesgo real (aprobado 2026-12-19, implementado en v0.11.0)
+
+Fase de cuentas pequeñas (D1–D13). **No cambia ninguna regla de §1–§12 ni la §13.1**: con los valores por defecto el EA se
+comporta exactamente como v0.10.0 (equivalencia verificada sobre toda la ventana de D, D-029).
+
+- `InpLotMode = LOT_RISK_PERCENT` (**por defecto**): §13.1 sin cambios (misma función `LotsForRisk` y misma expresión).
+- `InpLotMode = LOT_FIXED` (solo si se elige de forma explícita): lote `InpFixedLot` (0,01 por defecto).
+  - Debe ser un volumen válido del símbolo (mín ≤ lote ≤ máx y múltiplo del paso); si no, el EA no arranca
+    (`INIT_PARAMETERS_INCORRECT`): no se redondea ni se limita en silencio.
+  - Tope duro `InpMaxRiskPercent` (**2,0 %** por defecto; válido si 0 < x ≤ **10 %**, techo absoluto, D5).
+  - `riesgo real = lote × pérdida por lote` (la misma pérdida por lote de la §13.1). Si supera `balance × tope / 100`
+    → sin entrada (`RISK_ABOVE_MAX`); exactamente en el tope sí opera. Riesgo no medible (pérdida por lote o balance ≤ 0)
+    → `RISK_ABOVE_MAX`.
+  - `risk_money` registra el presupuesto (`balance × tope / 100`); el riesgo % (`InpRiskPercent`) no interviene.
+- **Nunca se aumenta el riesgo automáticamente**: no existe un modo "lote mínimo si el riesgo % no llega" (D4). Con
+  riesgo % y un lote por debajo del mínimo sigue siendo `LOT_BELOW_MIN`.
+- **Riesgo real registrado** (los dos modos): `lot_mode`, `risk_real_money` y `risk_real_pct` al final de
+  `_signals.csv`. Es la pérdida hasta el SL con el lote calculado (incluye el spread, como la §13.1); no incluye comisión,
+  swap ni deslizamiento. En riesgo % siempre es ≤ el permitido por el redondeo hacia abajo.
+- Orden de comprobación en cada disparo: plan (§12) → lote (`LOT_BELOW_MIN` / `RISK_ABOVE_MAX`) → margen (`NO_MARGIN`)
+  → `InpEnableTrading` (`SIGNAL_ONLY`) → pausa (`PAUSED`, §14.6) → orden.
+- Estados nuevos añadidos **al final** (`RISK_ABOVE_MAX` = 15, `PAUSED` = 16): los códigos de v0.10.0 no cambian.
+- Representatividad: con un balance menor que el de D/T (10 000) solo se ejecutan las señales cuyo SL cabe en el riesgo
+  con el lote mínimo (o fijo); es un subconjunto **no validado** de la distribución de D (ver `risk-management.md`).
+
 ## 14. Ejecución, ciclo de vida y registro (aprobado 2026-12-05, implementado en v0.9.0)
 
 ### 14.1 Interruptor (K1)
@@ -755,4 +780,24 @@ Las velas son Bid. Una compra abre en Ask y cierra en Bid; una venta abre en Bid
 | Duplicados | Un setup por CHOCH M1, un disparo por setup, una posición a la vez; el comentario de la orden lleva el id del setup |
 | Registro | `_entry_sweeps.csv`, `_setups.csv`, `_signals.csv` (todas las señales, con su estado de ejecución), `_trades.csv` y `_entry_meta.csv` |
 | Reproducibilidad | Con las exportaciones de la §1 a la §9 y los precios de mercado registrados en cada señal se reproducen exactamente setups, señales, SL, TP y lotes (`entry_oracle.py`) |
+
+### 14.6 Panel y pausa (aprobado 2026-12-19, implementado en v0.11.0)
+
+- `InpShowPanel = true`: panel en el gráfico (esquina superior derecha). **Nunca** se crea en el tester no visual, así
+  que el tester de Research no cambia. Se refresca con `OnTimer` (1 s), fuera de `OnTick`: no altera el flujo de señales.
+- **Solo lectura** (D2, D10): muestra un estado que rellena `CEntryFeed` (balance, equity, modo de lote, riesgo
+  permitido, volumen mín/paso/máx, SL máximo ejecutable con el lote mínimo o fijo, última señal con entrada/SL/TP/R,
+  lote, riesgo real en dinero y %, posición abierta y MFE, advertencias). No lee motores ni velas y no decide nada.
+  Los parámetros se cambian solo con los inputs (F7), que reinician el EA y quedan en `_entry_meta.csv`.
+- Advertencias: por qué la última señal no se ejecutó (`LOT_BELOW_MIN` con el riesgo real del lote mínimo,
+  `RISK_ABOVE_MAX`, `NO_MARGIN` con el margen requerido y el libre, `PAUSED`, `ORDER_FAILED`), estado de solo señales o
+  de pausa, y el aviso de subconjunto no validado con balance < 10 000.
+- **Único control: pausar / reanudar las entradas nuevas** (D9, D11).
+  - Pausar actúa al primer clic; reanudar exige un segundo clic en 5 s.
+  - La pausa solo bloquea entradas nuevas (también un reintento pendiente → `PAUSED`); no cierra ni modifica la
+    posición abierta, que sigue con su SL/TP (§12.4).
+  - Se evalúa después de `InpEnableTrading`: con `false` el resultado es `SIGNAL_ONLY` haya o no pausa (D8), y el botón
+    está desactivado. **El panel nunca puede activar el trading**: `InpEnableTrading=false` sigue siendo la barrera principal.
+  - Persistente por magic y símbolo en la variable global del terminal `SMEA_PAUSED_<magic>_<símbolo>` (D12): un
+    reinicio no reanuda solo, y el arranque lo avisa en el diario. En el tester no se guarda.
 
