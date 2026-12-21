@@ -788,7 +788,7 @@ comporta exactamente como v0.10.0 (equivalencia verificada sobre toda la ventana
 - **Solo lectura** (D2, D10): muestra un estado que rellena `CEntryFeed` (balance, equity, modo de lote, riesgo
   permitido, volumen mín/paso/máx, SL máximo ejecutable con el lote mínimo o fijo, última señal con entrada/SL/TP/R,
   lote, riesgo real en dinero y %, posición abierta y MFE, advertencias). No lee motores ni velas y no decide nada.
-  Los parámetros se cambian solo con los inputs (F7), que reinician el EA y quedan en `_entry_meta.csv`.
+  Este panel no cambia parámetros; los de ejecución de la entrada se cambian con los inputs (F7) o con el panel de la §14.7.
 - Advertencias: por qué la última señal no se ejecutó (`LOT_BELOW_MIN` con el riesgo real del lote mínimo,
   `RISK_ABOVE_MAX`, `NO_MARGIN` con el margen requerido y el libre, `PAUSED`, `ORDER_FAILED`), estado de solo señales o
   de pausa, y el aviso de subconjunto no validado con balance < 10 000.
@@ -801,3 +801,22 @@ comporta exactamente como v0.10.0 (equivalencia verificada sobre toda la ventana
   - Persistente por magic y símbolo en la variable global del terminal `SMEA_PAUSED_<magic>_<símbolo>` (D12): un
     reinicio no reanuda solo, y el arranque lo avisa en el diario. En el tester no se guarda.
 
+### 14.7 Panel de configuración de la entrada (pedido por el usuario 2026-12-21, implementado en v0.12.0)
+
+- **Ninguna regla de §1–§13 cambia.** El panel solo da valor a parámetros que ya existían como inputs y con la misma validación.
+- **Parámetros** (`ExecConfig`): `InpLotMode`, `InpRiskPercent`, `InpFixedLot`, `InpMaxRiskPercent`, `InpSlBufferPoints`, `InpMaxSlPoints`,
+  `InpTpMode`, `InpTpRR`, `InpLiqMinRR`, `InpMaxDeviationPoints`, `InpSignalMaxDelaySec`. Los de detección de señales (§1–§11, HTF
+  incluido) no están en la estructura: el panel no puede alterarlos.
+- **Origen** (`InpConfigSource`): `CONFIG_PANEL` (por defecto) usa la última configuración aplicada y, si no hay ninguna válida, los inputs;
+  `CONFIG_INPUTS` usa solo los inputs (idéntico a v0.11.1). La optimización y los scripts de Research usan siempre los inputs.
+- **Aplicar** es todo o nada: borrador → validación → motor de entrada → archivo. Un valor no válido no se corrige: no se
+  aplica nada. Vale para las señales siguientes; no toca la posición abierta ni las señales ya resueltas. Con una orden en
+  reintento se rechaza y se pide repetir.
+- **Tester visual:** el primer evento espera a APLICAR sin que avance el tiempo simulado, así que no se pierde ni se adelanta
+  ninguna señal. **Tester no visual:** no hay panel ni espera; se usa la configuración guardada.
+- **Trading:** en el tester, con origen `CONFIG_PANEL`, el EA opera aunque `InpEnableTrading=false` (son operaciones simuladas). **Fuera del
+  tester el panel nunca activa el trading** (§14.6): `InpEnableTrading` sigue siendo la barrera.
+- **Cuentas con trading activo:** APLICAR exige un segundo clic en 5 s; su configuración se guarda aparte, por cuenta, magic y
+  símbolo (la de los backtests nunca le llega), y deja de usarse si después se cambian los inputs.
+- Registro: cada aplicación queda en el Diario; con origen panel, `_entry_meta.csv` añade `config_source` y `config_changes` (cambios
+  con la prueba ya en marcha: si no es 0, el resultado mezcla configuraciones).

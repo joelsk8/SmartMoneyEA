@@ -63,10 +63,11 @@ string PanelWarning(const EntryStatus &st, ENUM_PANEL_SEVERITY &sev)
             if(st.minLotRiskMoney > 0.0 && st.balance > 0.0)
                return(StringFormat("Lote %.2f = %s (%.2f %% > %.2f %%): sin entrada", st.volMin,
                                    PanelMoney(st.minLotRiskMoney, st.currency), st.minLotRiskMoney / st.balance * 100.0,
-                                   st.riskPercent));
+                                   st.riskMoney > 0.0 ? st.riskMoney / st.balance * 100.0 : st.riskPercent));   // el de esa señal
             return("Lote por debajo del mínimo del bróker: sin entrada");
          case EXEC_RISK_ABOVE_MAX:
-            return(StringFormat("Lote fijo %.2f = %.2f %% > tope %.2f %%: sin entrada", st.lots, st.riskRealPct, st.maxRiskPercent));
+            return(StringFormat("Lote fijo %.2f = %.2f %% > tope %.2f %%: sin entrada", st.lots, st.riskRealPct,
+                                st.riskMoney > 0.0 && st.riskRealMoney > 0.0 ? st.riskMoney / st.riskRealMoney * st.riskRealPct : st.maxRiskPercent));
          case EXEC_NO_MARGIN:
             return(StringFormat("Margen %s > libre %s: sin entrada", PanelMoney(st.marginRequired, st.currency),
                                 PanelMoney(st.marginFree, st.currency)));

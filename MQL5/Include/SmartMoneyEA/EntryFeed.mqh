@@ -25,6 +25,7 @@
 #include "SetupEngine.mqh"
 #include "EntryRisk.mqh"
 #include "RiskSizing.mqh"
+#include "ExecConfig.mqh"
 
 #define ENTRY_SWEEP_TF 3
 
@@ -225,6 +226,15 @@ private:
    bool              m_hasLast;
    SignalRow         m_last;
 
+   //--- v0.11.1: riesgo de las señales sin lote y de las abiertas (solo informe del tester)
+   double            m_blockedMinPct;
+   double            m_blockedMaxPct;
+   double            m_openedMaxPct;
+
+   //--- v0.12.0 (§14.7): configuración desde el panel
+   bool              m_configFromPanel;
+   int               m_configChanges;    // cambios aplicados con el EA ya en marcha
+
    long              ToPts(const double price) const { return((long)MathRound(price / m_point)); }
    double            Px(const long pts) const { return(NormalizeDouble(pts * m_point, m_digits)); }
    int               SweepRank(const ENUM_TIMEFRAMES tf) const { return(tf == PERIOD_H1 ? 1 : (tf == PERIOD_M30 ? 2 : 3)); }
@@ -235,6 +245,8 @@ private:
    void              Execute(SignalRow &row);
    void              TryOpen(SignalRow &row);
    void              Finalize(SignalRow &row);
+   void              TrackRisk(const SignalRow &row);
+   string            ConfigError(const string symbol, const EntryConfig &cfg) const;
    int               LevelsAsOf(const int direction, const datetime t, LiqLevel &out[]) const;
    bool              PositionOpen(void);
    void              CloseTrade(void);
@@ -266,6 +278,11 @@ public:
    bool              Trading(void) const { return(m_cfg.trading); }
    void              GetStatus(EntryStatus &st);
 
+   //--- v0.12.0 (§14.7): panel de configuración. initial = antes de procesar la primera señal
+   bool              ApplyExec(const ExecConfig &x, const bool initial, int &field, string &err);
+   void              GetExec(ExecConfig &x) const;
+   void              SetConfigFromPanel(const bool v) { m_configFromPanel = v; }
+
    //--- CConfirmationBarListener
    virtual datetime  CfGateLimit(void);
    virtual void      OnCfM1Bar(const MqlRates &bar, const datetime closeTime);
@@ -274,6 +291,7 @@ public:
    //--- Llamar al principio de cada tick: reintentos de orden y gestión de la posición abierta (§14.4)
    void              Manage(void);
    void              Finish(void);
+   void              PrintTesterSummary(void);         // v0.11.1: resumen legible al final del backtest
 
    CSetupEngine     *Engine(void) { return(GetPointer(m_eng)); }
    long              ExecCount(const ENUM_EXEC_STATUS s) const { return(m_execCount[s]); }
@@ -290,7 +308,9 @@ CEntryFeed::CEntryFeed(void)
      m_seenLink(0), m_seenMit(0), m_seenDp(0), m_lastDp(0), m_seenSig(0), m_sourceResets(0), m_dataAlerts(0), m_pSwPos(0),
      m_pChPos(0), m_pFvPos(0), m_pDpPos(0), m_hasPending(false), m_hasTrade(false), m_trades(0), m_sumR(0.0), m_export(false),
      m_prefix(""), m_fhSig(INVALID_HANDLE), m_fhTrade(INVALID_HANDLE), m_fhShadow(INVALID_HANDLE), m_shadowRows(0),
-     m_runInfo(""), m_initialBalance(0.0), m_paused(false), m_hasLast(false)
+     m_runInfo(""), m_initialBalance(0.0), m_paused(false), m_hasLast(false),
+     m_blockedMinPct(0.0), m_blockedMaxPct(0.0), m_openedMaxPct(0.0),
+     m_configFromPanel(false), m_configChanges(0)
   {
    ArrayInitialize(m_shadowClosed, 0);
    for(int i = 0; i < ENTRY_SWEEP_TF; i++)
@@ -315,18 +335,87 @@ CEntryFeed::~CEntryFeed(void)
       FileClose(m_fhShadow);
   }
 
+//--- qué parámetro de ejecución es inválido ("" = ninguno)
+string CEntryFeed::ConfigError(const string symbol, const EntryConfig &cfg) const
+  {
+   ExecConfig x;
+   x.lotMode         = cfg.lotMode;
+   x.riskPercent     = cfg.riskPercent;
+   x.fixedLot        = cfg.fixedLot;
+   x.maxRiskPercent  = cfg.maxRiskPercent;
+   x.bufferPoints    = cfg.bufferPoints;
+   x.maxSlPoints     = cfg.maxSlPoints;
+   x.tpMode          = cfg.tpMode;
+   x.rr              = cfg.rr;
+   x.liqMinRR        = cfg.liqMinRR;
+   x.deviationPoints = cfg.deviationPoints;
+   x.maxDelaySeconds = cfg.maxDelaySeconds;
+   int f;
+   const string e = ExecConfigError(x, SymbolInfoDouble(symbol, SYMBOL_VOLUME_STEP), SymbolInfoDouble(symbol, SYMBOL_VOLUME_MIN),
+                                    SymbolInfoDouble(symbol, SYMBOL_VOLUME_MAX), f);
+   return(e == "" ? "" : StringFormat("%s=%s (%s)", ExecFieldInput(f), DoubleToString(ExecFieldGet(x, f), ExecFieldIsInteger(f) ? 0 : 4), e));
+  }
+
+//+------------------------------------------------------------------+
+//| v0.12.0 (§14.7): parámetros de ejecución desde el panel. Valen     |
+//| para las señales siguientes; no toca motores, contexto HTF, señales |
+//| ya resueltas ni la posición abierta. Todo o nada.                  |
+//+------------------------------------------------------------------+
+bool CEntryFeed::ApplyExec(const ExecConfig &x, const bool initial, int &field, string &err)
+  {
+   field = XF_NONE;
+   err   = "";
+   if(!m_initialized)
+      err = "el motor no está iniciado";
+   else if(m_hasPending)
+      err = "orden en curso, repite";
+   else
+      err = ExecConfigError(x, SymbolInfoDouble(m_symbol, SYMBOL_VOLUME_STEP), SymbolInfoDouble(m_symbol, SYMBOL_VOLUME_MIN),
+                            SymbolInfoDouble(m_symbol, SYMBOL_VOLUME_MAX), field);
+   if(err != "")
+      return(false);
+   ExecConfig old;
+   GetExec(old);
+   if(!initial && !ExecConfigEqual(old, x))
+      m_configChanges++;
+   m_cfg.lotMode         = x.lotMode;
+   m_cfg.riskPercent     = x.riskPercent;
+   m_cfg.fixedLot        = x.fixedLot;
+   m_cfg.maxRiskPercent  = x.maxRiskPercent;
+   m_cfg.bufferPoints    = x.bufferPoints;
+   m_cfg.maxSlPoints     = x.maxSlPoints;
+   m_cfg.tpMode          = x.tpMode;
+   m_cfg.rr              = x.rr;
+   m_cfg.liqMinRR        = x.liqMinRR;
+   m_cfg.deviationPoints = x.deviationPoints;
+   m_cfg.maxDelaySeconds = x.maxDelaySeconds;
+   m_trade.SetDeviationInPoints((ulong)x.deviationPoints);
+   return(true);
+  }
+
+void CEntryFeed::GetExec(ExecConfig &x) const
+  {
+   x.lotMode         = m_cfg.lotMode;
+   x.riskPercent     = m_cfg.riskPercent;
+   x.fixedLot        = m_cfg.fixedLot;
+   x.maxRiskPercent  = m_cfg.maxRiskPercent;
+   x.bufferPoints    = m_cfg.bufferPoints;
+   x.maxSlPoints     = m_cfg.maxSlPoints;
+   x.tpMode          = m_cfg.tpMode;
+   x.rr              = m_cfg.rr;
+   x.liqMinRR        = m_cfg.liqMinRR;
+   x.deviationPoints = m_cfg.deviationPoints;
+   x.maxDelaySeconds = m_cfg.maxDelaySeconds;
+  }
+
 bool CEntryFeed::Init(const string symbol, const int digits, const EntryConfig &cfg, const bool exportCsv,
                       const string exportTag, CConfirmationFeed *cf)
   {
    m_initialized = false;
-   if(cf == NULL || cfg.rr <= 0.0 || cfg.liqMinRR < 0.0 || cfg.riskPercent <= 0.0 || cfg.bufferPoints < 0 ||
-      cfg.maxSlPoints < 0 || cfg.deviationPoints < 0 || cfg.maxDelaySeconds < 0 ||
-      (cfg.lotMode == LOT_FIXED && (!ValidMaxRiskPercent(cfg.maxRiskPercent) ||
-                                    !ValidFixedLot(cfg.fixedLot, SymbolInfoDouble(symbol, SYMBOL_VOLUME_STEP),
-                                                   SymbolInfoDouble(symbol, SYMBOL_VOLUME_MIN),
-                                                   SymbolInfoDouble(symbol, SYMBOL_VOLUME_MAX)))))
+   const string err = (cf == NULL) ? "falta la fuente de confirmaciones" : ConfigError(symbol, cfg);
+   if(err != "")
      {
-      Print("CEntryFeed::Init - parámetros inválidos");
+      PrintFormat("CEntryFeed::Init - parámetro inválido: %s", err);
       return(false);
      }
    m_symbol = symbol;
@@ -1003,9 +1092,73 @@ void CEntryFeed::TryOpen(SignalRow &row)
       m_dataAlerts++;
   }
 
+//+------------------------------------------------------------------+
+//| v0.11.1: informe del tester. Solo lee la señal ya resuelta: no     |
+//| cambia estados, lotes, órdenes ni exportaciones.                   |
+//+------------------------------------------------------------------+
+void CEntryFeed::TrackRisk(const SignalRow &row)
+  {
+   if(row.exec == EXEC_OPENED)
+     {
+      m_openedMaxPct = MathMax(m_openedMaxPct, row.riskRealPct);
+      return;
+     }
+   if(row.exec != EXEC_LOT_BELOW_MIN && row.exec != EXEC_RISK_ABOVE_MAX)
+      return;
+   const bool   minLot = (row.exec == EXEC_LOT_BELOW_MIN);
+   const double money  = minLot ? row.minLotRiskMoney : row.riskRealMoney;
+   const double pct    = (row.balance > 0.0) ? money / row.balance * 100.0 : 0.0;
+   m_blockedMinPct = (m_blockedMaxPct == 0.0) ? pct : MathMin(m_blockedMinPct, pct);
+   m_blockedMaxPct = MathMax(m_blockedMaxPct, pct);
+   if(MQLInfoInteger(MQL_TESTER) && !MQLInfoInteger(MQL_OPTIMIZATION))
+      PrintFormat("[LOTE] setup %d %s SL=%I64d pts | %s", row.sig.setupId, row.sig.direction > 0 ? "BUY" : "SELL",
+                  row.plan.slDistPoints,
+                  BlockedLotText(row.exec, minLot ? SymbolInfoDouble(m_symbol, SYMBOL_VOLUME_MIN) : row.lots, money, row.balance,
+                                 minLot ? m_cfg.riskPercent : m_cfg.maxRiskPercent, AccountInfoString(ACCOUNT_CURRENCY)));
+  }
+
+void CEntryFeed::PrintTesterSummary(void)
+  {
+   if(!m_initialized || !MQLInfoInteger(MQL_TESTER) || MQLInfoInteger(MQL_OPTIMIZATION))
+      return;
+   const string ccy = AccountInfoString(ACCOUNT_CURRENCY);
+   long valid = 0;
+   for(int s = 0; s < EXEC_PENDING; s++)
+      if(s != EXEC_NOT_TRIGGERED && s != EXEC_HISTORICAL)
+         valid += m_execCount[s];
+   Print("========== RESUMEN DEL BACKTEST ==========");
+   PrintFormat("Balance: %.2f -> %.2f %s | apalancamiento 1:%I64d", m_initialBalance, AccountInfoDouble(ACCOUNT_BALANCE), ccy,
+               AccountInfoInteger(ACCOUNT_LEVERAGE));
+   if(m_cfg.lotMode == LOT_FIXED)
+      PrintFormat("Lote: LOT_FIXED %.2f, tope InpMaxRiskPercent=%.2f%%", m_cfg.fixedLot, m_cfg.maxRiskPercent);
+   else
+      PrintFormat("Lote: LOT_RISK_PERCENT, InpRiskPercent=%.2f%%", m_cfg.riskPercent);
+   ExecConfig x;
+   GetExec(x);
+   PrintFormat("Configuración (%s): %s", m_configFromPanel ? "PANEL" : "INPUTS", ExecConfigText(x));
+   if(m_configChanges > 0)
+      PrintFormat("ATENCIÓN: la configuración se cambió %d veces durante la prueba: el resultado mezcla varias", m_configChanges);
+   PrintFormat("Señales con contexto válido: %I64d | abiertas: %I64d | no ejecutadas: %I64d", valid, m_execCount[EXEC_OPENED],
+               valid - m_execCount[EXEC_OPENED]);
+   for(int s = 0; s < EXEC_PENDING; s++)
+      if(s != EXEC_OPENED && s != EXEC_NOT_TRIGGERED && s != EXEC_HISTORICAL && m_execCount[s] > 0)
+         PrintFormat("   %s: %I64d", ExecStatusToString((ENUM_EXEC_STATUS)s), m_execCount[s]);
+   if(m_execCount[EXEC_OPENED] > 0)
+      PrintFormat("Riesgo real máximo de una operación abierta: %.2f%% del balance", m_openedMaxPct);
+   const long blocked = m_execCount[EXEC_LOT_BELOW_MIN] + m_execCount[EXEC_RISK_ABOVE_MAX];
+   if(blocked > 0)
+      PrintFormat("ATENCIÓN: %I64d señales sin operar porque el lote %s arriesgaba entre %.2f%% y %.2f%% del balance (límite%s %.2f%%). "
+                  "El riesgo NO se aumentó.", blocked, m_cfg.lotMode == LOT_FIXED ? "fijo" : "mínimo del bróker", m_blockedMinPct,
+                  m_blockedMaxPct, m_configChanges > 0 ? " al terminar" : "", m_cfg.lotMode == LOT_FIXED ? m_cfg.maxRiskPercent : m_cfg.riskPercent);
+   if(!m_cfg.trading)
+      Print("ATENCIÓN: InpEnableTrading=false -> el backtest NO abre operaciones. Ponlo en true en Inputs para operar en el tester.");
+   Print("==========================================");
+  }
+
 void CEntryFeed::Finalize(SignalRow &row)
   {
    m_execCount[row.exec]++;
+   TrackRisk(row);
    if(row.exec != EXEC_NOT_TRIGGERED && row.exec != EXEC_HISTORICAL)
      {
       m_last    = row;
@@ -1501,6 +1654,8 @@ void CEntryFeed::Finish(void)
                                    SymbolInfoInteger(m_symbol, SYMBOL_SPREAD), SymbolInfoDouble(m_symbol, SYMBOL_MARGIN_INITIAL),
                                    SymbolInfoInteger(m_symbol, SYMBOL_FILLING_MODE)));
    FileWriteString(h, m_runInfo);
+   if(m_configFromPanel)
+      FileWriteString(h, StringFormat("config_source,PANEL\nconfig_changes,%d\n", m_configChanges));
    FileClose(h);
   }
 

@@ -18,7 +18,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mt5  # noqa: E402
 
 SUITES = ["TestMarketStructure", "TestStructureRules", "TestLiquidityRules", "TestSweepRules", "TestChochRules",
-          "TestDisplacementRules", "TestFvgRules", "TestConfirmationRules", "TestEntryRules", "TestRiskSizing"]
+          "TestDisplacementRules", "TestFvgRules", "TestConfirmationRules", "TestEntryRules", "TestRiskSizing",
+          "TestConfigPanel"]
 
 
 def run_suite(name: str, tmp: Path) -> dict:
