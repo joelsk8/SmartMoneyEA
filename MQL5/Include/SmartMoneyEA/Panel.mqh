@@ -7,7 +7,7 @@
 //|  pausar / reanudar las entradas nuevas. No lee motores ni velas,   |
 //|  no decide nada y nunca puede activar el trading.                  |
 //|  Objetos simples (rectángulo, etiquetas, botón) con prefijo propio |
-//|  en la esquina superior derecha.                                   |
+//|  en la esquina inferior izquierda (no tapa las velas recientes).    |
 //+------------------------------------------------------------------+
 #ifndef SMARTMONEYEA_PANEL_MQH
 #define SMARTMONEYEA_PANEL_MQH
@@ -18,6 +18,8 @@
 #define PANEL_LINES       13
 #define PANEL_W           360
 #define PANEL_LINE_H      16
+#define PANEL_H           (8 + PANEL_LINES * PANEL_LINE_H + 34)
+#define PANEL_MAX_CHARS   57      // caracteres de Consolas 8 que caben en una línea (OBJ_LABEL corta a los 63)
 #define PANEL_CONFIRM_MS  5000
 #define PANEL_BASELINE_DEPOSIT 10000.0   // depósito de D/T (research/configs/baseline.json)
 
@@ -59,20 +61,19 @@ string PanelWarning(const EntryStatus &st, ENUM_PANEL_SEVERITY &sev)
         {
          case EXEC_LOT_BELOW_MIN:
             if(st.minLotRiskMoney > 0.0 && st.balance > 0.0)
-               return(StringFormat("Lote mín. %.2f arriesga %s (%.2f %%) > %.2f %%: sin entrada", st.volMin,
+               return(StringFormat("Lote %.2f = %s (%.2f %% > %.2f %%): sin entrada", st.volMin,
                                    PanelMoney(st.minLotRiskMoney, st.currency), st.minLotRiskMoney / st.balance * 100.0,
                                    st.riskPercent));
             return("Lote por debajo del mínimo del bróker: sin entrada");
          case EXEC_RISK_ABOVE_MAX:
-            return(StringFormat("Lote fijo %.2f arriesga %s (%.2f %%) > tope %.2f %%: sin entrada", st.lots,
-                                PanelMoney(st.riskRealMoney, st.currency), st.riskRealPct, st.maxRiskPercent));
+            return(StringFormat("Lote fijo %.2f = %.2f %% > tope %.2f %%: sin entrada", st.lots, st.riskRealPct, st.maxRiskPercent));
          case EXEC_NO_MARGIN:
             return(StringFormat("Margen %s > libre %s: sin entrada", PanelMoney(st.marginRequired, st.currency),
                                 PanelMoney(st.marginFree, st.currency)));
          case EXEC_PAUSED:
             return("Señal descartada: pausa activa");
          case EXEC_ORDER_FAILED:
-            return("La orden falló dentro de la ventana de reintento (ver diario)");
+            return("La orden falló en la ventana de reintento (ver diario)");
          default:
             break;
         }
@@ -91,8 +92,8 @@ string PanelSubsetNote(const EntryStatus &st)
    if(st.balance >= PANEL_BASELINE_DEPOSIT)
       return("");
    if(st.maxSlPoints > 0)
-      return(StringFormat("Balance < 10 000 (D/T): solo SL <= %I64d pts, subconjunto no validado", st.maxSlPoints));
-   return("Balance < 10 000 (D/T): subconjunto de señales no validado");
+      return(StringFormat("Subconjunto no validado (bal. < 10 000): SL <= %I64d pts", st.maxSlPoints));
+   return("Subconjunto no validado (balance < 10 000)");
   }
 
 string PanelButtonText(const EntryStatus &st, const bool confirming)
@@ -158,10 +159,10 @@ void CSmartPanel::Label(const string id, const int relX, const int relY, const i
   {
    const string n = Name(id);
    ObjectCreate(m_chart, n, OBJ_LABEL, 0, 0, 0);
-   ObjectSetInteger(m_chart, n, OBJPROP_CORNER, CORNER_RIGHT_UPPER);
+   ObjectSetInteger(m_chart, n, OBJPROP_CORNER, CORNER_LEFT_LOWER);
    ObjectSetInteger(m_chart, n, OBJPROP_ANCHOR, ANCHOR_LEFT_UPPER);
-   ObjectSetInteger(m_chart, n, OBJPROP_XDISTANCE, m_margin + PANEL_W - relX);
-   ObjectSetInteger(m_chart, n, OBJPROP_YDISTANCE, m_margin + relY);
+   ObjectSetInteger(m_chart, n, OBJPROP_XDISTANCE, m_margin + relX);
+   ObjectSetInteger(m_chart, n, OBJPROP_YDISTANCE, m_margin + PANEL_H - relY);
    ObjectSetInteger(m_chart, n, OBJPROP_FONTSIZE, size);
    ObjectSetString(m_chart, n, OBJPROP_FONT, "Consolas");
    ObjectSetInteger(m_chart, n, OBJPROP_COLOR, clr);
@@ -183,15 +184,14 @@ bool CSmartPanel::Create(const long chart, const string title)
    Destroy();
    m_chart = chart;
    m_title = title;
-   const int h = 8 + PANEL_LINES * PANEL_LINE_H + 34;
    const string bg = Name("bg");
    if(!ObjectCreate(m_chart, bg, OBJ_RECTANGLE_LABEL, 0, 0, 0))
       return(false);
-   ObjectSetInteger(m_chart, bg, OBJPROP_CORNER, CORNER_RIGHT_UPPER);
-   ObjectSetInteger(m_chart, bg, OBJPROP_XDISTANCE, m_margin + PANEL_W);
-   ObjectSetInteger(m_chart, bg, OBJPROP_YDISTANCE, m_margin);
+   ObjectSetInteger(m_chart, bg, OBJPROP_CORNER, CORNER_LEFT_LOWER);
+   ObjectSetInteger(m_chart, bg, OBJPROP_XDISTANCE, m_margin);
+   ObjectSetInteger(m_chart, bg, OBJPROP_YDISTANCE, m_margin + PANEL_H);
    ObjectSetInteger(m_chart, bg, OBJPROP_XSIZE, PANEL_W);
-   ObjectSetInteger(m_chart, bg, OBJPROP_YSIZE, h);
+   ObjectSetInteger(m_chart, bg, OBJPROP_YSIZE, PANEL_H);
    ObjectSetInteger(m_chart, bg, OBJPROP_BGCOLOR, C'24,28,36');
    ObjectSetInteger(m_chart, bg, OBJPROP_BORDER_TYPE, BORDER_FLAT);
    ObjectSetInteger(m_chart, bg, OBJPROP_COLOR, C'70,80,96');
@@ -204,9 +204,9 @@ bool CSmartPanel::Create(const long chart, const string title)
    Label("state", PANEL_W - 110, 6, 9, clrSilver);
    const string b = Name("btn");
    ObjectCreate(m_chart, b, OBJ_BUTTON, 0, 0, 0);
-   ObjectSetInteger(m_chart, b, OBJPROP_CORNER, CORNER_RIGHT_UPPER);
-   ObjectSetInteger(m_chart, b, OBJPROP_XDISTANCE, m_margin + PANEL_W - 8);
-   ObjectSetInteger(m_chart, b, OBJPROP_YDISTANCE, m_margin + 8 + PANEL_LINES * PANEL_LINE_H);
+   ObjectSetInteger(m_chart, b, OBJPROP_CORNER, CORNER_LEFT_LOWER);
+   ObjectSetInteger(m_chart, b, OBJPROP_XDISTANCE, m_margin + 8);
+   ObjectSetInteger(m_chart, b, OBJPROP_YDISTANCE, m_margin + PANEL_H - (8 + PANEL_LINES * PANEL_LINE_H));
    ObjectSetInteger(m_chart, b, OBJPROP_XSIZE, PANEL_W - 16);
    ObjectSetInteger(m_chart, b, OBJPROP_YSIZE, 24);
    ObjectSetString(m_chart, b, OBJPROP_FONT, "Segoe UI");

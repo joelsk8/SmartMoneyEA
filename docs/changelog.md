@@ -22,6 +22,9 @@ Formato: [SemVer](https://semver.org/). Cada cambio de lógica que altere result
   `OnInit` (`INIT_PARAMETERS_INCORRECT`); variable global `SMEA_PAUSED_<magic>_<símbolo>`; `RunInfo` con los inputs nuevos.
 - Oráculo de Entry: modo de lote fijo, `RISK_ABOVE_MAX`, `PAUSED` y comprobación del riesgo real (compatible con
   exportaciones de v0.10.0).
+- Panel, ajuste tras la prueba visual (2026-12-21): los avisos de cuentas pequeñas se cortaban (OBJ_LABEL admite 63 caracteres y
+  en el panel caben 57); se acortan y la suite comprueba que caben. El panel pasa a la esquina inferior izquierda, con el mismo
+  tamaño, para no tapar las velas recientes. Sin cambios de lógica, estados, riesgo ni lotes.
 - `run_backtest.py`: fija los inputs nuevos a su valor por defecto en el `.ini` (el tester reutiliza los no listados);
   `baseline.json` y `runs.json` (pre-registrados) no cambian.
 - `run_engineering.py`: ejecuciones de ingeniería (equivalencia y cuentas pequeñas) en `research/runs_eng/`, fuera de Research.
@@ -29,8 +32,8 @@ Formato: [SemVer](https://semver.org/). Cada cambio de lógica que altere result
   con `ea_version` ≠ 0.10.0.
 
 ### Tests
-- Regresión MQL5: 10 suites, 641 comprobaciones OK (`research/regression_v0.11.0.json`), incluida la nueva
-  `TestRiskSizing` (117: tabla de 50 a 10 000 USD, lote fijo y tope, validaciones, equivalencia con `LotsForRisk` en
+- Regresión MQL5: 10 suites, 648 comprobaciones OK (`research/regression_v0.11.0.json`), incluida la nueva
+  `TestRiskSizing` (124: tabla de 50 a 10 000 USD, lote fijo y tope, validaciones, equivalencia con `LotsForRisk` en
   1 188 combinaciones y lógica del panel).
 - `Python/research/tests`: 54 tests (+3 del forward: binario congelado y `ea_version`).
 - Equivalencia y cuentas pequeñas: ver D-029 en `research/decisions.md`.

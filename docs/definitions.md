@@ -783,7 +783,7 @@ comporta exactamente como v0.10.0 (equivalencia verificada sobre toda la ventana
 
 ### 14.6 Panel y pausa (aprobado 2026-12-19, implementado en v0.11.0)
 
-- `InpShowPanel = true`: panel en el gráfico (esquina superior derecha). **Nunca** se crea en el tester no visual, así
+- `InpShowPanel = true`: panel en el gráfico (esquina inferior izquierda, para no tapar las velas recientes). **Nunca** se crea en el tester no visual, así
   que el tester de Research no cambia. Se refresca con `OnTimer` (1 s), fuera de `OnTick`: no altera el flujo de señales.
 - **Solo lectura** (D2, D10): muestra un estado que rellena `CEntryFeed` (balance, equity, modo de lote, riesgo
   permitido, volumen mín/paso/máx, SL máximo ejecutable con el lote mínimo o fijo, última señal con entrada/SL/TP/R,

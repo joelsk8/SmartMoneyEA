@@ -226,6 +226,27 @@ void TestPanel(void)
    Check(3, StringFind(PanelSubsetNote(st), "SL <= 100 pts") >= 0, "aviso de subconjunto con balance < 10 000");
    st.balance = 10000;
    Check(3, PanelSubsetNote(st) == "", "sin aviso de subconjunto con 10 000");
+
+   //--- los avisos caben enteros en el panel ("! " + texto) con el SL más largo de B-D (4 260 pts) y 50 USD
+   st.balance = 50;
+   st.maxSlPoints = 9999;
+   Check(3, StringLen(PanelSubsetNote(st)) + 2 <= PANEL_MAX_CHARS, "cabe: subconjunto no validado con SL máximo");
+   st.maxSlPoints = 0;
+   Check(3, StringLen(PanelSubsetNote(st)) + 2 <= PANEL_MAX_CHARS, "cabe: subconjunto no validado sin SL máximo");
+   st.riskPercent = 10.0;
+   st.maxRiskPercent = 10.0;
+   st.minLotRiskMoney = 42.60;
+   st.riskRealMoney = 42.60;
+   st.riskRealPct = 85.20;
+   st.marginRequired = 1234.56;
+   st.marginFree = 1000.00;
+   const ENUM_EXEC_STATUS fit[] = {EXEC_LOT_BELOW_MIN, EXEC_RISK_ABOVE_MAX, EXEC_NO_MARGIN, EXEC_PAUSED, EXEC_ORDER_FAILED};
+   for(int i = 0; i < ArraySize(fit); i++)
+     {
+      st.exec = fit[i];
+      const string t = PanelWarning(st, sev);
+      Check(3, t != "" && StringLen(t) + 2 <= PANEL_MAX_CHARS, StringFormat("cabe (%d): %s", StringLen(t) + 2, t));
+     }
   }
 
 void OnStart(void)
