@@ -176,6 +176,19 @@ void TestValidation(void)
    Check(2, LotModeToString(LOT_RISK_PERCENT) == "RISK_PERCENT" && LotModeToString(LOT_FIXED) == "FIXED", "nombres de los modos");
   }
 
+//--- v0.11.1: riesgo admitido y aviso de lote que no cabe
+void TestTesterReport(void)
+  {
+   Check(2, ValidRiskPercent(0.25) && ValidRiskPercent(1.0) && ValidRiskPercent(100.0), "InpRiskPercent válido: (0, 100]");
+   Check(2, !ValidRiskPercent(0.0) && !ValidRiskPercent(-1.0) && !ValidRiskPercent(100.5), "InpRiskPercent inválido: 0, negativo, > 100");
+   const string a = BlockedLotText(EXEC_LOT_BELOW_MIN, 0.01, 3.98, 50.0, 1.0, "USD");
+   Check(2, StringFind(a, "LOT_BELOW_MIN") == 0 && StringFind(a, "3.98 USD = 7.96%") > 0 && StringFind(a, "InpRiskPercent 1.00%") > 0 &&
+         StringFind(a, "SIN ENTRADA") > 0, "aviso LOT_BELOW_MIN: " + a);
+   const string b = BlockedLotText(EXEC_RISK_ABOVE_MAX, 0.01, 3.98, 100.0, 2.0, "USD");
+   Check(2, StringFind(b, "RISK_ABOVE_MAX") == 0 && StringFind(b, "= 3.98%") > 0 && StringFind(b, "InpMaxRiskPercent 2.00%") > 0,
+         "aviso RISK_ABOVE_MAX: " + b);
+  }
+
 void TestPanel(void)
   {
    CSmartPanel p;
@@ -256,6 +269,7 @@ void OnStart(void)
    TestRiskPercent();
    TestFixedLot();
    TestValidation();
+   TestTesterReport();
    TestPanel();
    PrintFormat("TestRiskSizing riesgo: %d OK, %d FAIL", g_ok[0], g_fail[0]);
    PrintFormat("TestRiskSizing lote fijo: %d OK, %d FAIL", g_ok[1], g_fail[1]);

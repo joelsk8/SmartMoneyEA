@@ -72,6 +72,24 @@ bool ValidMaxRiskPercent(const double pct)
    return(pct > 0.0 && pct <= RISK_MAX_RISK_CEILING + 1e-12);
   }
 
+bool ValidRiskPercent(const double pct)
+  {
+   return(pct > 0.0 && pct <= 100.0);
+  }
+
+//+------------------------------------------------------------------+
+//| v0.11.1: texto de un lote que no se abre (diario del tester).     |
+//| Solo informa: el riesgo nunca se aumenta.                          |
+//+------------------------------------------------------------------+
+string BlockedLotText(const ENUM_EXEC_STATUS s, const double lot, const double riskMoney, const double balance, const double limitPct,
+                      const string ccy)
+  {
+   const double pct = (balance > 0.0) ? riskMoney / balance * 100.0 : 0.0;
+   return(StringFormat("%s: %s %.2f arriesga %.2f %s = %.2f%% del balance %.2f > %s %.2f%% -> SIN ENTRADA (el riesgo no se aumenta)",
+                       ExecStatusToString(s), s == EXEC_LOT_BELOW_MIN ? "el lote mínimo" : "el lote fijo", lot, riskMoney, ccy, pct,
+                       balance, s == EXEC_LOT_BELOW_MIN ? "InpRiskPercent" : "InpMaxRiskPercent", limitPct));
+  }
+
 //+------------------------------------------------------------------+
 //| Tamaño de la posición                                             |
 //+------------------------------------------------------------------+

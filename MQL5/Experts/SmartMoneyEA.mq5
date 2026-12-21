@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                                 SmartMoneyEA.mq5 |
-//|                                              SmartMoneyEA v0.11.0 |
+//|                                              SmartMoneyEA v0.11.1 |
 //|                                                                  |
 //|  FASE 9 - Entry & Management + Risk Management (§10–§14): vincula |
 //|  Sweep -> CHOCH M1, sigue cada setup y, con el Engulfing M5 de     |
@@ -25,8 +25,8 @@
 //|  diario. No contiene reglas.                                      |
 //+------------------------------------------------------------------+
 #property copyright   "SmartMoneyEA"
-#property version     "0.110"
-#property description "SmartMoneyEA v0.11.0 - estructura + liquidez + Sweep + CHOCH + Displacement + FVG + Mitigation + Engulfing M5 + Entry y riesgo + Research + cuentas pequeñas y panel."
+#property version     "0.111"
+#property description "SmartMoneyEA v0.11.1 - estructura + liquidez + Sweep + CHOCH + Displacement + FVG + Mitigation + Engulfing M5 + Entry y riesgo + Research + cuentas pequeñas y panel."
 #property description "Abre operaciones solo con InpEnableTrading = true."
 
 #include <SmartMoneyEA\StructureFeed.mqh>
@@ -35,7 +35,7 @@
 #include <SmartMoneyEA\EntryFeed.mqh>
 #include <SmartMoneyEA\Panel.mqh>
 
-#define SMARTMONEYEA_VERSION "0.11.0"
+#define SMARTMONEYEA_VERSION "0.11.1"
 
 //+------------------------------------------------------------------+
 //| Inputs                                                           |
@@ -300,6 +300,9 @@ int OnInit(void)
    else
       PrintFormat("SmartMoneyEA - Lote: riesgo %.2f%% del balance (hacia abajo al paso; sin entrada bajo el lote mínimo)", InpRiskPercent);
 
+   if(MQLInfoInteger(MQL_TESTER) && !InpEnableTrading)
+      Print("SmartMoneyEA - ATENCIÓN: InpEnableTrading=false: el backtest solo registra señales, no abrirá operaciones");
+
    //--- §14.6: pausa persistente por magic y símbolo (fuera del tester). Un reinicio nunca reanuda solo.
    g_pauseVar = StringFormat("SMEA_PAUSED_%I64d_%s", InpMagic, g_symbol);
    if(!MQLInfoInteger(MQL_TESTER) && GlobalVariableCheck(g_pauseVar) && GlobalVariableGet(g_pauseVar) != 0.0)
@@ -417,7 +420,7 @@ void OnDeinit(const int reason)
                   g_entry.ExecCount(EXEC_STALE),
                   g_entry.ExecCount(EXEC_PRICE_BEYOND_SL) + g_entry.ExecCount(EXEC_SL_TOO_CLOSE) + g_entry.ExecCount(EXEC_SL_TOO_FAR) +
                   g_entry.ExecCount(EXEC_TP_TOO_CLOSE) + g_entry.ExecCount(EXEC_NO_LIQUIDITY) + g_entry.ExecCount(EXEC_LIQ_TOO_CLOSE) +
-                  g_entry.ExecCount(EXEC_LOT_BELOW_MIN) + g_entry.ExecCount(EXEC_NO_MARGIN),
+                  g_entry.ExecCount(EXEC_LOT_BELOW_MIN) + g_entry.ExecCount(EXEC_RISK_ABOVE_MAX) + g_entry.ExecCount(EXEC_NO_MARGIN),
                   g_entry.ExecCount(EXEC_ORDER_FAILED), g_entry.ExecCount(EXEC_SIGNAL_ONLY), se.Anomalies(), g_entry.DataAlerts(),
                   g_entry.SourceResets());
      }
@@ -437,6 +440,7 @@ void OnDeinit(const int reason)
                   sw.OpenUnitCount(), sw.Anomalies());
       g_sweep[j].Finish();
      }
+   g_entry.PrintTesterSummary();                      // v0.11.1: lo último del diario del tester
   }
 
 //+------------------------------------------------------------------+
