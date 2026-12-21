@@ -1,7 +1,7 @@
 """Genera los presets del Strategy Tester (MQL5/Presets/SmartMoneyEA_Tester_*.set) a partir de los inputs del EA.
 
 Cada preset contiene TODOS los inputs con su valor por defecto, salvo InpEnableTrading=true (para que el backtest
-opere) y el modo de lote. Los parámetros ajustables llevan un rango sugerido para Optimización (desactivado: "N").
+opere), el modo de lote y el origen de la configuración (Panel: el panel visual; los otros dos: los inputs). Los parámetros ajustables llevan un rango sugerido para Optimización (desactivado: "N").
 No son configuraciones de Research: el baseline pre-registrado sigue siendo research/configs/baseline.json.
 
 Uso:  python make_tester_presets.py [--install]     (--install los copia también a MQL5\\Profiles\\Tester del terminal)
@@ -16,9 +16,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 EA = ROOT / "MQL5" / "Experts" / "SmartMoneyEA.mq5"
 OUT = ROOT / "MQL5" / "Presets"
-ENUMS = {"HTF_H4_AND_H1": 0, "TP_FIXED_RR": 0, "LOT_RISK_PERCENT": 0}
-PRESETS = {"SmartMoneyEA_Tester_RiskPercent.set": {"InpEnableTrading": "true"},
-           "SmartMoneyEA_Tester_FixedLot.set": {"InpEnableTrading": "true", "InpLotMode": "1"}}
+ENUMS = {"HTF_H4_AND_H1": 0, "TP_FIXED_RR": 0, "LOT_RISK_PERCENT": 0, "CONFIG_PANEL": 0}
+PRESETS = {"SmartMoneyEA_Tester_Panel.set": {"InpEnableTrading": "true"},
+           "SmartMoneyEA_Tester_RiskPercent.set": {"InpEnableTrading": "true", "InpConfigSource": "1"},
+           "SmartMoneyEA_Tester_FixedLot.set": {"InpEnableTrading": "true", "InpLotMode": "1", "InpConfigSource": "1"}}
 RANGES = {  # inicio, paso, fin
     "InpRiskPercent": ("0.5", "0.5", "5.0"), "InpMaxRiskPercent": ("1.0", "1.0", "10.0"), "InpFixedLot": ("0.01", "0.01", "0.05"),
     "InpHtfMode": ("0", "1", "3"), "InpTpMode": ("0", "1", "1"), "InpTpRR": ("1.0", "0.5", "4.0"), "InpLiqMinRR": ("0.5", "0.5", "3.0"),

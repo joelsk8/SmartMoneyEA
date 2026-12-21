@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                                 SmartMoneyEA.mq5 |
-//|                                              SmartMoneyEA v0.11.1 |
+//|                                              SmartMoneyEA v0.12.0 |
 //|                                                                  |
 //|  FASE 9 - Entry & Management + Risk Management (§10–§14): vincula |
 //|  Sweep -> CHOCH M1, sigue cada setup y, con el Engulfing M5 de     |
@@ -25,8 +25,8 @@
 //|  diario. No contiene reglas.                                      |
 //+------------------------------------------------------------------+
 #property copyright   "SmartMoneyEA"
-#property version     "0.111"
-#property description "SmartMoneyEA v0.11.1 - estructura + liquidez + Sweep + CHOCH + Displacement + FVG + Mitigation + Engulfing M5 + Entry y riesgo + Research + cuentas pequeñas y panel."
+#property version     "0.120"
+#property description "SmartMoneyEA v0.12.0 - estructura + liquidez + Sweep + CHOCH + Displacement + FVG + Mitigation + Engulfing M5 + Entry y riesgo + Research + cuentas pequeñas y panel."
 #property description "Abre operaciones solo con InpEnableTrading = true."
 
 #include <SmartMoneyEA\StructureFeed.mqh>
@@ -34,8 +34,9 @@
 #include <SmartMoneyEA\ConfirmationFeed.mqh>
 #include <SmartMoneyEA\EntryFeed.mqh>
 #include <SmartMoneyEA\Panel.mqh>
+#include <SmartMoneyEA\ConfigPanel.mqh>
 
-#define SMARTMONEYEA_VERSION "0.11.1"
+#define SMARTMONEYEA_VERSION "0.12.0"
 
 //+------------------------------------------------------------------+
 //| Inputs                                                           |
@@ -89,8 +90,9 @@ input ENUM_LOT_MODE InpLotMode           = LOT_RISK_PERCENT; // Modo de lote (§
 input double        InpFixedLot          = 0.01;           // Lote fijo (solo LOT_FIXED; múltiplo del paso, entre mín y máx)
 input double        InpMaxRiskPercent    = 2.0;            // Tope del riesgo real con lote fijo (% del balance, 0 < x <= 10)
 
-input group "Panel (§14.6)"
-input bool   InpShowPanel    = true;         // Mostrar el panel (nunca en el tester no visual)
+input group "Panel (§14.6, §14.7)"
+input bool   InpShowPanel    = true;         // Mostrar los paneles (nunca en el tester no visual)
+input ENUM_CONFIG_SOURCE InpConfigSource = CONFIG_PANEL; // Origen de lote, riesgo, SL, TP y orden
 
 input group "Depuración"
 input bool   InpLogSwings    = false;        // Imprimir cada swing nuevo en el diario
@@ -159,6 +161,12 @@ CSweepFeed       g_sweep[LIQ_TF_COUNT];
 CSmartPanel      g_panel;
 string           g_pauseVar = "";
 
+//--- v0.12.0: panel de configuración de la entrada (§14.7)
+CConfigPanel     g_config;
+bool             g_configFromPanel = false;
+bool             g_configHold = false;       // tester visual: esperar a APLICAR antes de avanzar
+ulong            g_configPoll = 0;           // último sondeo del panel en el tester (reloj real, µs)
+
 //+------------------------------------------------------------------+
 int OnInit(void)
   {
@@ -183,23 +191,11 @@ int OnInit(void)
       return(INIT_PARAMETERS_INCORRECT);
      }
 
-   //--- §13.3: el modo de lote fijo se valida aquí; un valor inválido no se corrige en silencio
-   if(InpLotMode == LOT_FIXED)
-     {
-      if(!ValidMaxRiskPercent(InpMaxRiskPercent))
-        {
-         PrintFormat("SmartMoneyEA - InpMaxRiskPercent=%.2f: debe estar en (0, %.0f]", InpMaxRiskPercent, RISK_MAX_RISK_CEILING);
-         return(INIT_PARAMETERS_INCORRECT);
-        }
-      const double vStep = SymbolInfoDouble(g_symbol, SYMBOL_VOLUME_STEP), vMin = SymbolInfoDouble(g_symbol, SYMBOL_VOLUME_MIN),
-                   vMax = SymbolInfoDouble(g_symbol, SYMBOL_VOLUME_MAX);
-      if(!ValidFixedLot(InpFixedLot, vStep, vMin, vMax))
-        {
-         PrintFormat("SmartMoneyEA - InpFixedLot=%.4f no es un volumen válido de %s (mín %.2f, paso %.2f, máx %.2f)",
-                     InpFixedLot, g_symbol, vMin, vStep, vMax);
-         return(INIT_PARAMETERS_INCORRECT);
-        }
-     }
+   //--- §14.7: de dónde salen los parámetros de ejecución. La validación es la de CEntryFeed (§13.3):
+   //    un valor inválido no se corrige en silencio, el EA no arranca
+   ExecConfig exec;
+   ResolveExecConfig(exec);
+   const bool trading = InpEnableTrading || (g_configFromPanel && MQLInfoInteger(MQL_TESTER));
 
    const bool exportConfirm = InpExportConfirmation || InpExportEntry;
    const bool exportSweep   = InpExportSweep || InpExportEntry;
@@ -269,21 +265,22 @@ int OnInit(void)
 
    //--- Entry y riesgo (§10–§14): se cuelga del flujo M1/M5 de g_confirm
    EntryConfig ec;
-   ec.trading         = InpEnableTrading;
+   ec.trading         = trading;
    ec.htfMode         = InpHtfMode;
-   ec.bufferPoints    = InpSlBufferPoints;
-   ec.maxSlPoints     = InpMaxSlPoints;
-   ec.tpMode          = InpTpMode;
-   ec.rr              = InpTpRR;
-   ec.liqMinRR        = InpLiqMinRR;
-   ec.riskPercent     = InpRiskPercent;
-   ec.deviationPoints = InpMaxDeviationPoints;
-   ec.maxDelaySeconds = InpSignalMaxDelaySec;
    ec.magic           = InpMagic;
    ec.log             = InpLogEntry;
-   ec.lotMode         = InpLotMode;
-   ec.fixedLot        = InpFixedLot;
-   ec.maxRiskPercent  = InpMaxRiskPercent;
+   ec.bufferPoints    = exec.bufferPoints;
+   ec.maxSlPoints     = exec.maxSlPoints;
+   ec.tpMode          = exec.tpMode;
+   ec.rr              = exec.rr;
+   ec.liqMinRR        = exec.liqMinRR;
+   ec.riskPercent     = exec.riskPercent;
+   ec.deviationPoints = exec.deviationPoints;
+   ec.maxDelaySeconds = exec.maxDelaySeconds;
+   ec.lotMode         = exec.lotMode;
+   ec.fixedLot        = exec.fixedLot;
+   ec.maxRiskPercent  = exec.maxRiskPercent;
+   g_entry.SetConfigFromPanel(g_configFromPanel);
    if(!g_entry.Init(g_symbol, g_digits, ec, InpExportEntry, exportTag, GetPointer(g_confirm)) ||
       !g_entry.SetSources(GetPointer(g_choch[TF_M1]), GetPointer(g_fvg[TF_M1]), GetPointer(g_choch[TF_H4]), GetPointer(g_choch[TF_H1])) ||
       !g_entry.SetDisplacementSource(GetPointer(g_disp[TF_M1])))
@@ -291,16 +288,16 @@ int OnInit(void)
    for(int j = 0; j < LIQ_TF_COUNT; j++)
       if(!g_entry.AddSweepSource(GetPointer(g_sweep[j])))
          return(INIT_PARAMETERS_INCORRECT);
-   PrintFormat("SmartMoneyEA - Entry: trading=%s, HTF=%s, SL buffer=%d, SL máx=%d, TP=%s (%.2f R / liquidez mín %.2f R), riesgo=%.2f%%",
-               InpEnableTrading ? "sí" : "no", EnumToString(InpHtfMode), InpSlBufferPoints, InpMaxSlPoints, EnumToString(InpTpMode),
-               InpTpRR, InpLiqMinRR, InpRiskPercent);
-   if(InpLotMode == LOT_FIXED)
+   PrintFormat("SmartMoneyEA - Entry: trading=%s, HTF=%s, SL buffer=%I64d, SL máx=%I64d, TP=%s (%.2f R / liquidez mín %.2f R), riesgo=%.2f%%",
+               trading ? "sí" : "no", EnumToString(InpHtfMode), exec.bufferPoints, exec.maxSlPoints, EnumToString(exec.tpMode),
+               exec.rr, exec.liqMinRR, exec.riskPercent);
+   if(exec.lotMode == LOT_FIXED)
       PrintFormat("SmartMoneyEA - Lote: FIJO %.2f con tope de riesgo real %.2f%% del balance (sin entrada si lo supera)",
-                  InpFixedLot, InpMaxRiskPercent);
+                  exec.fixedLot, exec.maxRiskPercent);
    else
-      PrintFormat("SmartMoneyEA - Lote: riesgo %.2f%% del balance (hacia abajo al paso; sin entrada bajo el lote mínimo)", InpRiskPercent);
+      PrintFormat("SmartMoneyEA - Lote: riesgo %.2f%% del balance (hacia abajo al paso; sin entrada bajo el lote mínimo)", exec.riskPercent);
 
-   if(MQLInfoInteger(MQL_TESTER) && !InpEnableTrading)
+   if(MQLInfoInteger(MQL_TESTER) && !trading)
       Print("SmartMoneyEA - ATENCIÓN: InpEnableTrading=false: el backtest solo registra señales, no abrirá operaciones");
 
    //--- §14.6: pausa persistente por magic y símbolo (fuera del tester). Un reinicio nunca reanuda solo.
@@ -321,6 +318,7 @@ int OnInit(void)
       else
          Print("SmartMoneyEA - no se pudo crear el panel (el EA sigue sin él)");
      }
+   CreateConfigPanel(exec);
 
    PrintFormat("SmartMoneyEA v%s iniciado | símbolo=%s | N[H4,H1,M30,M15,M5,M1]=[%d,%d,%d,%d,%d,%d] | lookback=%d maxSwings=%d",
                SMARTMONEYEA_VERSION, g_symbol,
@@ -365,6 +363,7 @@ void OnDeinit(const int reason)
       EventKillTimer();
       g_panel.Destroy();
      }
+   g_config.Destroy();
    for(int i = 0; i < TF_COUNT; i++)
      {
       CStructureEngine *engine = g_feed[i].Engine();
@@ -456,13 +455,183 @@ void UpdatePanel(void)
    g_panel.Update(st);
   }
 
+//+------------------------------------------------------------------+
+//| v0.12.0 (§14.7): configuración de la entrada desde el panel        |
+//+------------------------------------------------------------------+
+void ExecFromInputs(ExecConfig &c)
+  {
+   c.lotMode         = InpLotMode;
+   c.riskPercent     = InpRiskPercent;
+   c.fixedLot        = InpFixedLot;
+   c.maxRiskPercent  = InpMaxRiskPercent;
+   c.bufferPoints    = InpSlBufferPoints;
+   c.maxSlPoints     = InpMaxSlPoints;
+   c.tpMode          = InpTpMode;
+   c.rr              = InpTpRR;
+   c.liqMinRR        = InpLiqMinRR;
+   c.deviationPoints = InpMaxDeviationPoints;
+   c.maxDelaySeconds = InpSignalMaxDelaySec;
+  }
+
+//--- una cuenta con trading activo guarda su propia configuración: la de los backtests nunca le llega
+bool LiveTrading(void) { return(!MQLInfoInteger(MQL_TESTER) && InpEnableTrading); }
+
+string ConfigFile(void)
+  {
+   if(!LiveTrading())
+      return("tester_" + g_symbol + ".cfg");
+   return(StringFormat("live_%I64d_%I64d_%s.cfg", AccountInfoInteger(ACCOUNT_LOGIN), InpMagic, g_symbol));
+  }
+
+//--- en una cuenta con trading, cambiar los inputs después de aplicar en el panel devuelve el mando a los inputs
+string ConfigInputsKey(void)
+  {
+   if(!LiveTrading())
+      return("");
+   ExecConfig c;
+   ExecFromInputs(c);
+   return(ExecConfigText(c) + StringFormat(" | %s %s %s", ExecFieldText(XF_RISK, c.riskPercent), ExecFieldText(XF_FIXED_LOT, c.fixedLot),
+                                           ExecFieldText(XF_MAX_RISK, c.maxRiskPercent)) +
+          StringFormat(" %s %s", ExecFieldText(XF_RR, c.rr), ExecFieldText(XF_LIQ_MIN_RR, c.liqMinRR)));
+  }
+
+void ResolveExecConfig(ExecConfig &c)
+  {
+   ExecFromInputs(c);
+   //--- en optimización mandan siempre los inputs: son lo que se optimiza
+   g_configFromPanel = (InpConfigSource == CONFIG_PANEL && !MQLInfoInteger(MQL_OPTIMIZATION));
+   if(!g_configFromPanel)
+     {
+      Print("SmartMoneyEA - Configuración de la entrada: INPUTS");
+      return;
+     }
+   ExecConfig f;
+   string key;
+   bool exists;
+   int field;
+   if(!ExecConfigLoad(ConfigFile(), f, key, exists))
+     {
+      PrintFormat("SmartMoneyEA - Configuración de la entrada: PANEL, %s: valores de los inputs", exists ? "ARCHIVO ILEGIBLE" : "nada aplicado todavía");
+      return;
+     }
+   const string e = ExecConfigError(f, SymbolInfoDouble(g_symbol, SYMBOL_VOLUME_STEP), SymbolInfoDouble(g_symbol, SYMBOL_VOLUME_MIN),
+                                    SymbolInfoDouble(g_symbol, SYMBOL_VOLUME_MAX), field);
+   if(e != "")
+      PrintFormat("SmartMoneyEA - Configuración de la entrada: la guardada no es válida (%s: %s): valores de los inputs", ExecFieldLabel(field), e);
+   else if(key != ConfigInputsKey())
+      Print("SmartMoneyEA - Configuración de la entrada: los inputs cambiaron después de aplicar en el panel: valores de los inputs");
+   else
+     {
+      c = f;
+      Print("SmartMoneyEA - Configuración de la entrada: PANEL (última aplicada): " + ExecConfigText(c));
+     }
+  }
+
+void CreateConfigPanel(const ExecConfig &exec)
+  {
+   const bool tester = (bool)MQLInfoInteger(MQL_TESTER);
+   if(!g_configFromPanel || !InpShowPanel || (tester && !MQLInfoInteger(MQL_VISUAL_MODE)))
+      return;
+   ExecConfig def;
+   ExecFromInputs(def);
+   g_config.Setup(exec, def, SymbolInfoDouble(g_symbol, SYMBOL_VOLUME_STEP), tester, LiveTrading());
+   g_configHold = tester;
+   g_config.SetWaiting(tester);
+   if(!g_config.Create(ChartID(), tester ? "CONFIGURACIÓN DEL BACKTEST" : (InpEnableTrading ? "ENTRADA · CUENTA ACTIVA" : "ENTRADA · PRÓXIMO BACKTEST"),
+                       g_panel.Created() ? PANEL_H + 10 : 0, 10 + PANEL_W))
+     {
+      g_configHold = false;
+      Print("SmartMoneyEA - no se pudo crear el panel de configuración (el EA sigue con la configuración indicada)");
+     }
+   else if(!g_panel.Created())
+      EventSetTimer(1);
+  }
+
+//--- APLICAR: borrador -> motor de entrada -> archivo
+bool ApplyConfig(const bool initial)
+  {
+   ExecConfig c;
+   int field;
+   string err;
+   if(!g_config.Draft(c, field))
+      g_config.Fail(field, "número no válido");
+   else if(!g_entry.ApplyExec(c, initial, field, err))
+      g_config.Fail(field, err);
+   else
+     {
+      g_entry.GetExec(c);                             // lo que se muestra es lo que quedó en el motor
+      const bool saved = ExecConfigSave(ConfigFile(), c, ConfigInputsKey());
+      g_config.SetWaiting(false);
+      g_config.Applied(c, (saved ? "APLICADO" : "APLICADO (sin guardar)") +
+                       (MQLInfoInteger(MQL_TESTER) ? " " + TimeToString(TimeCurrent(), TIME_DATE | TIME_MINUTES) : " " + TimeToString(TimeLocal(), TIME_SECONDS)) +
+                       (!MQLInfoInteger(MQL_TESTER) && !InpEnableTrading ? " para el próximo backtest" : ""));
+      PrintFormat("SmartMoneyEA - PANEL: configuración aplicada%s: %s", saved ? "" : " (NO se pudo guardar)", ExecConfigText(c));
+      g_config.Render();
+      UpdatePanel();
+      return(true);
+     }
+   Print("SmartMoneyEA - PANEL: " + g_config.StatusText());
+   g_config.Render();
+   return(false);
+  }
+
+//+------------------------------------------------------------------+
+//| Tester visual. El primer evento espera a APLICAR: el reloj simulado|
+//| no avanza y no se pierde ninguna señal. Sin Sleep(), que en el     |
+//| tester adelanta el tiempo simulado. Después, sondeo cada 50 ms de  |
+//| reloj real.                                                        |
+//+------------------------------------------------------------------+
+void ConfigPanelTick(void)
+  {
+   if(!g_config.Created() || !MQLInfoInteger(MQL_TESTER))
+      return;
+   if(g_configHold)
+     {
+      Print("SmartMoneyEA - PANEL: test en espera; configura la entrada y pulsa APLICAR E INICIAR");
+      ChartRedraw();
+     }
+   do
+     {
+      const ulong now = GetMicrosecondCount();
+      if(now - g_configPoll < 50000)
+         continue;
+      g_configPoll = now;
+      if(g_config.Poll(GetTickCount()) && ApplyConfig(g_configHold))
+         g_configHold = false;
+     }
+   while(g_configHold && !IsStopped());
+  }
+
 void OnTimer(void)
   {
+   if(MQLInfoInteger(MQL_TESTER))
+     {
+      //--- el tester emite un evento por segundo SIMULADO (90 000 en un festivo): se dibuja por reloj real
+      ConfigPanelTick();
+      static ulong last = 0;
+      const ulong now = GetMicrosecondCount();
+      if(last != 0 && now - last < 200000)
+         return;
+      last = now;
+     }
    UpdatePanel();
+   g_config.Place();
+   if(!MQLInfoInteger(MQL_TESTER))
+      g_config.Tick(GetTickCount());
   }
 
 void OnChartEvent(const int id, const long &lparam, const double &dparam, const string &sparam)
   {
+   if(g_config.Created() && !MQLInfoInteger(MQL_TESTER))      // en el tester se sondea (ConfigPanelTick)
+     {
+      if(id == CHARTEVENT_OBJECT_ENDEDIT && g_config.OnEndEdit(sparam))
+         return;
+      if(id == CHARTEVENT_OBJECT_CLICK && g_config.OnObjectClick(sparam, GetTickCount()))
+        {
+         ApplyConfig(false);
+         return;
+        }
+     }
    if(id != CHARTEVENT_OBJECT_CLICK || !g_panel.Created() || !g_panel.IsButton(sparam))
       return;
    const ENUM_PANEL_ACTION a = g_panel.Click(g_entry.Trading(), g_entry.Paused(), GetTickCount());
@@ -486,6 +655,8 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam, const 
 //+------------------------------------------------------------------+
 void OnTick(void)
   {
+   ConfigPanelTick();
+
    //--- §14.4: primero la posición abierta y los reintentos de orden
    g_entry.Manage();
 

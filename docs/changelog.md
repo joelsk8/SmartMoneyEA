@@ -2,6 +2,23 @@
 
 Formato: [SemVer](https://semver.org/). Cada cambio de lógica que altere resultados de backtest incrementa la versión.
 
+## [0.12.0] — 2026-12-21 — Panel de configuración de la entrada (`definitions.md` §14.7)
+**Ninguna regla, lote ni estado cambia.** Con `InpConfigSource=CONFIG_INPUTS` el comportamiento es el de v0.11.1.
+- `ConfigPanel.mqh`: panel visual con lote, riesgo, SL, TP y orden, botón APLICAR e indicador de estado. Campos de teclado en un
+  gráfico normal; teclado numérico en pantalla en el Tester visual, donde MT5 descarta el texto de los campos.
+- `ExecConfig.mqh`: los 11 parámetros de ejecución, su única validación (también para los inputs) y el archivo de configuración.
+- `EntryFeed.mqh`: `ApplyExec` / `GetExec`; el resumen del Tester muestra la configuración usada y su origen.
+- EA: `InpConfigSource` (`CONFIG_PANEL` por defecto). En el Tester visual el test espera a APLICAR antes de avanzar. **Cambio de
+  comportamiento:** en el Tester, con ese valor, el EA opera aunque `InpEnableTrading=false`.
+- Tester visual: los paneles se redibujan por reloj real y no por segundo simulado (mucho más rápido).
+- `run_backtest.py` y `run_engineering.py` fijan `CONFIG_INPUTS`: el panel nunca interviene en Research. Preset nuevo `SmartMoneyEA_Tester_Panel.set`.
+- Verificado (XAUUSD, Pepperstone-Demo, enero–marzo de 2025; el período 2021–2025 completo no se ha repetido):
+  - `CONFIG_INPUTS`: 6 ejecuciones × 87 exportaciones idénticas a v0.11.0.
+  - Panel en el Tester visual = panel guardado sin visual = los mismos valores por inputs: 3 configuraciones × 87 exportaciones.
+  - Con configuraciones distintas solo cambian señales ejecutadas, trades, seguimiento de TP/SL y metadatos; la detección es idéntica.
+  - Balance 50–1000 × riesgo 1/2/5/10 % desde el panel: ninguna operación supera su límite. Oráculo de entrada OK.
+  - 11 suites MQL5, 718 comprobaciones (`research/regression_v0.12.0.json`), y las pruebas de Python.
+
 ## [0.11.1] — 2026-12-21 — Strategy Tester
 **Ninguna regla, estado, lote ni exportación cambia** (salvo `ea_version`).
 - Diario del Tester: línea `[LOTE]` por cada señal que no cabe en el riesgo (importe, % real y límite) y `RESUMEN DEL BACKTEST` al
