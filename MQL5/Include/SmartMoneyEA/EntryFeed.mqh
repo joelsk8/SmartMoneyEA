@@ -162,6 +162,26 @@ struct ShadowRow
    VirtualTrade      v;
   };
 
+//--- v0.13.0: señal ya resuelta (y su operación), para el diagnóstico visual (§14.8). No contiene reglas.
+struct EntryView
+  {
+   int               setupId;            // 0 = posición recuperada al arrancar
+   int               direction;
+   datetime          time;
+   double            signalPrice;
+   ENUM_SIGNAL_STATUS sig;
+   ENUM_EXEC_STATUS  exec;
+   double            entry, sl, tp;      // 0 = sin plan
+   double            rr;
+   ENUM_TP_MODE      tpMode;
+   ENUM_TIMEFRAMES   tpLiqTf;
+   datetime          openTime;
+   datetime          closeTime;
+   double            exitPrice;
+   string            exitReason;
+  };
+#define ENTRY_VIEW_KEEP 200
+
 class CEntryFeed : public CConfirmationBarListener
   {
 private:
@@ -235,6 +255,15 @@ private:
    bool              m_configFromPanel;
    int               m_configChanges;    // cambios aplicados con el EA ya en marcha
 
+   //--- v0.13.0 (§14.8): señales resueltas para el diagnóstico visual (solo se escriben)
+   EntryView         m_views[];
+   long              m_viewVersion;
+
+   void              ResetState(void);
+   void              AddView(const EntryView &v);
+   void              ViewSignal(const SignalRow &row);
+   void              ViewClose(void);
+
    long              ToPts(const double price) const { return((long)MathRound(price / m_point)); }
    double            Px(const long pts) const { return(NormalizeDouble(pts * m_point, m_digits)); }
    int               SweepRank(const ENUM_TIMEFRAMES tf) const { return(tf == PERIOD_H1 ? 1 : (tf == PERIOD_M30 ? 2 : 3)); }
@@ -294,6 +323,15 @@ public:
    void              PrintTesterSummary(void);         // v0.11.1: resumen legible al final del backtest
 
    CSetupEngine     *Engine(void) { return(GetPointer(m_eng)); }
+   int               ViewCount(void) const { return(ArraySize(m_views)); }
+   long              ViewVersion(void) const { return(m_viewVersion); }
+   bool              GetView(const int i, EntryView &out) const
+                       {
+                        if(i < 0 || i >= ArraySize(m_views))
+                           return(false);
+                        out = m_views[i];
+                        return(true);
+                       }
    long              ExecCount(const ENUM_EXEC_STATUS s) const { return(m_execCount[s]); }
    int               Trades(void) const { return(m_trades); }
    double            SumR(void) const { return(m_sumR); }
@@ -310,7 +348,7 @@ CEntryFeed::CEntryFeed(void)
      m_prefix(""), m_fhSig(INVALID_HANDLE), m_fhTrade(INVALID_HANDLE), m_fhShadow(INVALID_HANDLE), m_shadowRows(0),
      m_runInfo(""), m_initialBalance(0.0), m_paused(false), m_hasLast(false),
      m_blockedMinPct(0.0), m_blockedMaxPct(0.0), m_openedMaxPct(0.0),
-     m_configFromPanel(false), m_configChanges(0)
+     m_configFromPanel(false), m_configChanges(0), m_viewVersion(0)
   {
    ArrayInitialize(m_shadowClosed, 0);
    for(int i = 0; i < ENTRY_SWEEP_TF; i++)
@@ -333,6 +371,105 @@ CEntryFeed::~CEntryFeed(void)
       FileClose(m_fhTrade);
    if(m_fhShadow != INVALID_HANDLE)
       FileClose(m_fhShadow);
+  }
+
+//--- v0.13.0: un segundo Init (cambio de inputs, cuenta o símbolo) parte del mismo estado que el primero
+void CEntryFeed::ResetState(void)
+  {
+   if(m_fhSig != INVALID_HANDLE)
+      FileClose(m_fhSig);
+   if(m_fhTrade != INVALID_HANDLE)
+      FileClose(m_fhTrade);
+   if(m_fhShadow != INVALID_HANDLE)
+      FileClose(m_fhShadow);
+   m_fhSig = m_fhTrade = m_fhShadow = INVALID_HANDLE;
+   m_swCount = 0;
+   for(int i = 0; i < ENTRY_SWEEP_TF; i++)
+     {
+      m_sw[i]     = NULL;
+      m_seenSw[i] = 0;
+      m_lastSw[i] = 0;
+     }
+   m_seenHtf[0] = m_seenHtf[1] = 0;
+   m_lastHtf[0] = m_lastHtf[1] = 0;
+   m_seenCh = m_seenFv = m_seenDp = m_seenInv = m_seenLink = m_seenMit = 0;
+   m_lastCh = m_lastFv = m_lastDp = 0;
+   m_seenSig = 0;
+   m_sourceResets = m_dataAlerts = 0;
+   ArrayFree(m_pSw);
+   ArrayFree(m_pSwRank);
+   ArrayFree(m_pCh);
+   ArrayFree(m_pFv);
+   ArrayFree(m_pDp);
+   m_pSwPos = m_pChPos = m_pFvPos = m_pDpPos = 0;
+   m_hasPending = m_hasTrade = m_hasLast = m_paused = false;
+   ArrayInitialize(m_execCount, 0);
+   m_trades = 0;
+   m_sumR   = 0.0;
+   ArrayFree(m_shadow);
+   m_shadowRows = 0;
+   ArrayInitialize(m_shadowClosed, 0);
+   m_blockedMinPct = m_blockedMaxPct = m_openedMaxPct = 0.0;
+   m_configChanges = 0;
+   ArrayFree(m_views);
+   m_viewVersion++;
+  }
+
+//+------------------------------------------------------------------+
+//| v0.13.0 (§14.8): copia de lo ya decidido, para dibujarlo. Nada de  |
+//| esto se vuelve a leer desde la lógica de entrada.                  |
+//+------------------------------------------------------------------+
+void CEntryFeed::AddView(const EntryView &v)
+  {
+   int n = ArraySize(m_views);
+   if(n >= ENTRY_VIEW_KEEP)
+     {
+      ArrayRemove(m_views, 0, n - ENTRY_VIEW_KEEP + 1);
+      n = ArraySize(m_views);
+     }
+   ArrayResize(m_views, n + 1, ENTRY_VIEW_KEEP);
+   m_views[n] = v;
+   m_viewVersion++;
+  }
+
+void CEntryFeed::ViewSignal(const SignalRow &row)
+  {
+   EntryView v;
+   ZeroMemory(v);
+   v.setupId     = row.sig.setupId;
+   v.direction   = row.sig.direction;
+   v.time        = row.sig.time;
+   v.signalPrice = row.sig.signalPrice;
+   v.sig         = row.sig.status;
+   v.exec        = row.exec;
+   v.tpMode      = m_cfg.tpMode;
+   v.tpLiqTf     = row.tpLiqTf;
+   if(row.quoted && row.plan.slPoints > 0 && row.plan.tpPoints > 0)
+     {
+      v.entry = Px(row.plan.entryPoints);
+      v.sl    = Px(row.plan.slPoints);
+      v.tp    = Px(row.plan.tpPoints);
+      v.rr    = row.plan.slDistPoints > 0 ? (double)row.plan.tpDistPoints / row.plan.slDistPoints : 0.0;
+     }
+   if(row.exec == EXEC_OPENED)
+     {
+      v.openTime = m_tr.openTime;
+      v.entry    = m_tr.entryPrice;
+     }
+   AddView(v);
+  }
+
+void CEntryFeed::ViewClose(void)
+  {
+   for(int i = ArraySize(m_views) - 1; i >= 0; i--)
+      if(m_views[i].exec == EXEC_OPENED && m_views[i].setupId == m_tr.setupId)
+        {
+         m_views[i].closeTime  = m_tr.closeTime;
+         m_views[i].exitPrice  = m_tr.exitPrice;
+         m_views[i].exitReason = m_tr.exitReason;
+         m_viewVersion++;
+         return;
+        }
   }
 
 //--- qué parámetro de ejecución es inválido ("" = ninguno)
@@ -418,6 +555,7 @@ bool CEntryFeed::Init(const string symbol, const int digits, const EntryConfig &
       PrintFormat("CEntryFeed::Init - parámetro inválido: %s", err);
       return(false);
      }
+   ResetState();
    m_symbol = symbol;
    m_digits = digits;
    m_point  = SymbolInfoDouble(symbol, SYMBOL_POINT);
@@ -452,6 +590,19 @@ bool CEntryFeed::Init(const string symbol, const int digits, const EntryConfig &
       m_tr.lots       = PositionGetDouble(POSITION_VOLUME);
       m_tr.slDistPoints = MathAbs(ToPts(m_tr.entryPrice) - ToPts(m_tr.slPrice));
       m_hasTrade = true;
+      EntryView v;
+      ZeroMemory(v);
+      v.direction = m_tr.direction;
+      v.time      = v.openTime = m_tr.openTime;
+      v.sig       = SIG_TRIGGERED;
+      v.exec      = EXEC_OPENED;
+      v.tpMode    = cfg.tpMode;
+      v.tpLiqTf   = PERIOD_CURRENT;
+      v.entry     = v.signalPrice = m_tr.entryPrice;
+      v.sl        = m_tr.slPrice;
+      v.tp        = m_tr.tpPrice;
+      v.rr        = m_tr.slDistPoints > 0 ? (double)MathAbs(ToPts(v.tp) - ToPts(v.entry)) / m_tr.slDistPoints : 0.0;
+      AddView(v);
       PrintFormat("CEntryFeed - posición recuperada #%I64u", ticket);
       break;
      }
@@ -1159,6 +1310,7 @@ void CEntryFeed::Finalize(SignalRow &row)
   {
    m_execCount[row.exec]++;
    TrackRisk(row);
+   ViewSignal(row);
    if(row.exec != EXEC_NOT_TRIGGERED && row.exec != EXEC_HISTORICAL)
      {
       m_last    = row;
@@ -1375,6 +1527,7 @@ void CEntryFeed::CloseTrade(void)
          m_tr.maeTime   = m_tr.closeTime;
         }
      }
+   ViewClose();
    WriteTrade(m_tr);
   }
 

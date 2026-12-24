@@ -2,6 +2,22 @@
 
 Formato: [SemVer](https://semver.org/). Cada cambio de lógica que altere resultados de backtest incrementa la versión.
 
+## [0.13.0] — 2026-12-24 — Diagnóstico visual multi-timeframe (`definitions.md` §14.8)
+**Ninguna regla, lote, SL, TP ni estado cambia.** Guía: `docs/visual-diagnostics.md`.
+- **Corregido:** cambiar el timeframe del gráfico (o los inputs) quitaba el EA. MT5 vuelve a llamar a `OnInit` sin borrar las variables, y
+  `ConfirmationFeed` y `EntryFeed` rechazaban registrar sus fuentes por segunda vez. Ahora un cambio de timeframe reanuda sin
+  reiniciar nada, y los demás reinicios parten de un estado limpio.
+- `VisualModel.mqh` (lee los motores), `VisualDiagnostics.mqh` (objetos y panel de 6 timeframes) y `VisualTypes.mqh`.
+- `Indicators/SmartMoneyDiag.mq5`: el mismo dibujo en las pestañas de otros timeframes del Tester visual. Requiere enlazar la carpeta `Indicators` (README).
+- `EntryFeed.mqh`: `EntryView`, copia de solo lectura de las señales resueltas.
+- 14 inputs nuevos (`InpEnableVisualDiagnostics`, `InpShow…`, `InpVisualTesterTabs`, `InpMaxVisual…`). `run_backtest.py` y `run_engineering.py` desactivan el diagnóstico. Presets regenerados.
+- `run_suites.py --only`.
+- Verificado (XAUUSD, Pepperstone-Demo, enero–marzo de 2025; el período 2021–2025 completo no se ha repetido):
+  - 87/87 exportaciones idénticas a v0.12.0 en 12 ejecuciones: gráfico en M1, M5, M15, M30, H1 y H4, sin visual y en el Tester visual.
+  - Gráfico real (BTCUSD, sin trading): 8 cambios de timeframe sin reinicio, sin señales nuevas y con los mismos objetos al volver; cambio de
+    símbolo con reinicio limpio. Con v0.12.0, el primer cambio de timeframe quitaba el EA.
+  - 12 suites MQL5, 928 comprobaciones (`research/regression_v0.13.0.json`), y las 56 pruebas de Python (2 omitidas).
+
 ## [0.12.0] — 2026-12-21 — Panel de configuración de la entrada (`definitions.md` §14.7)
 **Ninguna regla, lote ni estado cambia.** Con `InpConfigSource=CONFIG_INPUTS` el comportamiento es el de v0.11.1.
 - `ConfigPanel.mqh`: panel visual con lote, riesgo, SL, TP y orden, botón APLICAR e indicador de estado. Campos de teclado en un

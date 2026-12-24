@@ -820,3 +820,18 @@ comporta exactamente como v0.10.0 (equivalencia verificada sobre toda la ventana
   símbolo (la de los backtests nunca le llega), y deja de usarse si después se cambian los inputs.
 - Registro: cada aplicación queda en el Diario; con origen panel, `_entry_meta.csv` añade `config_source` y `config_changes` (cambios
   con la prueba ya en marcha: si no es 0, el resultado mezcla configuraciones).
+
+### 14.8 Diagnóstico visual (pedido por el usuario 2026-12-24, implementado en v0.13.0)
+
+- **Ninguna regla de §1–§13 cambia.** `CDiagModel` lee los eventos ya emitidos por los motores y `CVisualDiagnostics` los dibuja, al final de
+  cada tick y en el timer. Nada de lo dibujado vuelve a la lógica de entrada.
+- **Estados**, tomados de los motores: FVG ACTIVA / MITIGADA / INVALIDADA (§8); Sweep vivo, vinculado o invalidado (§10); cadena a partir del setup (§11) y de
+  sus candidatos; entrada según el resultado de ejecución (§14). Los niveles de liquidez dibujados son los vigentes sin cruzar.
+- **Cadena mostrada:** el setup vinculado abierto; si no hay, un Sweep vivo posterior al fin del último setup vinculado; si no, ese último setup.
+- **Entrada, SL y TP** son los de la orden real o los del plan calculado para la señal. `CEntryFeed` guarda una copia de las últimas 200
+  señales resueltas (`EntryView`) que solo se escribe: la entrada nunca la lee.
+- **Cambio de timeframe del gráfico:** MT5 llama a `OnDeinit` / `OnInit` pero conserva las variables. El EA no reinicia los motores ni cierra las
+  exportaciones: reanuda. Un cambio de símbolo, de inputs o de cuenta sí empieza de cero.
+- **Objetos:** uno por evento (más su texto), con nombre único derivado del evento, prefijos `SMEA_DGO_` y `SMEA_DGP_`; se actualizan solo si cambian y
+  como mucho 5 veces por segundo de reloj real (1 vez por segundo en las pestañas del Tester).
+- En el Tester no visual no se crea nada. Los inputs visuales no se registran en `_entry_meta.csv`: no afectan al resultado.

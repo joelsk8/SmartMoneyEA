@@ -128,6 +128,21 @@ CConfirmationFeed::CConfirmationFeed(void)
 bool CConfirmationFeed::Init(const string symbol, const int digits, const bool exportCsv, const string exportTag)
   {
    m_initialized = false;
+   //--- v0.13.0: un segundo Init (cambio de inputs, cuenta o símbolo) parte del mismo estado que el primero
+   CloseExport();
+   m_srcCount = 0;
+   m_sourceResets = m_dataAlerts = 0;
+   m_started = false;
+   m_start = m_minFvg = 0;
+   ArrayFree(m_m1);
+   ArrayFree(m_m1Close);
+   ArrayFree(m_m5);
+   ArrayFree(m_m5Close);
+   ArrayFree(m_m5Prime);
+   m_m1Pos = m_m5Pos = 0;
+   m_m1Last = m_m1LastClose = m_m5Last = m_m5LastClose = 0;
+   m_newMit = m_newInv = m_newEng = m_newLink = 0;
+   m_expMit = m_expInv = m_expEng = m_expLink = 0;
    m_symbol = symbol;
    m_digits = digits;
    m_point  = SymbolInfoDouble(symbol, SYMBOL_POINT);

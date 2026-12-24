@@ -1,6 +1,6 @@
-"""Regresión completa de las 10 suites MQL5 (MQL5/Tests): compila y ejecuta cada script en el terminal.
+"""Regresión completa de las 12 suites MQL5 (MQL5/Tests): compila y ejecuta cada script en el terminal.
 
-Uso:  python run_suites.py [--out regression.json]
+Uso:  python run_suites.py [--out regression.json] [--only TestX ...]
 Cada suite imprime líneas "<Suite> <bloque>: N OK, M FAIL". La regresión pasa si compila sin errores
 y todas las líneas tienen 0 FAIL.
 """
@@ -19,7 +19,7 @@ import mt5  # noqa: E402
 
 SUITES = ["TestMarketStructure", "TestStructureRules", "TestLiquidityRules", "TestSweepRules", "TestChochRules",
           "TestDisplacementRules", "TestFvgRules", "TestConfirmationRules", "TestEntryRules", "TestRiskSizing",
-          "TestConfigPanel"]
+          "TestConfigPanel", "TestVisualDiagnostics"]
 
 
 def run_suite(name: str, tmp: Path) -> dict:
@@ -47,13 +47,14 @@ def run_suite(name: str, tmp: Path) -> dict:
 def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=None)
+    ap.add_argument("--only", nargs="+", choices=SUITES, default=SUITES, help="solo estas suites")
     a = ap.parse_args(argv)
     if mt5.terminal_running():
         print("terminal64 abierto: ciérralo antes de la regresión")
         return 2
     tmp = Path(tempfile.mkdtemp(prefix="sma_suites_"))
     results = []
-    for s in SUITES:
+    for s in a.only:
         r = run_suite(s, tmp)
         results.append(r)
         tot = sum(b["ok"] for b in r.get("blocks", [])), sum(b["fail"] for b in r.get("blocks", []))

@@ -74,7 +74,8 @@ REQUIRED_EXPORTS = ("entry_meta", "cf_meta", "trades", "signals")
 # v0.11.0: inputs nuevos que no están en baseline.json (pre-registrado, no se toca). Se fijan a su valor por
 # defecto en el .ini porque el tester reutiliza el último valor de los inputs que no se listan.
 EA_V011_DEFAULT_INPUTS = {"InpLotMode": 0, "InpFixedLot": 0.01, "InpMaxRiskPercent": 2.0, "InpShowPanel": False,
-                           "InpConfigSource": 1}   # v0.12.0: siempre INPUTS; el panel nunca interviene en Research
+                           "InpConfigSource": 1,   # v0.12.0: siempre INPUTS; el panel nunca interviene en Research
+                           "InpEnableVisualDiagnostics": False}   # v0.13.0: solo dibujo
 
 
 def tester_health(out: Path, log_text: str | None = None, export_names=None) -> list[str]:

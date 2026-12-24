@@ -23,6 +23,9 @@ teclado) deja preparada la configuración del próximo backtest.
 El panel usa el valor por defecto de `InpConfigSource` (`CONFIG_PANEL`). Si antes cargaste un preset de inputs, carga
 `SmartMoneyEA_Tester_Panel.set` para volver al panel.
 
+**Ver la estrategia por timeframes:** en modo visual, el EA abre una pestaña por timeframe y un panel de diagnóstico (arriba a la derecha).
+Ver [`visual-diagnostics.md`](visual-diagnostics.md).
+
 ## Controles
 | Grupo | Controles |
 |---|---|

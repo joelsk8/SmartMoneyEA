@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                                 SmartMoneyEA.mq5 |
-//|                                              SmartMoneyEA v0.12.0 |
+//|                                              SmartMoneyEA v0.13.0 |
 //|                                                                  |
 //|  FASE 9 - Entry & Management + Risk Management (§10–§14): vincula |
 //|  Sweep -> CHOCH M1, sigue cada setup y, con el Engulfing M5 de     |
@@ -25,8 +25,8 @@
 //|  diario. No contiene reglas.                                      |
 //+------------------------------------------------------------------+
 #property copyright   "SmartMoneyEA"
-#property version     "0.120"
-#property description "SmartMoneyEA v0.12.0 - estructura + liquidez + Sweep + CHOCH + Displacement + FVG + Mitigation + Engulfing M5 + Entry y riesgo + Research + cuentas pequeñas y panel."
+#property version     "0.130"
+#property description "SmartMoneyEA v0.13.0 - estructura + liquidez + Sweep + CHOCH + Displacement + FVG + Mitigation + Engulfing M5 + Entry y riesgo + Research + cuentas pequeñas, paneles y diagnóstico visual."
 #property description "Abre operaciones solo con InpEnableTrading = true."
 
 #include <SmartMoneyEA\StructureFeed.mqh>
@@ -35,8 +35,9 @@
 #include <SmartMoneyEA\EntryFeed.mqh>
 #include <SmartMoneyEA\Panel.mqh>
 #include <SmartMoneyEA\ConfigPanel.mqh>
+#include <SmartMoneyEA\VisualDiagnostics.mqh>
 
-#define SMARTMONEYEA_VERSION "0.12.0"
+#define SMARTMONEYEA_VERSION "0.13.0"
 
 //+------------------------------------------------------------------+
 //| Inputs                                                           |
@@ -93,6 +94,22 @@ input double        InpMaxRiskPercent    = 2.0;            // Tope del riesgo re
 input group "Panel (§14.6, §14.7)"
 input bool   InpShowPanel    = true;         // Mostrar los paneles (nunca en el tester no visual)
 input ENUM_CONFIG_SOURCE InpConfigSource = CONFIG_PANEL; // Origen de lote, riesgo, SL, TP y orden
+
+input group "Diagnóstico visual (§14.8): solo dibuja, no cambia la estrategia"
+input bool   InpEnableVisualDiagnostics = true;  // Activar el diagnóstico visual (nunca en el tester no visual)
+input bool   InpShowHTF          = true;     // Estructura y tendencia H4 / H1
+input bool   InpShowLiquidity    = true;     // Liquidez vigente H1 / M30 / M15
+input bool   InpShowSweeps       = true;     // Sweeps
+input bool   InpShowCHOCH        = true;     // CHOCH
+input bool   InpShowDisplacement = true;     // Displacement
+input bool   InpShowFVG          = true;     // FVG y su estado
+input bool   InpShowMitigation   = true;     // Mitigaciones
+input bool   InpShowEngulfing    = true;     // Engulfing M5
+input bool   InpShowEntries      = true;     // Señales, entradas, SL, TP y unión de la cadena
+input bool   InpShowOnlyCurrentVisualTF = true;  // true = lo propio del timeframe del gráfico; false = todos
+input bool   InpVisualTesterTabs = true;     // Tester visual: una pestaña por timeframe (false = test más rápido)
+input int    InpMaxVisualEvents  = 8;        // Eventos recientes que se dibujan por tipo y timeframe (1-100)
+input int    InpMaxVisualLevels  = 3;        // Niveles de liquidez por lado y timeframe, los más cercanos (1-20)
 
 input group "Depuración"
 input bool   InpLogSwings    = false;        // Imprimir cada swing nuevo en el diario
@@ -167,10 +184,26 @@ bool             g_configFromPanel = false;
 bool             g_configHold = false;       // tester visual: esperar a APLICAR antes de avanzar
 ulong            g_configPoll = 0;           // último sondeo del panel en el tester (reloj real, µs)
 
+//--- v0.13.0: diagnóstico visual (§14.8) y cambio de timeframe del gráfico
+CVisualDiagnostics g_visual;
+bool             g_chartChange = false;      // OnDeinit por cambio de gráfico: el estado sigue vivo
+
 //+------------------------------------------------------------------+
 int OnInit(void)
   {
-   g_symbol = (InpSymbol == "") ? _Symbol : InpSymbol;
+   //--- copia propia: MT5 reescribe el texto de _Symbol al cambiar el símbolo del gráfico, y una asignación lo comparte
+   const string symbol = StringFormat("%s", InpSymbol == "" ? _Symbol : InpSymbol);
+   if(g_chartChange)
+     {
+      g_chartChange = false;
+      if(symbol == g_symbol)
+        {
+         ResumeChart();
+         return(INIT_SUCCEEDED);
+        }
+      Shutdown();                                     // otro símbolo: se cierra el anterior y se empieza de cero
+     }
+   g_symbol = symbol;
 
    if(!SymbolSelect(g_symbol, true))
      {
@@ -180,7 +213,7 @@ int OnInit(void)
    g_digits = (int)SymbolInfoInteger(g_symbol, SYMBOL_DIGITS);
 
    if(_Period != PERIOD_M1)
-      PrintFormat("SmartMoneyEA - AVISO: el EA está diseñado para ejecutarse en M1 (gráfico actual: %s)",
+      PrintFormat("SmartMoneyEA - gráfico en %s: solo cambia lo que se ve; la estrategia lee siempre H4, H1, M30, M15, M5 y M1",
                   EnumToString(_Period));
 
    //--- §5: el CHOCH lee los eventos de cada cierre del buffer de la §2, que debe poder guardar
@@ -311,14 +344,13 @@ int OnInit(void)
    if(InpShowPanel && (!MQLInfoInteger(MQL_TESTER) || MQLInfoInteger(MQL_VISUAL_MODE)))
      {
       if(g_panel.Create(ChartID(), StringFormat("SmartMoneyEA v%s  %s", SMARTMONEYEA_VERSION, g_symbol)))
-        {
-         EventSetTimer(1);
          UpdatePanel();
-        }
       else
          Print("SmartMoneyEA - no se pudo crear el panel (el EA sigue sin él)");
      }
    CreateConfigPanel(exec);
+   CreateVisuals();
+   StartTimer();
 
    PrintFormat("SmartMoneyEA v%s iniciado | símbolo=%s | N[H4,H1,M30,M15,M5,M1]=[%d,%d,%d,%d,%d,%d] | lookback=%d maxSwings=%d",
                SMARTMONEYEA_VERSION, g_symbol,
@@ -358,11 +390,73 @@ string RunInfo(void)
 //+------------------------------------------------------------------+
 void OnDeinit(const int reason)
   {
-   if(g_panel.Created())
+   EventKillTimer();
+   //--- v0.13.0: al cambiar el timeframe del gráfico MT5 llama a OnDeinit y OnInit pero conserva las variables.
+   //    Motores, señales, posición, exportaciones y objetos siguen como están; OnInit solo reanuda.
+   if(reason == REASON_CHARTCHANGE)
      {
-      EventKillTimer();
-      g_panel.Destroy();
+      g_chartChange = true;
+      return;
      }
+   Shutdown();
+  }
+
+void StartTimer(void)
+  {
+   if(g_panel.Created() || g_config.Created() || g_visual.Created())
+      EventSetTimer(1);
+  }
+
+void ResumeChart(void)
+  {
+   StartTimer();
+   UpdatePanel();
+   g_config.Place();
+   g_visual.Update(true);
+   PrintFormat("SmartMoneyEA - gráfico en %s: el EA continúa sin reiniciarse (%d señales, %d elementos y %d objetos visuales)",
+               EnumToString(_Period), g_entry.Engine().SignalCount(), g_visual.Items(), g_visual.Objects());
+  }
+
+//+------------------------------------------------------------------+
+//| v0.13.0 (§14.8): diagnóstico visual. Solo lee los motores          |
+//+------------------------------------------------------------------+
+void CreateVisuals(void)
+  {
+   if(!InpEnableVisualDiagnostics || (MQLInfoInteger(MQL_TESTER) && !MQLInfoInteger(MQL_VISUAL_MODE)))
+      return;
+   DiagConfig c;
+   c.htf           = InpShowHTF;
+   c.liquidity     = InpShowLiquidity;
+   c.sweeps        = InpShowSweeps;
+   c.choch         = InpShowCHOCH;
+   c.disp          = InpShowDisplacement;
+   c.fvg           = InpShowFVG;
+   c.mitigation    = InpShowMitigation;
+   c.engulfing     = InpShowEngulfing;
+   c.entries       = InpShowEntries;
+   c.panel         = InpShowPanel;
+   c.onlyCurrentTf = InpShowOnlyCurrentVisualTF;
+   c.testerTabs    = InpVisualTesterTabs;
+   c.maxEvents     = MathMax(1, MathMin(100, InpMaxVisualEvents));
+   c.maxLevels     = MathMax(1, MathMin(20, InpMaxVisualLevels));
+   CDiagModel *m = g_visual.Model();
+   m.Setup(g_symbol, g_digits, c);
+   for(int i = 0; i < TF_COUNT; i++)
+      m.SetTimeframe(g_timeframes[i], GetPointer(g_feed[i]), g_choch[i].Engine(), g_disp[i].Engine(), g_fvg[i].Engine());
+   for(int j = 0; j < LIQ_TF_COUNT; j++)
+      m.SetSweep(g_sweep[j].Engine());
+   m.SetChain(GetPointer(g_confirm), GetPointer(g_entry));
+   if(!g_visual.Create(ChartID(), g_symbol, g_digits, c))
+      Print("SmartMoneyEA - no se pudo crear el diagnóstico visual (el EA sigue sin él)");
+  }
+
+//--- cierre definitivo: resúmenes del diario, exportaciones y objetos
+void Shutdown(void)
+  {
+   if(MQLInfoInteger(MQL_TESTER))
+      g_visual.Update(true);                          // último estado del test, que se queda dibujado
+   g_visual.Destroy();
+   g_panel.Destroy();
    g_config.Destroy();
    for(int i = 0; i < TF_COUNT; i++)
      {
@@ -543,8 +637,6 @@ void CreateConfigPanel(const ExecConfig &exec)
       g_configHold = false;
       Print("SmartMoneyEA - no se pudo crear el panel de configuración (el EA sigue con la configuración indicada)");
      }
-   else if(!g_panel.Created())
-      EventSetTimer(1);
   }
 
 //--- APLICAR: borrador -> motor de entrada -> archivo
@@ -615,6 +707,7 @@ void OnTimer(void)
       last = now;
      }
    UpdatePanel();
+   g_visual.Update();
    g_config.Place();
    if(!MQLInfoInteger(MQL_TESTER))
       g_config.Tick(GetTickCount());
@@ -721,6 +814,7 @@ void OnTick(void)
             Print(EngulfingLinkToString(ev));
         }
 
+   g_visual.Update();                                 // §14.8: al final, con la estrategia ya resuelta; solo lee
   }
 
 //+------------------------------------------------------------------+
